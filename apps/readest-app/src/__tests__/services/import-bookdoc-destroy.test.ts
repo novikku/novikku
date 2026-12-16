@@ -178,7 +178,7 @@ describe('importBook BookDoc lifecycle', () => {
       new File(['pdf content'], 'test.pdf', { type: 'application/pdf' }),
       {
         getNativeLocation: () => ({
-          path: '/data/user/0/com.bilingify.readest/cache/import-test.pdf',
+          path: '/data/user/0/app.novikku/cache/import-test.pdf',
         }),
       },
     );

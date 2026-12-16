@@ -143,7 +143,7 @@ module SubmitWithDraftReviewItems
   end
 end
 
-# iOS and macOS are one App Store Connect app (com.bilingify.readest), built from
+# iOS and macOS are one App Store Connect app (app.novikku), built from
 # separate binaries and submitted independently. Each lane acts only on a build
 # already uploaded by altool (skip_binary_upload / distribute_only) — it never
 # builds or uploads a binary. For its platform it submits the build for App Store
@@ -157,7 +157,7 @@ def submit_apple_build(deliver_opts, testflight_opts)
   api_key = asc_api_key
   upload_to_app_store({
     api_key: api_key,
-    app_identifier: "com.bilingify.readest",
+    app_identifier: "app.novikku",
     skip_binary_upload: true, # use the altool-uploaded build; read version from the binary
     submit_for_review: true,
     automatic_release: true,
@@ -186,7 +186,7 @@ def submit_apple_build(deliver_opts, testflight_opts)
   }.merge(deliver_opts))
   upload_to_testflight({
     api_key: api_key,
-    app_identifier: "com.bilingify.readest",
+    app_identifier: "app.novikku",
     distribute_only: true,    # use the already-uploaded build; do not upload
     distribute_external: true,
     groups: ["Beta Testers"],
@@ -197,7 +197,7 @@ end
 desc "Submit the uploaded iOS build for App Store review and to TestFlight"
 lane :release_ios do
   submit_apple_build(
-    { platform: "ios", ipa: repo_path("apps/readest-app/src-tauri/gen/apple/build/arm64/Readest.ipa") },
+    { platform: "ios", ipa: repo_path("apps/readest-app/src-tauri/gen/apple/build/arm64/Novikku.ipa") },
     { app_platform: "ios" }
   )
 end
@@ -207,7 +207,7 @@ lane :release_macos do
   submit_apple_build(
     {
       platform: "osx",
-      pkg: repo_path("target/universal-apple-darwin/release/bundle/macos/Readest.pkg"),
+      pkg: repo_path("target/universal-apple-darwin/release/bundle/macos/Novikku.pkg"),
       # deliver's metadata_path has no platform dimension, so iOS and macOS would
       # otherwise receive identical text. The Mac listing leads with what only the
       # Mac has: multiple windows, keyboard shortcuts, the system dictionary.
@@ -229,7 +229,7 @@ lane :download_store_screenshots do |options|
   require "deliver"
   platform = (options[:platform] || "osx").to_s
   asc_api_key # also sets Spaceship::ConnectAPI.token
-  Deliver.cache[:app] = Spaceship::ConnectAPI::App.find("com.bilingify.readest")
+  Deliver.cache[:app] = Spaceship::ConnectAPI::App.find("app.novikku")
   dest = repo_path("fastlane/screenshots/#{platform}")
   FileUtils.mkdir_p(dest)
   Deliver::DownloadScreenshots.run({ platform: platform, use_live_version: true }, dest)

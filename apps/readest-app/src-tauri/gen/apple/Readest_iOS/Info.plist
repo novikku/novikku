@@ -162,7 +162,7 @@
 				<string>com.readest.books</string>
 			</array>
 			<key>CFBundleTypeName</key>
-			<string>Readest Book Package</string>
+			<string>Novikku Book Package</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -223,10 +223,11 @@
 		<dict>
 			<key>CFBundleURLSchemes</key>
 			<array>
+				<string>novikku</string>
 				<string>readest</string>
 			</array>
 			<key>CFBundleURLName</key>
-			<string>readest</string>
+			<string>app.novikku</string>
 		</dict>
 		<dict>
 			<key>CFBundleURLSchemes</key>
@@ -262,19 +263,19 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Readest uses Face ID to unlock the app.</string>
+	<string>Novikku uses Face ID to unlock the app.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Readest uses the local network to discover nearby devices and transfer books with Nearby BookDrop.</string>
+	<string>Novikku uses the local network to discover nearby devices and transfer books with Nearby BookDrop.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Readest needs access to save images from your books to your photo library.</string>
+	<string>Novikku needs access to save images from your books to your photo library.</string>
 	<key>NSUbiquitousContainers</key>
 	<dict>
-		<key>iCloud.com.bilingify.readest</key>
+		<key>iCloud.app.novikku</key>
 		<dict>
 			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
 			<true/>
 			<key>NSUbiquitousContainerName</key>
-			<string>Readest</string>
+			<string>Novikku</string>
 			<key>NSUbiquitousContainerSupportedFolderLevels</key>
 			<string>Any</string>
 		</dict>
@@ -523,7 +524,7 @@
 			<key>UTTypeIdentifier</key>
 			<string>com.readest.books</string>
 			<key>UTTypeDescription</key>
-			<string>Readest Book Package</string>
+			<string>Novikku Book Package</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.zip-archive</string>

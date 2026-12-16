@@ -21,9 +21,9 @@ vi.mock('@tauri-apps/api/core', () => ({
 vi.mock('@tauri-apps/api/path', () => ({
   join: (...parts: string[]) => Promise.resolve(parts.join('/')),
   basename: (p: string) => Promise.resolve(p.split('/').pop() ?? p),
-  appDataDir: () => Promise.resolve('/data/user/0/com.bilingify.readest'),
-  appConfigDir: () => Promise.resolve('/data/user/0/com.bilingify.readest'),
-  appCacheDir: () => Promise.resolve('/data/user/0/com.bilingify.readest/cache'),
+  appDataDir: () => Promise.resolve('/data/user/0/app.novikku'),
+  appConfigDir: () => Promise.resolve('/data/user/0/app.novikku'),
+  appCacheDir: () => Promise.resolve('/data/user/0/app.novikku/cache'),
   appLogDir: () => Promise.resolve('/tmp/app-log'),
   tempDir: () => Promise.resolve('/tmp'),
 }));
@@ -41,7 +41,7 @@ describe('nativeFileSystem.writeFile with atomic', () => {
     await nativeFileSystem.writeFile('library.json', 'Books', '[]', { atomic: true });
 
     expect(invokeMock).toHaveBeenCalledWith('write_file_atomic', {
-      path: '/data/user/0/com.bilingify.readest/Readest/Books/library.json',
+      path: '/data/user/0/app.novikku/Readest/Books/library.json',
       contents: '[]',
     });
     expect(writeTextFileMock).not.toHaveBeenCalled();
@@ -51,7 +51,7 @@ describe('nativeFileSystem.writeFile with atomic', () => {
     await nativeFileSystem.writeFile('settings.json', 'Settings', '{}', { atomic: true });
 
     expect(invokeMock).toHaveBeenCalledWith('write_file_atomic', {
-      path: '/data/user/0/com.bilingify.readest/settings.json',
+      path: '/data/user/0/app.novikku/settings.json',
       contents: '{}',
     });
   });

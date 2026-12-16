@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 import WebKit
 import os
 
-private let keepAliveLog = Logger(subsystem: "com.bilingify.readest", category: "TTSKeepAlive")
+private let keepAliveLog = Logger(subsystem: "app.novikku", category: "TTSKeepAlive")
 
 // MARK: - Command arguments (camelCase, decoded from the Rust models)
 
@@ -113,7 +113,7 @@ final class FileWindowLoader: NSObject, AVAssetResourceLoaderDelegate {
   // chunk instead of after everything it asked for.
   private static let chunkSize = 256 * 1024
 
-  let queue = DispatchQueue(label: "com.bilingify.readest.tts.file-window")
+  let queue = DispatchQueue(label: "app.novikku.tts.file-window")
   private let handle: FileHandle
   private let start: UInt64
   private let length: Int64
@@ -249,7 +249,7 @@ final class RemoteStreamLoader: NSObject, AVAssetResourceLoaderDelegate, URLSess
     if current?.id == id { current?.headers["Authorization"] = "Bearer \(token)" }
   }
 
-  let queue = DispatchQueue(label: "com.bilingify.readest.tts.remote-stream")
+  let queue = DispatchQueue(label: "app.novikku.tts.remote-stream")
   private let upstream: URL
   private var session: URLSession!
   // Touched only on `queue`: the resource loader and the session both call
@@ -1456,7 +1456,7 @@ class NativeTTSPlugin: Plugin, AVSpeechSynthesizerDelegate {
       // A book left to the reader opens there once it can run, as before;
       // it starts reading only if it wasn't paused meanwhile.
       let query = playing ? "?autoplay=tts" : ""
-      guard toReader, let url = URL(string: "readest://book/\(cold.bookHash)\(query)") else { return }
+      guard toReader, let url = URL(string: "novikku://book/\(cold.bookHash)\(query)") else { return }
       _ = UIApplication.shared.delegate?.application?(UIApplication.shared, open: url, options: [:])
     }
     activateRemoteCommands()
@@ -1540,7 +1540,7 @@ class NativeTTSPlugin: Plugin, AVSpeechSynthesizerDelegate {
   // Decoding + scanning runs off the main thread (a few ms per sentence, but
   // it would land mid-playback). Serial, so queue order still follows enqueue
   // order even if the caller ever stops awaiting each chunk in turn.
-  private let playoutAnalysisQueue = DispatchQueue(label: "com.bilingify.readest.tts.playout")
+  private let playoutAnalysisQueue = DispatchQueue(label: "app.novikku.tts.playout")
 
   private var playoutSession = 0
   private var playoutQueue: [PlayoutItem] = []

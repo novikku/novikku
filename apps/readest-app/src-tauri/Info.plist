@@ -5,21 +5,21 @@
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Readest uses the local network to discover nearby devices and transfer books with Nearby BookDrop.</string>
+    <string>Novikku uses the local network to discover nearby devices and transfer books with Nearby BookDrop.</string>
     <key>NSUbiquitousContainers</key>
     <dict>
-      <key>iCloud.com.bilingify.readest</key>
+      <key>iCloud.app.novikku</key>
       <dict>
         <key>NSUbiquitousContainerIsDocumentScopePublic</key>
         <true/>
         <key>NSUbiquitousContainerName</key>
-        <string>Readest</string>
+        <string>Novikku</string>
         <key>NSUbiquitousContainerSupportedFolderLevels</key>
         <string>Any</string>
       </dict>
     </dict>
     <key>NSFaceIDUsageDescription</key>
-    <string>Readest uses Face ID to unlock the app.</string>
+    <string>Novikku uses Face ID to unlock the app.</string>
     <key>LSSupportsOpeningDocumentsInPlace</key>
     <false/>
     <key>UIViewControllerBasedStatusBarAppearance</key>
@@ -209,7 +209,7 @@
         <key>UTTypeIdentifier</key>
         <string>com.readest.books</string>
         <key>UTTypeDescription</key>
-        <string>Readest Book Package</string>
+        <string>Novikku Book Package</string>
         <key>UTTypeConformsTo</key>
         <array>
           <string>public.zip-archive</string>

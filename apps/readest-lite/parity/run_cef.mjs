@@ -34,8 +34,8 @@ fs.mkdirSync(`${out}/home`, { recursive: true });
 // CEF keeps the page's profile (its localStorage among it) in a folder named after the data
 // directory's absolute path (tauri-runtime-cef, request_context.rs): a copied home gets that name.
 const home = path.resolve(`${out}/home`);
-const cefDir = `${home}/.cache/com.bilingify.readest/cef`;
-const dataDir = `${home}/.local/share/com.bilingify.readest`;
+const cefDir = `${home}/.cache/app.novikku/cef`;
+const dataDir = `${home}/.local/share/app.novikku`;
 const profileDir = `${cefDir}/Profile-${createHash('sha256').update(dataDir).digest().subarray(0, 16).toString('base64url')}`;
 for (const d of restart && fs.existsSync(cefDir) ? fs.readdirSync(cefDir) : []) {
   if (d.startsWith('Profile-') && `${cefDir}/${d}` !== profileDir) fs.renameSync(`${cefDir}/${d}`, profileDir);
@@ -50,7 +50,7 @@ if (process.env.PARITY_BACKEND) {
   fs.mkdirSync(profileDir, { recursive: true });
   fs.writeFileSync(prefsPath, JSON.stringify(prefs));
 }
-const configDir = `${out}/home/.config/com.bilingify.readest`;
+const configDir = `${out}/home/.config/app.novikku`;
 fs.mkdirSync(configDir, { recursive: true });
 fs.writeFileSync(`${configDir}/.window-state.json`, JSON.stringify({
   main: { width: w * scale, height: h * scale, x: 0, y: 0, prev_x: 0, prev_y: 0, maximized: false, visible: true, decorated: true, fullscreen: false },
@@ -167,7 +167,7 @@ if (!restart) {
   for (const f of ['settings.json', 'settings.json.bak']) fs.rmSync(`${configDir}/${f}`, { force: true });
   // The scenario's saved settings (run_lite.py starts Readest Lite with the same).
   if (scenario.settings) fs.writeFileSync(`${configDir}/settings.json`, JSON.stringify(scenario.settings));
-  fs.rmSync(`${out}/home/.local/share/com.bilingify.readest/Readest`, { recursive: true, force: true });
+  fs.rmSync(`${out}/home/.local/share/app.novikku/Readest`, { recursive: true, force: true });
 }
 await page.goto(startUrl);
 await page.waitForLoadState('load');

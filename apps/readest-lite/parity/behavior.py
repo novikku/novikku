@@ -24,8 +24,8 @@ from backend import EMAILS, PROJECT
 
 here = os.path.dirname(os.path.abspath(__file__))
 backend, out, lite_bin, readest_bin = (os.path.abspath(a) for a in sys.argv[1:5])
-apps = {'lite': (['python3', f'{here}/run_lite.py'], lite_bin, 'com.bilingify.readest-lite'),
-        'cef': (['node', f'{here}/run_cef.mjs'], readest_bin, 'com.bilingify.readest')}
+apps = {'lite': (['python3', f'{here}/run_lite.py'], lite_bin, 'app.novikku.lite'),
+        'cef': (['node', f'{here}/run_cef.mjs'], readest_bin, 'app.novikku')}
 
 
 def state(d, app_id):

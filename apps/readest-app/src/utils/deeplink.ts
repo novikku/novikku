@@ -8,14 +8,21 @@ export type AnnotationDeepLink = {
 
 /**
  * Which form of annotation link markdown export embeds: the custom-scheme
- * `readest://` app deeplink or the universal `https://` web link.
+ * `novikku://` app deeplink or the universal `https://` web link.
  */
 export type AnnotationLinkType = 'app' | 'web';
 
 const ANNOTATION_PATH_PREFIX = '/o/book/';
 
 /**
- * Shared readest:// / https://web.readest.com URL parsing: validates the
+ * Whether a URL uses one of the app's own schemes: `novikku://`, or the
+ * `readest://` that Readest's web pages and sign-in redirects open.
+ */
+export const isAppScheme = (protocol: string): boolean =>
+  protocol === 'novikku:' || protocol === 'readest:';
+
+/**
+ * Shared app-scheme / https://web.readest.com URL parsing: validates the
  * scheme and returns a uniform path-segment list, or null if neither
  * matches. Pass `allowWebHost: false` for links only ever sent natively
  * (widget group taps).
@@ -33,8 +40,8 @@ const parseReadestUrl = (
 
   let segments: string[];
 
-  if (parsed.protocol === 'readest:') {
-    // readest:// URLs park their first path segment in `host`, not pathname.
+  if (isAppScheme(parsed.protocol)) {
+    // App URLs park their first path segment in `host`, not pathname.
     segments = [parsed.host, ...parsed.pathname.split('/')].filter(Boolean);
   } else if (
     allowWebHost &&
@@ -69,7 +76,7 @@ export const buildAnnotationWebUrl = ({ bookHash, noteId, cfi }: AnnotationDeepL
  * and direct deeplink scenarios. Markdown export uses the HTTPS form.
  */
 export const buildAnnotationAppUrl = ({ bookHash, noteId, cfi }: AnnotationDeepLink): string => {
-  const base = `readest://book/${bookHash}/annotation/${noteId}`;
+  const base = `novikku://book/${bookHash}/annotation/${noteId}`;
   return cfi ? `${base}?cfi=${encodeURIComponent(cfi)}` : base;
 };
 
@@ -83,7 +90,7 @@ export const buildAnnotationUrl = (
 ): string => (linkType === 'app' ? buildAnnotationAppUrl(link) : buildAnnotationWebUrl(link));
 
 /**
- * Parse an incoming readest:// or https://web.readest.com annotation URL.
+ * Parse an incoming novikku:// or https://web.readest.com annotation URL.
  * Accepts the new hierarchical form (book/{hash}/annotation/{id}) and the
  * legacy flat form (annotation/{hash}/{id}) emitted by older Readwise syncs.
  * Returns null if the URL doesn't match.
@@ -110,7 +117,7 @@ export const parseAnnotationDeepLink = (url: string): AnnotationDeepLink | null 
 };
 
 /**
- * Parse an incoming readest:// or https://web.readest.com book-open URL.
+ * Parse an incoming novikku:// or https://web.readest.com book-open URL.
  * Matches only the bare form `book/{hash}` (the widget tap target); the
  * 4-segment annotation form `book/{hash}/annotation/{id}` is handled by
  * parseAnnotationDeepLink and must NOT match here.
@@ -138,12 +145,12 @@ export const parseBookDeepLink = (
 
 /** The app link that opens a book, at `cfi` when given (see `parseBookDeepLink`). */
 export const buildBookAppLink = (bookHash: string, cfi?: string): string =>
-  `readest://book/${encodeURIComponent(bookHash)}${cfi ? `?cfi=${encodeURIComponent(cfi)}` : ''}`;
+  `novikku://book/${encodeURIComponent(bookHash)}${cfi ? `?cfi=${encodeURIComponent(cfi)}` : ''}`;
 
 /**
  * Parse a CrossPoint reader sign-in link: `https://web.readest.com/link?code=…`
  * (from the Readest card on the reader's web Settings page) or
- * `readest://link?code=…` (from the web /link page). The code may be empty.
+ * an app-scheme `link?code=…` (from the web /link page). The code may be empty.
  */
 export const parseDeviceLinkDeepLink = (url: string): { code: string } | null => {
   let parsed: URL;
@@ -153,7 +160,7 @@ export const parseDeviceLinkDeepLink = (url: string): { code: string } | null =>
     return null;
   }
   const path = parsed.pathname.replace(/\/+$/, '');
-  const isAppLink = parsed.protocol === 'readest:' && parsed.host === 'link' && path === '';
+  const isAppLink = isAppScheme(parsed.protocol) && parsed.host === 'link' && path === '';
   const isWebLink =
     (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
     parsed.host === 'web.readest.com' &&
@@ -163,7 +170,7 @@ export const parseDeviceLinkDeepLink = (url: string): { code: string } | null =>
 };
 
 /**
- * Parse an incoming `readest://widget-group/{groupBy}/{groupId}` deep link (a
+ * Parse an incoming `novikku://widget-group/{groupBy}/{groupId}` deep link (a
  * "browse groups" tile tap), where `groupId` is the group's Library id.
  */
 export const parseWidgetGroupDeepLink = (
@@ -184,7 +191,7 @@ export const parseWidgetGroupDeepLink = (
 };
 
 /**
- * Parse an incoming `readest://widget-edit-shelf/{shelfId}` deep link (the
+ * Parse an incoming `novikku://widget-edit-shelf/{shelfId}` deep link (the
  * configure dialog's "Edit bookshelf" button), where `shelfId` is the
  * currently-selected shelf's id.
  */

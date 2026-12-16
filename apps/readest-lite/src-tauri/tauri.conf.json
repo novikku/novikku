@@ -1,7 +1,7 @@
 {
-  "productName": "Readest Lite",
+  "productName": "Novikku Lite",
   "version": "0.1.0",
-  "identifier": "com.bilingify.readest-lite",
+  "identifier": "app.novikku.lite",
   "build": { "frontendDist": "../dist" },
   "app": {
     "windows": [],

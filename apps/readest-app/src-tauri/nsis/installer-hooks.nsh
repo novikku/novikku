@@ -1,11 +1,11 @@
-; Readest NSIS Installer Hooks
+; Novikku NSIS Installer Hooks
 ; Registers/unregisters the thumbnail and preview handler DLL for Windows Explorer,
-; and Readest under Open with for common formats
+; and Novikku under Open with for common formats
 
 !include "LogicLib.nsh"
 
-; CLSID for Readest Thumbnail Provider
-!define CLSID_READEST_THUMBNAIL "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}"
+; CLSID for Novikku Thumbnail Provider
+!define CLSID_READEST_THUMBNAIL "{77572C0B-4754-47C2-8BC1-B1F030037FC6}"
 
 ; IThumbnailProvider Shell Extension Handler GUID
 !define SHELL_THUMBNAIL_HANDLER "{e357fccd-a995-4576-b01f-234630154e96}"
@@ -55,7 +55,7 @@
     !insertmacro REMOVE_THUMBNAIL SHCTX "${EXT}"
     !insertmacro REMOVE_THUMBNAIL HKCU "${EXT}"
     Push $0
-    ReadRegDWORD $0 HKCU "Software\Readest" "ExplorerThumbnails"
+    ReadRegDWORD $0 HKCU "Software\Novikku" "ExplorerThumbnails"
     ${If} $0 == 1
         ReadRegStr $0 HKCR "${EXT}\ShellEx\${SHELL_THUMBNAIL_HANDLER}" ""
         ${If} $0 == ""
@@ -74,14 +74,14 @@
     !insertmacro UNREGISTER_SHELLEX "${EXT}" "${SHELL_PREVIEW_HANDLER}"
 !macroend
 
-; .txt, .md, .pdf and .cbz usually belong to other apps, so Readest is only
+; .txt, .md, .pdf and .cbz usually belong to other apps, so Novikku is only
 ; offered under Open with. tauri.windows.conf.json leaves them out of Tauri's
 ; file associations, which replace the extension's class (that renamed
 ; Explorer's New > Text Document, #8294). Earlier versions did replace it and
 ; kept the old class in "<CLASS>_backup": put it back, unless another app has
 ; since taken over the class name. When a reinstall has overwritten that backup
-; with Readest's own class, use FALLBACK instead. CLASS itself stays until
-; uninstall: choosing Readest under Open with > Always saved it as the user's
+; with Novikku's own class, use FALLBACK instead. CLASS itself stays until
+; uninstall: choosing Novikku under Open with > Always saved it as the user's
 ; choice for the extension.
 !macro REGISTER_OPEN_WITH EXT DESCRIPTION CLASS FALLBACK
     Push $0
@@ -107,15 +107,15 @@
         ${EndIf}
     ${EndIf}
     Pop $0
-    WriteRegStr SHCTX "Software\Classes\Readest.${EXT}" "" "${DESCRIPTION}"
-    WriteRegStr SHCTX "Software\Classes\Readest.${EXT}\DefaultIcon" "" "$INSTDIR\${MAINBINARYNAME}.exe,0"
-    WriteRegStr SHCTX "Software\Classes\Readest.${EXT}\shell\open\command" "" '"$INSTDIR\${MAINBINARYNAME}.exe" "%1"'
-    WriteRegStr SHCTX "Software\Classes\.${EXT}\OpenWithProgids" "Readest.${EXT}" ""
+    WriteRegStr SHCTX "Software\Classes\Novikku.${EXT}" "" "${DESCRIPTION}"
+    WriteRegStr SHCTX "Software\Classes\Novikku.${EXT}\DefaultIcon" "" "$INSTDIR\${MAINBINARYNAME}.exe,0"
+    WriteRegStr SHCTX "Software\Classes\Novikku.${EXT}\shell\open\command" "" '"$INSTDIR\${MAINBINARYNAME}.exe" "%1"'
+    WriteRegStr SHCTX "Software\Classes\.${EXT}\OpenWithProgids" "Novikku.${EXT}" ""
 !macroend
 
 !macro UNREGISTER_OPEN_WITH EXT CLASS
-    DeleteRegValue SHCTX "Software\Classes\.${EXT}\OpenWithProgids" "Readest.${EXT}"
-    DeleteRegKey SHCTX "Software\Classes\Readest.${EXT}"
+    DeleteRegValue SHCTX "Software\Classes\.${EXT}\OpenWithProgids" "Novikku.${EXT}"
+    DeleteRegKey SHCTX "Software\Classes\Novikku.${EXT}"
     Push $0
     ReadRegStr $0 SHCTX "Software\Classes\${CLASS}\shell\open\command" ""
     ${If} $0 == '$INSTDIR\${MAINBINARYNAME}.exe "%1"'
@@ -128,14 +128,14 @@
 ; NSIS_HOOK_POSTINSTALL - Called after files are installed
 ;------------------------------------------------------------------------------
 !macro NSIS_HOOK_POSTINSTALL
-    DetailPrint "Registering Readest Thumbnail Provider..."
+    DetailPrint "Registering Novikku Thumbnail Provider..."
 
     ; Always do manual registration for reliability
     ; regsvr32 may fail silently if DLL can't find dependencies
 
     ; Register CLSID with full DLL path
-    WriteRegStr HKCR "CLSID\${CLSID_READEST_THUMBNAIL}" "" "Readest Thumbnail Provider"
-    WriteRegStr HKCR "CLSID\${CLSID_READEST_THUMBNAIL}\InprocServer32" "" "$INSTDIR\readest_thumbnail.dll"
+    WriteRegStr HKCR "CLSID\${CLSID_READEST_THUMBNAIL}" "" "Novikku Thumbnail Provider"
+    WriteRegStr HKCR "CLSID\${CLSID_READEST_THUMBNAIL}\InprocServer32" "" "$INSTDIR\novikku_thumbnail.dll"
     WriteRegStr HKCR "CLSID\${CLSID_READEST_THUMBNAIL}\InprocServer32" "ThreadingModel" "Apartment"
 
     ; CRITICAL: Disable process isolation - required because we use IInitializeWithItem, not IInitializeWithStream
@@ -144,8 +144,8 @@
 
     ; The same class is the preview handler, hosted by prevhost.exe
     WriteRegStr HKCR "CLSID\${CLSID_READEST_THUMBNAIL}" "AppID" "${APPID_PREVHOST}"
-    WriteRegStr HKCR "CLSID\${CLSID_READEST_THUMBNAIL}" "DisplayName" "Readest Preview Handler"
-    WriteRegStr SHCTX "${PREVIEW_HANDLERS_KEY}" "${CLSID_READEST_THUMBNAIL}" "Readest Preview Handler"
+    WriteRegStr HKCR "CLSID\${CLSID_READEST_THUMBNAIL}" "DisplayName" "Novikku Preview Handler"
+    WriteRegStr SHCTX "${PREVIEW_HANDLERS_KEY}" "${CLSID_READEST_THUMBNAIL}" "Novikku Preview Handler"
 
     ; Register the handlers directly on each extension (this is what Windows Shell uses)
     !insertmacro REGISTER_EXT ".epub"
@@ -173,7 +173,7 @@
 ; NSIS_HOOK_PREUNINSTALL - Called before files are removed
 ;------------------------------------------------------------------------------
 !macro NSIS_HOOK_PREUNINSTALL
-    DetailPrint "Unregistering Readest Thumbnail Provider..."
+    DetailPrint "Unregistering Novikku Thumbnail Provider..."
 
     ; Remove CLSID
     DeleteRegKey HKCR "CLSID\${CLSID_READEST_THUMBNAIL}"
@@ -196,7 +196,7 @@
     !insertmacro UNREGISTER_OPEN_WITH "cbz" "CBZ Archive"
 
     ; Delete the DLL file
-    Delete "$INSTDIR\readest_thumbnail.dll"
+    Delete "$INSTDIR\novikku_thumbnail.dll"
 
     ; Refresh shell
     System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
