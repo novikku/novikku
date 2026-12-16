@@ -12,7 +12,7 @@ import { WEEKLY_AI_CREDITS } from '@/services/constants';
 afterEach(cleanup);
 
 const QUESTIONS = [
-  'Is Readest free?',
+  'Is Novikku free?',
   'What do Plus and Pro add?',
   'What are AI credits, and how many do X-Ray and lookups use?',
   'What is the Lifetime plan?',
@@ -38,7 +38,7 @@ describe('PlansFaq', () => {
 
   it("states each plan's weekly AI credits as the server grants them", () => {
     render(<PlansFaq />);
-    expect(itemOf('Is Readest free?').textContent).toContain(
+    expect(itemOf('Is Novikku free?').textContent).toContain(
       `${WEEKLY_AI_CREDITS.free} AI credits a week`,
     );
     const tiers = itemOf('What do Plus and Pro add?').textContent;
@@ -61,7 +61,7 @@ describe('PlansFaq', () => {
     render(<PlansFaq />);
     fireEvent.click(screen.getByText('What happens if I cancel?'));
     expect(itemOf('What happens if I cancel?').open).toBe(true);
-    expect(itemOf('Is Readest free?').open).toBe(false);
+    expect(itemOf('Is Novikku free?').open).toBe(false);
   });
 
   it('sends a question it leaves open to support', () => {

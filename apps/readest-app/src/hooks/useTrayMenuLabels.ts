@@ -19,7 +19,7 @@ export function useTrayMenuLabels() {
   useEffect(() => {
     if (!appService?.isWindowsApp) return;
     const update = () => {
-      invoke('set_tray_labels', { show: _('Show Readest'), quit: _('Quit Readest') }).catch(
+      invoke('set_tray_labels', { show: _('Show Novikku'), quit: _('Quit Novikku') }).catch(
         () => {},
       );
     };

@@ -40,7 +40,7 @@ type CacheStatus = 'scanning' | 'idle' | 'confirming' | 'clearing' | 'done' | 'e
 /**
  * Locations Manage Cache clears. Both iOS and Android clear the app Cache and
  * Temp bases; iOS additionally clears the `Documents/Inbox` folder, where
- * "Open in Readest" leaves already-imported book copies that otherwise linger
+ * "Open in Novikku" leaves already-imported book copies that otherwise linger
  * forever. On desktop neither root is Readest's alone (WebKit's cache on
  * macOS, the WebView2 profile on Windows, a system-wide Temp), so only the
  * cache dirs Readest writes and rebuilds are cleared: in-app browser

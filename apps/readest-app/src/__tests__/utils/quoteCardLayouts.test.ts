@@ -75,7 +75,7 @@ describe('quote card layouts', () => {
             }
           }
           // The signature comes only with the QR code.
-          expect(texts(layout.elements).includes('Readest')).toBe(!!qrUrl);
+          expect(texts(layout.elements).includes('Novikku')).toBe(!!qrUrl);
           expect(layout.elements.some((e) => e.type === 'image' && e.image !== 'cover')).toBe(
             false,
           );
@@ -90,12 +90,12 @@ describe('quote card layouts', () => {
   test('signs every layout with the given label alongside the QR code only', () => {
     for (const id of LAYOUTS) {
       const withQr = QUOTE_CARD_LAYOUTS[id](
-        input({ brand: 'via Readest', qrUrl: QR_URL }),
+        input({ brand: 'via Novikku', qrUrl: QR_URL }),
         measure,
       );
-      expect(texts(withQr.elements)).toContain('via Readest');
-      const withoutQr = QUOTE_CARD_LAYOUTS[id](input({ brand: 'via Readest' }), measure);
-      expect(texts(withoutQr.elements).join(' ')).not.toContain('Readest');
+      expect(texts(withQr.elements)).toContain('via Novikku');
+      const withoutQr = QUOTE_CARD_LAYOUTS[id](input({ brand: 'via Novikku' }), measure);
+      expect(texts(withoutQr.elements).join(' ')).not.toContain('Novikku');
     }
   });
 
@@ -113,12 +113,12 @@ describe('quote card layouts', () => {
     }
   });
 
-  test('signs the card "Readest" in the chapter and date style', () => {
+  test('signs the card "Novikku" in the chapter and date style', () => {
     const layout = QUOTE_CARD_LAYOUTS.classic(input({ qrUrl: QR_URL }), measure);
     const textEls = layout.elements.filter(
       (e): e is Extract<QuoteCardElement, { type: 'text' }> => e.type === 'text',
     );
-    const mark = textEls.find((e) => e.text === 'Readest')!;
+    const mark = textEls.find((e) => e.text === 'Novikku')!;
     const meta = textEls.find((e) => e.text.startsWith('Acts Of The Apostles'))!;
     expect(mark.color).toBe(meta.color);
     expect(mark.alpha ?? 1).toBe(meta.alpha ?? 1);
@@ -130,7 +130,7 @@ describe('quote card layouts', () => {
     const textEls = layout.elements.filter(
       (e): e is Extract<QuoteCardElement, { type: 'text' }> => e.type === 'text',
     );
-    const mark = textEls.find((e) => e.text === 'Readest')!;
+    const mark = textEls.find((e) => e.text === 'Novikku')!;
     const meta = textEls.find((e) => e.text.startsWith('Acts Of The Apostles'))!;
     expect(mark.y).toBe(meta.y);
     expect(mark.align).toBe('right');
@@ -164,7 +164,7 @@ describe('quote card layouts', () => {
     const textEls = layout.elements.filter(
       (e): e is Extract<QuoteCardElement, { type: 'text' }> => e.type === 'text',
     );
-    const mark = textEls.find((e) => e.text === 'Readest')!;
+    const mark = textEls.find((e) => e.text === 'Novikku')!;
     const meta = textEls.find((e) => e.text.startsWith('Acts Of The Apostles'))!;
     if (qr.type !== 'qr' || cover.type !== 'image') throw new Error('missing qr or cover');
     expect(qr.x + qr.w).toBe(layout.width - 96);
@@ -182,7 +182,7 @@ describe('quote card layouts', () => {
   });
 
   test('fit grows with the quote and truncates past its cap', () => {
-    const short = QUOTE_CARD_LAYOUTS.classic(input({ shape: 'fit', text: 'Readest' }), measure);
+    const short = QUOTE_CARD_LAYOUTS.classic(input({ shape: 'fit', text: 'Novikku' }), measure);
     const long = QUOTE_CARD_LAYOUTS.classic(
       input({ shape: 'fit', text: `${ACTS_8_30_31}\n`.repeat(12) }),
       measure,

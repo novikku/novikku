@@ -525,7 +525,7 @@ describe('runGrimmoryPass', () => {
 
     await runGrimmoryPass(deps);
     expect(server.bookNotes).toEqual([
-      expect.objectContaining({ bookId: 2, title: 'Readest Notebook', content: '# Thoughts' }),
+      expect.objectContaining({ bookId: 2, title: 'Novikku Notebook', content: '# Thoughts' }),
     ]);
 
     state.notes = [notebook('# Thoughts\n\nMore', 2000)];
@@ -550,7 +550,7 @@ describe('runGrimmoryPass', () => {
     const { server, state, deps } = setup();
     server.bookNotes = [
       { id: 3, bookId: 2, title: 'Shelf list', content: 'not ours' },
-      { id: 4, bookId: 2, title: 'Readest Notebook', content: 'from the other device' },
+      { id: 4, bookId: 2, title: 'Novikku Notebook', content: 'from the other device' },
     ];
 
     await runGrimmoryPass(deps);

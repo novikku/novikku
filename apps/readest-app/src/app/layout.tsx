@@ -11,26 +11,27 @@ const url = 'https://web.readest.com/';
 // What search results show for web.readest.com, so it names what people search
 // for. The installed apps set their own window titles, and the reader replaces
 // this with the book's title.
-const title = 'Readest Web — Free Online EPUB Reader';
+const title = 'Novikku Web — Free Online EPUB Reader';
 const description =
-  'Read EPUB, PDF and other ebooks in your browser with Readest: free, no install, ' +
-  'with highlights, notes and read aloud. Syncs with the Readest apps.';
-const previewImage = 'https://cdn.readest.com/images/open_graph_preview_read_now.png';
+  'Read EPUB, PDF and other ebooks in your browser with Novikku: free, no install, ' +
+  'with highlights, notes and read aloud. Syncs with the Novikku apps.';
+const previewImage =
+  'https://raw.githubusercontent.com/novikku/novikku/main/data/novikku-social-preview.png';
 
 export const metadata: Metadata = {
   metadataBase: new URL(url),
   title: {
     default: title,
-    template: '%s | Readest',
+    template: '%s | Novikku',
   },
   description,
   generator: 'Next.js',
   manifest: '/manifest.json',
-  keywords: ['epub', 'pdf', 'ebook', 'reader', 'readest', 'pwa'],
+  keywords: ['epub', 'pdf', 'ebook', 'reader', 'novikku', 'pwa'],
   authors: [
     {
-      name: 'readest',
-      url: 'https://github.com/readest/readest',
+      name: 'novikku',
+      url: 'https://github.com/novikku/novikku',
     },
   ],
   icons: {
@@ -39,7 +40,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: 'Readest',
+    title: 'Novikku',
     statusBarStyle: 'default',
   },
   openGraph: {

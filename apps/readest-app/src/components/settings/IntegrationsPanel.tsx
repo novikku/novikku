@@ -747,7 +747,7 @@ const IntegrationsPanel: React.FC = () => {
           </button>
         </div>
         <p className='text-base-content/70 text-sm leading-relaxed'>
-          {_('Connect Readest to external services for sync, highlights, and catalogs.')}
+          {_('Connect Novikku to external services for sync, highlights, and catalogs.')}
         </p>
       </div>
 
