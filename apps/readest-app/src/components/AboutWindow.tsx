@@ -15,6 +15,7 @@ import SupportLinks from './SupportLinks';
 import LegalLinks from './LegalLinks';
 import Dialog from './Dialog';
 import Link from './Link';
+import Wordmark from './Wordmark';
 
 export const setAboutDialogVisible = (visible: boolean) => {
   const dialog = document.getElementById('about_window');
@@ -163,12 +164,7 @@ export const AboutWindow = () => {
             </div>
             <div className='flex select-text flex-col items-center'>
               <h2 className='mb-2'>
-                <span
-                  role='img'
-                  aria-label='Novikku'
-                  className='bg-base-content block h-8 w-[156px]'
-                  style={{ mask: 'url(/wordmark.svg) center / contain no-repeat' }}
-                />
+                <Wordmark />
               </h2>
               <button
                 type='button'
