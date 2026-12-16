@@ -1128,7 +1128,7 @@ export function CatalogManager({ inSubPage = false }: CatalogManagerProps = {}) 
                     'New publications from this catalog will no longer be downloaded automatically.',
                   )
                 : _(
-                    'Readest will automatically download every new publication from this catalog when the app syncs. This may download a large number of books.',
+                    'Novikku will automatically download every new publication from this catalog when the app syncs. This may download a large number of books.',
                   )
             }
             confirmLabel={confirmAutoDownloadCatalog.autoDownload ? _('Turn Off') : _('Enable')}

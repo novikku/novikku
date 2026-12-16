@@ -13,9 +13,9 @@ const PlansFaq = () => {
 
   const items = [
     {
-      q: _('Is Readest free?'),
+      q: _('Is Novikku free?'),
       a: _(
-        'Yes. Readest is open source and free software under AGPL-3.0. The Free Plan gives you sync across your devices, 500 MB of cloud storage, 10,000 characters of AI translation a day, 5 AI credits a week for X-Ray and the Context Dictionary, AI read aloud, and control over fonts, layout and theme.',
+        'Yes. Novikku is open source and free software under AGPL-3.0. The Free Plan gives you sync across your devices, 500 MB of cloud storage, 10,000 characters of AI translation a day, 5 AI credits a week for X-Ray and the Context Dictionary, AI read aloud, and control over fonts, layout and theme.',
       ),
     },
     {

@@ -69,7 +69,7 @@ pub fn init<R: Runtime>(app: &AppHandle<R>) -> bool {
     });
     app.manage(TrayState {
         settings: Mutex::new(settings),
-        labels: Mutex::new(["Show Readest".into(), "Quit Readest".into()]),
+        labels: Mutex::new(["Show Novikku".into(), "Quit Novikku".into()]),
         quitting: AtomicBool::new(false),
         hidden: AtomicBool::new(false),
     });
@@ -194,7 +194,7 @@ fn create_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     let labels = app.state::<TrayState>().labels.lock().unwrap().clone();
     let menu = build_menu(app, &labels)?;
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
-        .tooltip("Readest")
+        .tooltip("Novikku")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, event| {

@@ -84,7 +84,7 @@ const BookOrbitForm: React.FC<BookOrbitFormProps> = ({ onBack }) => {
   }, [appService]);
 
   useEffect(() => {
-    const defaultName = osName ? `Readest (${osName})` : 'Readest';
+    const defaultName = osName ? `Novikku (${osName})` : 'Novikku';
     setDeviceName(settings.bookorbit.deviceName || defaultName);
   }, [settings.bookorbit.deviceName, osName]);
 
@@ -355,7 +355,7 @@ const BookOrbitForm: React.FC<BookOrbitFormProps> = ({ onBack }) => {
             <SettingsRow label={_('Device Name')} className='-me-2'>
               <input
                 type='text'
-                placeholder={osName ? `Readest (${osName})` : 'Readest'}
+                placeholder={osName ? `Novikku (${osName})` : 'Novikku'}
                 className='input settings-content h-9 max-w-[60%] rounded-md border-0! bg-transparent! pe-3! ps-2! text-end hover:bg-transparent! focus:border-0! focus:bg-transparent! focus:shadow-none! focus:outline-hidden! focus:ring-0!'
                 value={deviceName}
                 onChange={handleDeviceNameChange}

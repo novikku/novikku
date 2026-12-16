@@ -47,7 +47,7 @@ export const registerNeoDBApp = async (
   } | null;
   if (!res.ok || !data?.client_id || !data.client_secret) {
     console.warn(`NeoDB app registration on ${server} failed: HTTP ${res.status}`);
-    throw new Error(_('Unable to register Readest with this server. Check the server address.'));
+    throw new Error(_('Unable to register Novikku with this server. Check the server address.'));
   }
   return { clientId: data.client_id, clientSecret: data.client_secret };
 };

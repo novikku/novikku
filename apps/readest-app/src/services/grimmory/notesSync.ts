@@ -361,7 +361,7 @@ export const excerptCreateBody = (
 });
 
 /** How another device finds the Notebook's book note before it has a link. */
-export const GRIMMORY_NOTEBOOK_TITLE = 'Readest Notebook';
+export const GRIMMORY_NOTEBOOK_TITLE = 'Novikku Notebook';
 // Grimmory keeps a book note in a TEXT column and answers 500 past it.
 const MAX_NOTEBOOK_BYTES = 65_535;
 

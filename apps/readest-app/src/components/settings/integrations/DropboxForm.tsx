@@ -160,7 +160,7 @@ const DropboxForm: React.FC = () => {
       <div className='flex justify-end pt-1'>{connectButton(_('Connect'))}</div>
       <Tips>
         <li>{_('Sign-in opens in your browser.')}</li>
-        <li>{_('Readest only accesses the files it creates in your Dropbox.')}</li>
+        <li>{_('Novikku only accesses the files it creates in your Dropbox.')}</li>
       </Tips>
     </div>
   );
