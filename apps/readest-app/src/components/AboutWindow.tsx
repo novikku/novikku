@@ -137,7 +137,7 @@ export const AboutWindow = () => {
   // report (#5285), so tapping the label copies it. The label itself stays
   // localized; the copied string is locale-neutral and names the app first.
   const handleCopyVersion = async () => {
-    const copied = await writeTextToClipboard(`Readest ${getAppVersion()} (${browserInfo})`);
+    const copied = await writeTextToClipboard(`Novikku ${getAppVersion()} (${browserInfo})`);
     if (!copied) return;
     eventDispatcher.dispatch('toast', {
       type: 'info',
@@ -225,8 +225,15 @@ export const AboutWindow = () => {
             </p>
             <p className='text-neutral-content text-xs'>
               Source code is available at{' '}
-              <Link href='https://github.com/readest/readest' className='text-blue-500 underline'>
+              <Link href='https://github.com/novikku/novikku' className='text-blue-500 underline'>
                 GitHub
+              </Link>
+              .
+            </p>
+            <p className='text-neutral-content text-xs'>
+              Novikku is a fork of{' '}
+              <Link href='https://github.com/readest/readest' className='text-blue-500 underline'>
+                Readest
               </Link>
               .
             </p>

@@ -95,6 +95,7 @@ vi.mock('@/services/dictionaries/systemDictionary', () => ({
 }));
 
 vi.mock('@/utils/telemetry', () => ({
+  hasTelemetry: () => false,
   optInTelemetry: vi.fn(),
   optOutTelemetry: vi.fn(),
 }));

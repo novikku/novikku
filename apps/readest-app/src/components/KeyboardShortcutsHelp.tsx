@@ -5,7 +5,7 @@ import { getShortcutsForDisplay } from '@/helpers/shortcuts';
 import { formatKeyForDisplay } from '@/utils/shortcutKeys';
 import useShortcuts from '@/hooks/useShortcuts';
 import Dialog from './Dialog';
-import Link from './Link';
+// import Link from './Link';
 
 export const KeyboardShortcutsHelp = () => {
   const _ = useTranslation();
@@ -102,6 +102,7 @@ export const KeyboardShortcutsHelp = () => {
             <div>{leftColumn.map(renderSection)}</div>
             <div>{rightColumn.map(renderSection)}</div>
           </div>
+          {/* Readest's wiki page: Novikku has no wiki.
           <div className='border-base-200 mt-2 border-t pt-3 text-center'>
             <Link
               href='https://github.com/readest/readest/wiki/Keyboard-Shortcuts-Reference-Guide'
@@ -110,6 +111,7 @@ export const KeyboardShortcutsHelp = () => {
               {_('View all keyboard shortcuts')}
             </Link>
           </div>
+          */}
         </div>
       )}
     </Dialog>

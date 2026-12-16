@@ -60,7 +60,11 @@ vi.mock('@/services/environment', () => ({
   getInitializedAppService: () => null,
 }));
 vi.mock('@/utils/share', () => ({ canShareText: () => true }));
-vi.mock('@/utils/telemetry', () => ({ optInTelemetry: vi.fn(), optOutTelemetry: vi.fn() }));
+vi.mock('@/utils/telemetry', () => ({
+  hasTelemetry: () => false,
+  optInTelemetry: vi.fn(),
+  optOutTelemetry: vi.fn(),
+}));
 vi.mock('@/components/settings/PageTurnerSettings', () => ({ default: () => null }));
 vi.mock('@/utils/style', () => ({ getStyles: () => '' }));
 vi.mock('@/app/reader/hooks/useCapturedTurn', () => ({ applyPageTurnAttributes: vi.fn() }));
