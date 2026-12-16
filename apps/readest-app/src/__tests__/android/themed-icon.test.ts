@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync } from 'fs';
+import { execFileSync } from 'child_process';
+import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
 /**
@@ -23,28 +24,29 @@ import { resolve } from 'path';
  *
  * Invariants:
  *  1. The committed adaptive icon declares a `<monochrome>` layer pointing at
- *     `@mipmap/ic_launcher_monochrome`.
- *  2. A tracked `ic_launcher_monochrome.png` exists for every launcher density
- *     so the resource resolves at build time (these are force-added past the
- *     `gen/` .gitignore, like the other customized resources).
+ *     `@drawable/ic_launcher_monochrome`.
+ *  2. Every resource the adaptive icon names is tracked under `gen/`, so CI's
+ *     `git checkout .` brings back our art over what `tauri icon` generated.
  */
 
 const appRoot = process.cwd();
 const resRoot = resolve(appRoot, 'src-tauri/gen/android/app/src/main/res');
 
-const DENSITIES = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'];
-
 describe('Android themed (monochrome) launcher icon', () => {
   it('declares a <monochrome> layer in the adaptive icon', () => {
     const xml = readFileSync(resolve(resRoot, 'mipmap-anydpi-v26/ic_launcher.xml'), 'utf8');
     expect(xml).toMatch(/<monochrome\b/);
-    expect(xml).toMatch(/@mipmap\/ic_launcher_monochrome/);
+    expect(xml).toMatch(/@drawable\/ic_launcher_monochrome/);
   });
 
-  it('ships a tracked monochrome mipmap for every density', () => {
-    const missing = DENSITIES.filter(
-      (d) => !existsSync(resolve(resRoot, `mipmap-${d}`, 'ic_launcher_monochrome.png')),
-    );
-    expect(missing, `missing tracked monochrome mipmaps for: ${missing.join(', ')}`).toEqual([]);
+  it('tracks every resource the adaptive icon names', () => {
+    const tracked = execFileSync('git', ['ls-files', resRoot], { encoding: 'utf8' });
+    for (const file of [
+      'drawable/ic_launcher_foreground.xml',
+      'drawable/ic_launcher_monochrome.xml',
+      'values/ic_launcher_background.xml',
+    ]) {
+      expect(tracked).toContain(file);
+    }
   });
 });

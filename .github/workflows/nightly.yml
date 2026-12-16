@@ -273,7 +273,7 @@ jobs:
           cd apps/readest-app/
           rm -rf src-tauri/gen/android
           pnpm tauri android init
-          pnpm tauri icon ../../data/icons/readest-book.png
+          pnpm tauri icon ../../data/icons/novikku-icon.png
           git checkout .
           # Patch the nightly version AFTER checkout so the stamp survives.
           node -e "const f='package.json';const j=require('./'+f);j.version='${version}';require('fs').writeFileSync(f, JSON.stringify(j,null,2)+'\n')"

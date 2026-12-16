@@ -176,8 +176,8 @@
                   postInit = ''
                     rm -rf apps/readest-app/src-tauri/gen/android
                     pnpm tauri android init
-                    git checkout apps/readest-app/src-tauri/gen/android
-                    pnpm tauri icon ../../data/icons/readest-book.png
+                    pnpm tauri icon ../../data/icons/novikku-icon.png
+                    git checkout apps/readest-app/src-tauri/gen apps/readest-app/src-tauri/icons
       
                     if [ ! -d "$ANDROID_AVD_HOME/${name}.avd" ]; then
                         avdmanager create avd \
