@@ -39,10 +39,17 @@ describe('Android themed (monochrome) launcher icon', () => {
     expect(xml).toMatch(/@drawable\/ic_launcher_monochrome/);
   });
 
+  it('does not name the foreground after the one in the Tauri template', () => {
+    // `tauri android init` writes drawable-v24/ic_launcher_foreground.xml, which
+    // Android picks over a drawable/ file of the same name.
+    const xml = readFileSync(resolve(resRoot, 'mipmap-anydpi-v26/ic_launcher.xml'), 'utf8');
+    expect(xml).toMatch(/<foreground android:drawable="@drawable\/ic_novikku_foreground"\/>/);
+  });
+
   it('tracks every resource the adaptive icon names', () => {
     const tracked = execFileSync('git', ['ls-files', resRoot], { encoding: 'utf8' });
     for (const file of [
-      'drawable/ic_launcher_foreground.xml',
+      'drawable/ic_novikku_foreground.xml',
       'drawable/ic_launcher_monochrome.xml',
       'values/ic_launcher_background.xml',
     ]) {

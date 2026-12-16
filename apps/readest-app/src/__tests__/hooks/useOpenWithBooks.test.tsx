@@ -77,6 +77,20 @@ describe('useOpenWithBooks iOS file URL ingress', () => {
   });
 });
 
+// useOpenLaunchLinks acts on these. Importing one as a file reloads the library
+// and drops the link.
+describe('useOpenWithBooks app links', () => {
+  test.each(['novikku', 'readest'])('leaves %s:// links to their own handler', async (scheme) => {
+    renderHook(() => useOpenWithBooks());
+    act(() => {
+      eventDispatcher.dispatch('app-incoming-url', { urls: [`${scheme}://book/abc`] });
+    });
+    await act(async () => {});
+    expect(h.appService.loadSettings).not.toHaveBeenCalled();
+    expect(window.OPEN_WITH_FILES).toBeUndefined();
+  });
+});
+
 describe('useOpenWithBooks non-iOS file URL ingress', () => {
   // #7553: same reserved-character decode as parseOpenWithFiles, on the live
   // `app-incoming-url` path (useOpenWithBooks.normalizeUrls).
