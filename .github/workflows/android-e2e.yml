@@ -103,7 +103,7 @@ jobs:
           # (same flow as the release workflow).
           rm -rf src-tauri/gen/android
           pnpm tauri android init
-          pnpm tauri icon ../../data/icons/readest-book.png
+          pnpm tauri icon ../../data/icons/novikku-icon.png
           git checkout .
           # Debug build: signed with the debug keystore, no release secrets
           # needed (gradle only loads keystore.properties when it exists).

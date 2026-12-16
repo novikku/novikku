@@ -162,7 +162,14 @@ export const AboutWindow = () => {
               <Image src='/icon.png' alt='App Logo' className='h-20 w-20' width={64} height={64} />
             </div>
             <div className='flex select-text flex-col items-center'>
-              <h2 className='mb-2 text-2xl font-bold'>Readest</h2>
+              <h2 className='mb-2'>
+                <span
+                  role='img'
+                  aria-label='Novikku'
+                  className='bg-base-content block h-8 w-[156px]'
+                  style={{ mask: 'url(/wordmark.svg) center / contain no-repeat' }}
+                />
+              </h2>
               <button
                 type='button'
                 title={_('Copy')}

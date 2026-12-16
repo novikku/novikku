@@ -140,7 +140,7 @@ export function galleryFileName(filename: string, now = Date.now()): string {
  */
 export async function processDiscordCover(coverUrl: string, iconUrl: string): Promise<Blob> {
   const SIZE = 512;
-  const ICON_WIDTH = 224;
+  const ICON_WIDTH = 182;
   const ICON_HEIGHT = 182;
   const PADDING = 10;
 
