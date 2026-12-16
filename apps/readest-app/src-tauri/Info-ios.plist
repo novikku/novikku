@@ -5,7 +5,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Readest uses the local network to discover nearby devices and transfer books with Nearby BookDrop.</string>
+    <string>Novikku uses the local network to discover nearby devices and transfer books with Nearby BookDrop.</string>
     <key>CFBundleLocalizations</key>
     <array>
       <string>en</string>
@@ -66,14 +66,15 @@
          without this key TCC terminates the app on the first attempt (#5397)
          and iOS hides "Save Image" from the share sheet entirely. -->
     <key>NSPhotoLibraryAddUsageDescription</key>
-    <string>Readest needs access to save images from your books to your photo library.</string>
+    <string>Novikku needs access to save images from your books to your photo library.</string>
     <key>CFBundleURLTypes</key>
     <array>
       <dict>
         <key>CFBundleURLName</key>
-        <string>com.bilingify.readest</string>
+        <string>app.novikku</string>
         <key>CFBundleURLSchemes</key>
         <array>
+          <string>novikku</string>
           <string>readest</string>
         </array>
       </dict>
@@ -95,7 +96,7 @@
            tauri.conf.json. -->
       <dict>
         <key>CFBundleURLName</key>
-        <string>com.bilingify.readest.onedrive-oauth</string>
+        <string>app.novikku.onedrive-oauth</string>
         <key>CFBundleURLSchemes</key>
         <array>
           <string>readest-onedrive</string>
@@ -104,7 +105,7 @@
       <!-- Dropbox OAuth redirect, as for OneDrive above. -->
       <dict>
         <key>CFBundleURLName</key>
-        <string>com.bilingify.readest.dropbox-oauth</string>
+        <string>app.novikku.dropbox-oauth</string>
         <key>CFBundleURLSchemes</key>
         <array>
           <string>readest-dropbox</string>
@@ -148,12 +149,12 @@
     </dict>
     <key>NSUbiquitousContainers</key>
     <dict>
-      <key>iCloud.com.bilingify.readest</key>
+      <key>iCloud.app.novikku</key>
       <dict>
         <key>NSUbiquitousContainerIsDocumentScopePublic</key>
         <true/>
         <key>NSUbiquitousContainerName</key>
-        <string>Readest</string>
+        <string>Novikku</string>
         <key>NSUbiquitousContainerSupportedFolderLevels</key>
         <string>Any</string>
       </dict>

@@ -130,7 +130,7 @@ beforeEach(() => {
   account.plan = 'plus';
   anki.ankiStatus.mockReset().mockResolvedValue({ installed: true, granted: true });
   anki.ankiRequestPermission.mockReset().mockResolvedValue(true);
-  anki.ankiListDecks.mockReset().mockResolvedValue([{ id: 7, name: 'Readest Vocabulary' }]);
+  anki.ankiListDecks.mockReset().mockResolvedValue([{ id: 7, name: 'Novikku Vocabulary' }]);
   anki.ankiListNoteTypes.mockReset().mockResolvedValue([]);
   anki.ankiReadDeck.mockReset().mockResolvedValue({ notes: [], cards: [] });
   anki.ankiAddNotes.mockReset().mockImplementation(async (notes: unknown[]) => notes.length);
@@ -424,7 +424,7 @@ describe('VocabularyView Anki link', () => {
     const [notes] = anki.ankiAddNotes.mock.calls[0] as [
       { deck: string; fields: [string, string]; tags: string[] }[],
     ];
-    expect(notes.map((n) => n.deck)).toEqual(['Readest Vocabulary::English']);
+    expect(notes.map((n) => n.deck)).toEqual(['Novikku Vocabulary::English']);
     expect(notes.map((n) => n.fields[0].match(/>(\w+)</)?.[1])).toEqual(['spice']);
     expect(notes[0]!.tags).toEqual(
       expect.arrayContaining(['readest::lang::en', 'readest::learning']),
@@ -904,12 +904,12 @@ describe('VocabularyView Anki link', () => {
     beforeEach(() => {
       saved = useSettingsStore.getState();
       anki.ankiListDecks.mockResolvedValue([
-        { id: 7, name: 'Readest Vocabulary' },
+        { id: 7, name: 'Novikku Vocabulary' },
         { id: 9, name: 'German::Reading' },
       ]);
       anki.ankiListNoteTypes.mockResolvedValue([
         MINING,
-        { id: 5, name: 'Readest Vocabulary', fields: FIELDS },
+        { id: 5, name: 'Novikku Vocabulary', fields: FIELDS },
       ]);
     });
     afterEach(() => useSettingsStore.setState(saved));
@@ -967,7 +967,7 @@ describe('VocabularyView Anki link', () => {
       fireEvent.click(await syncButton());
       await waitFor(() => expect(anki.ankiAddNotes).toHaveBeenCalled());
       const [notes] = anki.ankiAddNotes.mock.calls[0] as [{ deck: string }[]];
-      expect(notes.map((n) => n.deck)).toEqual(['Readest Vocabulary::English']);
+      expect(notes.map((n) => n.deck)).toEqual(['Novikku Vocabulary::English']);
       await waitFor(() =>
         expect(dispatch).toHaveBeenCalledWith(
           'toast',
@@ -988,7 +988,7 @@ describe('VocabularyView Anki link', () => {
       const chip = (await screen.findByRole('combobox', { name: 'Profile' })) as HTMLSelectElement;
       expect(Array.from(chip.options).map((o) => o.text)).toEqual([
         'All Profiles',
-        'Readest Vocabulary',
+        'Novikku Vocabulary',
         'German mining',
         'Novels',
       ]);
@@ -1025,7 +1025,7 @@ describe('VocabularyView Anki link', () => {
       const types = within(panel).getByRole('combobox', { name: 'Note Type' }) as HTMLSelectElement;
       // Readest's own note type is the first choice, never a second one.
       expect(Array.from(types.options).map((o) => o.text)).toEqual([
-        'Readest Vocabulary',
+        'Novikku Vocabulary',
         'Mining',
       ]);
       fireEvent.change(types, { target: { value: 'Mining' } });
@@ -1208,7 +1208,7 @@ describe('VocabularyView Anki link', () => {
       expect(useSettingsStore.getState().settings.keepLogin).toBe(keepLogin);
     });
 
-    it('clears the Readest Vocabulary filter when AnkiDroid goes away', async () => {
+    it('clears the Novikku Vocabulary filter when AnkiDroid goes away', async () => {
       setProfiles({ profiles: [mining], languages: { de: 'p1' }, books: {} });
       seed([entry('spice', {}), de('haus', 'Haus')]);
       renderWithMenu();
@@ -1590,9 +1590,9 @@ describe('VocabularyView Anki link', () => {
 
   it('reads the Readest deck together with its subdecks', async () => {
     anki.ankiListDecks.mockResolvedValue([
-      { id: 7, name: 'Readest Vocabulary' },
-      { id: 8, name: 'Readest Vocabulary::Dune' },
-      { id: 9, name: 'Readest Vocabulary 2' },
+      { id: 7, name: 'Novikku Vocabulary' },
+      { id: 8, name: 'Novikku Vocabulary::Dune' },
+      { id: 9, name: 'Novikku Vocabulary 2' },
     ]);
     renderWithMenu();
     await waitFor(() => expect(anki.ankiReadDeck).toHaveBeenCalledWith([7, 8], true));

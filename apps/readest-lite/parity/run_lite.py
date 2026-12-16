@@ -109,8 +109,8 @@ env['no_proxy'] = env['NO_PROXY'] = ','.join(['127.0.0.1', 'localhost'] + online
 if scenario.get('eink'):  # Readest's e-ink mode, as the Kindle launcher starts it
     env['READEST_LITE_EINK'] = '1'
 if scenario.get('settings'):  # saved settings the app starts with (Readest fills in the rest)
-    os.makedirs(f'{home}/.config/com.bilingify.readest-lite', exist_ok=True)
-    json.dump(scenario['settings'], open(f'{home}/.config/com.bilingify.readest-lite/settings.json', 'w'))
+    os.makedirs(f'{home}/.config/app.novikku.lite', exist_ok=True)
+    json.dump(scenario['settings'], open(f'{home}/.config/app.novikku.lite/settings.json', 'w'))
 if scenario.get('fonts'):  # the only fonts installed (run_cef.mjs gives Readest the same)
     env['BLITZ_FONTS'] = scenario['fonts']
 # `serve`: [DIR, PORT], DIR served at http://127.0.0.1:PORT/ for the run (an OPDS catalog).

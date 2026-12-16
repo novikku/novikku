@@ -366,8 +366,7 @@ describe('NativeAppService.saveFile share gating', () => {
 // after making it, so a long import failed on every book it reached later
 // (#6297). The picks are copied into a folder of the app's own first.
 describe('NativeAppService.selectFiles on iOS keeps the picks past the Inbox', () => {
-  const inbox =
-    'file:///private/var/mobile/Containers/Data/Application/ABC/tmp/com.bilingify.readest-Inbox';
+  const inbox = 'file:///private/var/mobile/Containers/Data/Application/ABC/tmp/app.novikku-Inbox';
 
   beforeEach(() => {
     copyFileMock.mockReset().mockResolvedValue(undefined);

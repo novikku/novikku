@@ -1,4 +1,4 @@
-package com.bilingify.readest
+package app.novikku
 
 import android.view.MotionEvent
 import kotlin.math.abs

@@ -64,7 +64,7 @@ async function convertSharedHtml(url: string, htmlFile: string): Promise<Convert
  *
  *   2. iOS Share-Extension App Group queue — the extension writes
  *      `{url, groupId?, groupName?, htmlFile?}` payloads into the shared
- *      NSUserDefaults at `group.com.bilingify.readest`, and the host
+ *      NSUserDefaults at `group.app.novikku`, and the host
  *      plugin (NativeBridgePlugin) drains them on foreground by calling
  *      `window.__readestOnShareExtensionPending(saves)`. Same ingest
  *      pipeline, but the chosen library group is preserved. When the
@@ -208,10 +208,9 @@ export function useClipUrlIngress() {
       //   - Universal Link (primary):
       //       https://web.readest.com/clip?url=<encoded>
       //   - Custom URL scheme (fallback):
-      //       readest://clip?url=<encoded>
+      //       novikku://clip?url=<encoded>
       const isClipUrl =
-        url.startsWith('readest://clip?') ||
-        url.startsWith('readest://clip/') ||
+        /^(?:novikku|readest):\/\/clip[?/]/.test(url) ||
         /^https:\/\/web\.readest\.com\/clip(?:[/?].*)?$/i.test(url);
       if (isClipUrl) {
         try {

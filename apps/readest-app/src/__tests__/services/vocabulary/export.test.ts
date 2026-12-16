@@ -35,7 +35,7 @@ describe('toAnkiText', () => {
       '#separator:tab',
       '#html:true',
       '#notetype:Basic',
-      '#deck:Readest Vocabulary',
+      '#deck:Novikku Vocabulary',
       '#tags column:3',
     ]);
   });

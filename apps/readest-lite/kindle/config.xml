@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <extension>
 	<information>
-		<name>Readest Lite</name>
+		<name>Novikku Lite</name>
 		<version>0.1</version>
-		<author>Readest</author>
+		<author>Novikku</author>
 		<id>readest-lite</id>
 	</information>
 	<menus>

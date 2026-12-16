@@ -29,7 +29,7 @@ extension Image {
   }
 }
 
-private func bookURL(_ hash: String) -> URL { URL(string: "readest://book/\(hash)")! }
+private func bookURL(_ hash: String) -> URL { URL(string: "novikku://book/\(hash)")! }
 
 // MARK: - Progress Bar (overlaid along the bottom of the cover)
 private struct ProgressBar: View {

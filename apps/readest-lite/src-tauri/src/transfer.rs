@@ -411,15 +411,13 @@ mod tests {
 
     #[test]
     fn writes_only_in_the_app_folders_and_granted_ones() {
-        let roots = [PathBuf::from("/data/com.bilingify.readest-lite")];
+        let roots = [PathBuf::from("/data/app.novikku.lite")];
         let granted = |p: &Path| p.starts_with("/mnt/us/documents");
         let ok = |p: &str| may_write(Path::new(p), &roots, granted);
-        assert!(ok(
-            "/data/com.bilingify.readest-lite/Readest/Books/abc/cover.png"
-        ));
+        assert!(ok("/data/app.novikku.lite/Readest/Books/abc/cover.png"));
         assert!(ok("/mnt/us/documents/novel.epub"));
         assert!(!ok("/etc/passwd"));
-        assert!(!ok("/data/com.bilingify.readest-lite/../other/cover.png"));
+        assert!(!ok("/data/app.novikku.lite/../other/cover.png"));
         assert!(!ok("/mnt/us/documents/../system/x"));
         assert!(!ok("Readest/Books/cover.png"));
     }

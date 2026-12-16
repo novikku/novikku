@@ -242,7 +242,7 @@ fn main() {
                 script.push_str(" window.__READEST_NO_KEYBOARD = true;");
             }
             tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::default())
-                .title("Readest Lite")
+                .title("Novikku Lite")
                 .inner_size(494.0, 659.0)
                 .initialization_script(&script)
                 .initialization_script(include_str!("picker.js"))

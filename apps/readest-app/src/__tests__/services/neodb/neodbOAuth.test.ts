@@ -23,17 +23,17 @@ beforeEach(() => {
 });
 
 describe('registerNeoDBApp', () => {
-  test('registers Readest on the server for the redirect, with read and write access', async () => {
+  test('registers Novikku on the server for the redirect, with read and write access', async () => {
     fetchMock.mockResolvedValue(json({ client_id: 'cid', client_secret: 'csecret' }));
 
-    await expect(registerNeoDBApp(SERVER, 'readest://neodb-auth', fetchMock)).resolves.toEqual(
+    await expect(registerNeoDBApp(SERVER, 'novikku://neodb-auth', fetchMock)).resolves.toEqual(
       CLIENT,
     );
 
     expect(fetchMock.mock.calls[0]![0]).toBe(`${SERVER}/api/v1/apps`);
     const form = formOf();
-    expect(form.get('client_name')).toBe('Readest');
-    expect(form.get('redirect_uris')).toBe('readest://neodb-auth');
+    expect(form.get('client_name')).toBe('Novikku');
+    expect(form.get('redirect_uris')).toBe('novikku://neodb-auth');
     expect(form.get('scopes')).toBe('read write');
   });
 });

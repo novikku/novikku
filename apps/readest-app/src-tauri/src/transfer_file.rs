@@ -833,17 +833,19 @@ mod tests {
     #[test]
     fn app_storage_does_not_authorize_brand_names_in_foreign_paths() {
         let roots = [PathBuf::from(
-            "/Users/victim/Library/Application Support/com.bilingify.readest",
+            "/Users/victim/Library/Application Support/app.novikku",
         )];
         for path in [
             "/Users/victim/Library/LaunchAgents/Readest-agent.plist",
-            "/Users/victim/Documents/com.bilingify.readest-secrets.txt",
-            "/Users/victim/Library/Application Support/com.bilingify.readest-other/file",
+            "/Users/victim/Documents/app.novikku-secrets.txt",
+            "/Users/victim/Library/Application Support/app.novikku-other/file",
         ] {
             assert!(!is_within_app_storage(Path::new(path), &roots));
         }
         assert!(is_within_app_storage(
-            Path::new("/Users/victim/Library/Application Support/com.bilingify.readest/Readest/Books/book.epub"),
+            Path::new(
+                "/Users/victim/Library/Application Support/app.novikku/Readest/Books/book.epub"
+            ),
             &roots,
         ));
     }

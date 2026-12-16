@@ -304,7 +304,7 @@ describe('ankiNotesToSend', () => {
     const card = ankiCardOf(spice);
     expect(ankiNotesToSend([spice], [])).toEqual([
       {
-        deck: 'Readest Vocabulary::English',
+        deck: 'Novikku Vocabulary::English',
         fields: [card.front, card.back, 'spice', 'en_US', ''],
         tags: [...card.tags, 'readest::lang::en', 'readest::learning'],
       },
@@ -326,9 +326,9 @@ describe('ankiNotesToSend', () => {
       [],
     ).map((n) => n.deck);
     expect(decks).toEqual([
-      'Readest Vocabulary::French',
-      'Readest Vocabulary::Spanish',
-      'Readest Vocabulary',
+      'Novikku Vocabulary::French',
+      'Novikku Vocabulary::Spanish',
+      'Novikku Vocabulary',
     ]);
   });
 
@@ -496,7 +496,7 @@ describe('card profiles (#7849)', () => {
         'Haus',
         'Das <b>Haus</b> ist alt.',
         'house',
-        '<a href="readest://book/b1?cfi=epubcfi(%2F6%2F4!%2F4%2F2)">Der Prozess</a>',
+        '<a href="novikku://book/b1?cfi=epubcfi(%2F6%2F4!%2F4%2F2)">Der Prozess</a>',
       ],
       tags: ['readest', 'Der_Prozess', 'readest::lang::de', 'readest::learning', 'from-readest'],
     });
@@ -546,7 +546,7 @@ describe('card profiles (#7849)', () => {
     const settings = profiles();
     settings.profiles[0]!.deck = '';
     expect(ankiNotesToSend([haus], [], {}, settings, [MINING])[0]!.deck).toBe(
-      'Readest Vocabulary::German',
+      'Novikku Vocabulary::German',
     );
   });
 
@@ -629,7 +629,7 @@ describe('card profiles (#7849)', () => {
       // Another note type in Readest's decks: everything there is Readest's, as before.
       { id: 1, mid: 9, fields: ['kettle'], tags: '' },
       { id: 2, mid: 40, fields: ['Haus', '', 'house', ''], tags: 'readest readest::lang::de' },
-      // A profile that sends to a deck under Readest Vocabulary meets the reader's own cards.
+      // A profile that sends to a deck under Novikku Vocabulary meets the reader's own cards.
       { id: 3, mid: 40, fields: ['Baum', '', 'tree', ''], tags: 'mine' },
     ];
     const { notes, known } = ankiSyncNotes(own, [], layouts);
@@ -682,15 +682,15 @@ describe('ankiNoteFills', () => {
 
 describe('ankiDeckName', () => {
   it('names the subdeck in English, whatever the UI language, with one name per language', () => {
-    expect(ankiDeckName('en')).toBe('Readest Vocabulary::English');
-    expect(ankiDeckName('el')).toBe('Readest Vocabulary::Greek');
-    expect(ankiDeckName('nl')).toBe('Readest Vocabulary::Dutch');
-    expect(ankiDeckName('ro')).toBe('Readest Vocabulary::Romanian');
-    expect(ankiDeckName('zh')).toBe('Readest Vocabulary::Chinese');
+    expect(ankiDeckName('en')).toBe('Novikku Vocabulary::English');
+    expect(ankiDeckName('el')).toBe('Novikku Vocabulary::Greek');
+    expect(ankiDeckName('nl')).toBe('Novikku Vocabulary::Dutch');
+    expect(ankiDeckName('ro')).toBe('Novikku Vocabulary::Romanian');
+    expect(ankiDeckName('zh')).toBe('Novikku Vocabulary::Chinese');
   });
 
   it('keeps words of unknown language in the parent deck', () => {
-    expect(ankiDeckName('und')).toBe('Readest Vocabulary');
+    expect(ankiDeckName('und')).toBe('Novikku Vocabulary');
   });
 });
 

@@ -28,9 +28,9 @@ vi.mock('@tauri-apps/api/core', () => ({
 vi.mock('@tauri-apps/api/path', () => ({
   join: (...parts: string[]) => Promise.resolve(parts.join('/')),
   basename: (p: string) => Promise.resolve(p.split('/').pop() ?? p),
-  appDataDir: () => Promise.resolve('/data/user/0/com.bilingify.readest'),
+  appDataDir: () => Promise.resolve('/data/user/0/app.novikku'),
   appConfigDir: () => Promise.resolve('/tmp/app-config'),
-  appCacheDir: () => Promise.resolve('/data/user/0/com.bilingify.readest/cache'),
+  appCacheDir: () => Promise.resolve('/data/user/0/app.novikku/cache'),
   appLogDir: () => Promise.resolve('/tmp/app-log'),
   tempDir: () => Promise.resolve('/tmp'),
 }));

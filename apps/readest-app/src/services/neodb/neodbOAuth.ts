@@ -20,8 +20,8 @@ import { platformFetch } from './NeoDBClient';
 type NeoDBClientCredentials = NonNullable<NeoDBSettings['client']>;
 
 const SCOPE = 'read write';
-/** The app's own scheme: Readest already handles `readest://` on every platform. */
-export const NEODB_APP_REDIRECT_URI = 'readest://neodb-auth';
+/** The app's own scheme: Novikku already handles `novikku://` on every platform. */
+export const NEODB_APP_REDIRECT_URI = 'novikku://neodb-auth';
 export const NEODB_WEB_CALLBACK_PATH = '/neodb-callback';
 const PENDING_KEY = 'neodb_web_oauth_pending';
 
@@ -34,10 +34,10 @@ export const registerNeoDBApp = async (
   const res = await postForm(
     `${server}/api/v1/apps`,
     new URLSearchParams({
-      client_name: 'Readest',
+      client_name: 'Novikku',
       redirect_uris: redirectUri,
       scopes: SCOPE,
-      website: 'https://readest.com',
+      website: 'https://github.com/novikku/novikku',
     }),
     fetchFn,
   );
@@ -72,7 +72,7 @@ export const signInToNeoDB = async (server: string) => {
     authEndpoint: authEndpoint(server),
     tokenEndpoint: tokenEndpoint(server),
     redirectUri: NEODB_APP_REDIRECT_URI,
-    redirectScheme: 'readest',
+    redirectScheme: 'novikku',
   };
   const { accessToken } = await resolveOAuthRunner()(config, platformFetch);
   return { accessToken, client };

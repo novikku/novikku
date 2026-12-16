@@ -25,13 +25,13 @@ use winreg::{
     RegKey,
 };
 
-const PREFERENCE_KEY: &str = r"Software\Readest";
+const PREFERENCE_KEY: &str = r"Software\Novikku";
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 /// Where Task Manager's Startup apps page records an app turned off there.
 const STARTUP_APPROVED_KEY: &str =
     r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 /// The Run value Tauri's uninstaller deletes (its product name).
-const RUN_VALUE: &str = "Readest";
+const RUN_VALUE: &str = "Novikku";
 /// Marks a launch from the Run value; declared in tauri.conf.json's CLI args.
 const AUTOSTART_ARG: &str = "--autostart";
 const TRAY_ID: &str = "readest";
@@ -397,7 +397,7 @@ mod tests {
         }
     }
 
-    const EXE: &str = r"C:\Program Files\Readest\readest.exe";
+    const EXE: &str = r"C:\Program Files\Novikku\novikku.exe";
     const ALL_ON: TraySettings = TraySettings {
         tray_icon: true,
         close_to_tray: true,
@@ -446,7 +446,7 @@ mod tests {
         write_settings(&user.key, &ALL_ON, Path::new(EXE)).unwrap();
         assert_eq!(
             user.run_value().as_deref(),
-            Some(r#""C:\Program Files\Readest\readest.exe" --autostart"#)
+            Some(r#""C:\Program Files\Novikku\novikku.exe" --autostart"#)
         );
 
         write_settings(&user.key, &TraySettings::default(), Path::new(EXE)).unwrap();
@@ -487,7 +487,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             user.run_value().as_deref(),
-            Some(r#""C:\Program Files\Readest\readest.exe" --autostart"#)
+            Some(r#""C:\Program Files\Novikku\novikku.exe" --autostart"#)
         );
 
         // Deleted by uninstalling before a reinstall, then put back at launch.
@@ -499,7 +499,7 @@ mod tests {
         ensure_run_value(&user.key, Path::new(EXE)).unwrap();
         assert_eq!(
             user.run_value().as_deref(),
-            Some(r#""C:\Program Files\Readest\readest.exe" --autostart"#)
+            Some(r#""C:\Program Files\Novikku\novikku.exe" --autostart"#)
         );
     }
 }

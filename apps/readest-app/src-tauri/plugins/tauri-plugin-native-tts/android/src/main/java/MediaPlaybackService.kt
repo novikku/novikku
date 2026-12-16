@@ -435,7 +435,7 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
 
         // Last book read aloud, persisted across process death so the Android
         // Auto browse tree can offer a "Resume last book" entry when opened cold
-        // (no active session). Hash addresses a readest://book/{hash} resume.
+        // (no active session). Hash addresses a novikku://book/{hash} resume.
         @Volatile
         var lastBookHash: String? = null
         @Volatile
@@ -1209,9 +1209,9 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
             // audiobook to the player after library hydration. Only ebooks
             // carry the autoplay flag consumed by the reader's TTS bridge.
             val deepLink = if (selectedBook?.isAudiobook == true) {
-                "readest://book/$hash"
+                "novikku://book/$hash"
             } else {
-                "readest://book/$hash?autoplay=tts"
+                "novikku://book/$hash?autoplay=tts"
             }
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(deepLink))
                 .setPackage(packageName)
