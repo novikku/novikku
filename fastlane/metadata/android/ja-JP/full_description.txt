@@ -1,4 +1,4 @@
-<b>Readest</b> は、たくさん本を読む人のためのモダンなオープンソース電子書籍リーダーです。本もメモも読書の進み具合も、どこへでも一緒に。
+<b>Novikku</b> は、たくさん本を読む人のためのモダンなオープンソース電子書籍リーダーです。本もメモも読書の進み具合も、どこへでも一緒に。
 
 EPUB、PDF、MOBI、AZW3、FB2、CBZ、TXT、Markdown を開いて、読み心地を細部まで調整できます。
 
@@ -30,5 +30,5 @@ EPUB、PDF、MOBI、AZW3、FB2、CBZ、TXT、Markdown を開いて、読み心�
 • KOReader 同期で電子書籍リーダー端末と読書位置をそろえられます
 • Android、iOS、macOS、Windows、Linux、Web
 
-Readest はオープンソースです。ご質問やご要望：support@readest.com
+Novikku はオープンソースです。ご質問やご要望：https://github.com/novikku/novikku/issues
 プライバシーポリシー：https://readest.com/privacy-policy

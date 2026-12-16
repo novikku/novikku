@@ -1,4 +1,4 @@
-<b>Readest</b> 是一款现代、开源的电子书阅读器，为爱读书的人打造，让你的书、笔记和阅读进度随你到任何地方。
+<b>Novikku</b> 是一款现代、开源的电子书阅读器，为爱读书的人打造，让你的书、笔记和阅读进度随你到任何地方。
 
 打开 EPUB、PDF、MOBI、AZW3、FB2、CBZ、TXT 和 Markdown，并把阅读体验调整到每一个细节。
 
@@ -30,5 +30,5 @@
 • KOReader 同步让阅读进度与你的电子阅读器保持一致
 • Android、iOS、macOS、Windows、Linux 和网页版
 
-Readest 是开源软件。问题或建议：support@readest.com
+Novikku 是开源软件。问题或建议：https://github.com/novikku/novikku/issues
 隐私政策：https://readest.com/privacy-policy

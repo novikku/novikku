@@ -1,26 +1,28 @@
 <div align="center">
-  <a href="https://readest.com?utm_source=github&utm_medium=referral&utm_campaign=readme" target="_blank">
-    <img src="https://github.com/readest/readest/blob/main/apps/readest-app/src-tauri/icons/icon.png?raw=true" alt="Readest Logo" width="20%" />
+  <a href="https://github.com/novikku/novikku">
+    <img src="./data/icons/novikku-icon.png" alt="Novikku icon" width="20%" />
   </a>
-  <h1>Readest</h1>
+  <h1>Novikku</h1>
   <br>
 
-[Readest][link-website] is an open-source ebook reader designed for immersive and deep reading experiences. Built as a modern rewrite of [Foliate](https://github.com/johnfactotum/foliate), it leverages [Next.js 16](https://github.com/vercel/next.js) and [Tauri v2](https://github.com/tauri-apps/tauri) to deliver a smooth, cross-platform experience across macOS, Windows, Linux, Android, iOS, and the Web.
+Novikku is an open-source ebook reader designed for immersive and deep reading experiences, for macOS, Windows, Linux, Android, iOS, and the Web. It is a fork of [Readest](https://github.com/readest/readest), which is a modern rewrite of [Foliate](https://github.com/johnfactotum/foliate) built with [Next.js 16](https://github.com/vercel/next.js) and [Tauri v2](https://github.com/tauri-apps/tauri).
 
-[![Website][badge-website]][link-website]
-[![Web App][badge-web-app]][link-web-readest]
-[![OS][badge-platforms]][link-website]
-<br>
-[![Discord][badge-discord]][link-discord]
-[![Reddit][badge-reddit]][link-reddit]
 [![AGPL Licence][badge-license]](LICENSE)
-[![Language Coverage][badge-language-coverage]][link-locales]
-[![Donate][badge-donate]][link-donate]
+[![OS][badge-platforms]][link-gh-releases]
 [![Latest release][badge-release]][link-gh-releases]
 [![Last commit][badge-last-commit]][link-gh-commits]
 [![Commits][badge-commit-activity]][link-gh-pulse]
+
+<!-- Readest's links. Restore one when Novikku has its own.
+[![Website][badge-website]][link-website]
+[![Web App][badge-web-app]][link-web-readest]
+[![Discord][badge-discord]][link-discord]
+[![Reddit][badge-reddit]][link-reddit]
+[![Language Coverage][badge-language-coverage]][link-locales]
+[![Donate][badge-donate]][link-donate]
 [![][badge-hellogithub]][link-hellogithub]
 [![Ask DeepWiki][badge-deepwiki]][link-deepwiki]
+-->
 
 </div>
 
@@ -37,9 +39,7 @@
 </p>
 
 <div align="center">
-  <a href="https://readest.com" target="_blank">
-    <img src="./data/screenshots/landing_all_platforms.png" alt="Readest Banner" width="100%" />
-  </a>
+  <img src="./data/novikku-social-preview.png" alt="Novikku" width="100%" />
 </div>
 
 ## Features
@@ -55,7 +55,7 @@
 | **[Parallel Read][link-parallel-read]**    | Read two books or documents simultaneously in a split-screen view.                                                     |
 | **Customize Font and Layout**              | Adjust font, layout, theme mode, and theme colors for a personalized experience.                                       |
 | **Code Syntax Highlighting**               | Read software manuals with rich coloring of code examples.                                                             |
-| **File Association and Open With**         | Quickly open files in Readest in your file browser with one-click.                                                     |
+| **File Association and Open With**         | Quickly open files in Novikku in your file browser with one-click.                                                     |
 | **Library Management**                     | Organize, sort, and manage your entire ebook library.                                                                  |
 | **OPDS/Calibre Integration**               | Integrate OPDS/Calibre to access online libraries and catalogs.                                                        |
 | **Web Page Clipping**                      | Open websites, sign in, and clip pages with **From Web Browser**. **From Web Novel** can reuse your browser session to import selected chapters and their images. |
@@ -82,6 +82,8 @@ Stay tuned for continuous improvements and updates! Contributions and suggestion
 
 ## Screenshots
 
+These screenshots were taken in Readest, before the fork.
+
 ![Annotations](./data/screenshots/annotations.png)
 
 ![TTS](./data/screenshots/tts_speak_aloud.png)
@@ -98,6 +100,9 @@ Stay tuned for continuous improvements and updates! Contributions and suggestion
 
 ## Downloads
 
+Download Novikku for macOS, Windows, Linux or Android from the [releases on GitHub][link-gh-releases].
+
+<!-- Readest's stores and sites. Restore one when Novikku is published there.
 ### Mobile Apps
 
 <div align="center">
@@ -113,50 +118,42 @@ Stay tuned for continuous improvements and updates! Contributions and suggestion
 - Windows / Linux / Android: Visit and download **Readest** at [https://readest.com][link-website] or the [Releases on GitHub][link-gh-releases].
 - Linux users can also install [Readest on Flathub][link-flathub].
 - Web: Visit and use **Readest for Web** at [https://web.readest.com][link-web-readest].
+-->
 
 #### Nix
 
 > [!NOTE]
 > The Nix package supports `x86_64-linux` only. nix-darwin is not supported.
 
-Try it without installing. `--accept-flake-config` opts in to the project's
-binary cache; without it Nix builds the whole Rust/Tauri stack from source.
+Try it without installing. Nix builds the whole Rust/Tauri stack from source, because
+Novikku has no binary cache yet:
 
 ```sh
-nix run --accept-flake-config github:readest/readest
+nix run github:novikku/novikku
 ```
 
 To install it, add the input to your `flake.nix`:
 
 ```nix
 # Due to a limitation in how Nix fetches submodules, a regular GitHub input type will fail to evaluate.
-inputs.readest = {
-  url = "https://github.com/readest/readest.git";
+inputs.novikku = {
+  url = "https://github.com/novikku/novikku.git";
   type = "git";
   submodules = true;
 };
 ```
 
-then in `configuration.nix` add the package and the cache. The cache is needed
-here as well because a flake input's own `nixConfig` does not apply to your
-system build:
+then in `configuration.nix` add the package:
 
 ```nix
 environment.systemPackages = [
-  inputs.readest.packages.${pkgs.stdenv.hostPlatform.system}.default
+  inputs.novikku.packages.${pkgs.stdenv.hostPlatform.system}.default
 ];
-
-nix.settings = {
-  substituters = [ "https://readest.cachix.org" ];
-  trusted-public-keys = [
-    "readest.cachix.org-1:KvKAePcZZCZB8ytFIAOGdgN3VRdmFHGRMHqMVckbt5c="
-  ];
-};
 ```
 
 ## Documentation
 
-Guides, tutorials, and FAQs for installing and using Readest live in the official documentation:
+Most guides for Readest apply to Novikku too:
 
 📖 **[https://readest.com/docs][link-docs]**
 
@@ -166,20 +163,20 @@ Contributor references live in the repository: [architecture](./apps/readest-app
 
 ## Building from Source
 
-To build Readest from the latest commit, see [Getting Started](./CONTRIBUTING.md#getting-started).
+To build Novikku from the latest commit, see [Getting Started](./CONTRIBUTING.md#getting-started).
 
 ## Troubleshooting
 
-### 1. Readest Won’t Launch on Windows (Missing Edge WebView2 Runtime)
+### 1. Novikku Won’t Launch on Windows (Missing Edge WebView2 Runtime)
 
 **Symptom**
 
-- When you double-click readest.exe, nothing happens. No window appears, and Task Manager does not show the process.
+- When you double-click novikku.exe, nothing happens. No window appears, and Task Manager does not show the process.
 - This can affect both the standard installer and the portable version.
 
 **Cause**
 
-- Microsoft Edge WebView2 Runtime is either missing, outdated, or improperly installed on your system. Readest depends on WebView2 to render the interface on Windows.
+- Microsoft Edge WebView2 Runtime is either missing, outdated, or improperly installed on your system. Novikku depends on WebView2 to render the interface on Windows.
 
 **How to Fix**
 
@@ -188,8 +185,8 @@ To build Readest from the latest commit, see [Getting Started](./CONTRIBUTING.md
 2. Install or Update WebView2
    - Download the WebView2 Runtime directly from Microsoft: [link](https://developer.microsoft.com/en-us/microsoft-edge/webview2?form=MA13LH).
    - If you prefer an offline installer, download the offline package and run it as an Administrator.
-3. Re-run Readest
-   - After installing/updating WebView2, launch readest.exe again.
+3. Re-run Novikku
+   - After installing/updating WebView2, launch novikku.exe again.
    - If you still encounter problems, reboot your PC and try again.
 
 **Additional Tips**
@@ -199,7 +196,7 @@ To build Readest from the latest commit, see [Getting Started](./CONTRIBUTING.md
 
 **Still Stuck?**
 
-- See Issue [readest/readest#358](https://github.com/readest/readest/issues/358) for further details, or head over to our [Discord][link-discord] server and open a support discussion with detailed logs of your environment and the steps you’ve taken.
+- See Issue [readest/readest#358](https://github.com/readest/readest/issues/358) for further details, or [open an issue](https://github.com/novikku/novikku/issues) with detailed logs of your environment and the steps you’ve taken.
 
 ### Linux Fails to Launch on Wayland / Niri
 
@@ -211,13 +208,9 @@ On Niri, install `xwayland-satellite` 0.7 or later using your distribution's pac
 and restart your Niri session. Niri 25.08 and later can start it on demand and
 set `DISPLAY` for applications. See [Niri's XWayland setup instructions](https://niri-wm.github.io/niri/Xwayland.html).
 
-From a terminal in that session, check `printenv DISPLAY`, then launch Readest:
+From a terminal in that session, check `printenv DISPLAY`, then launch Novikku.
 
-```sh
-flatpak run com.bilingify.readest
-```
-
-The Flatpak already requests the X11 socket. If you have customized its sandbox
+A Flatpak build already requests the X11 socket. If you have customized its sandbox
 permissions, allow that socket as well. Setting `DISPLAY` to an arbitrary value
 does not start XWayland; use the value provided by your session.
 `--ozone-platform=wayland` cannot enable native Wayland support in this runtime,
@@ -225,7 +218,9 @@ and WebKitGTK environment variables do not affect CEF.
 
 ## Contributors
 
-Readest is open-source, and contributions are welcome! Feel free to open issues, suggest features, or submit pull requests. Please **review our [contributing guidelines](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before you start**. We also welcome you to join our [Discord][link-discord] community for either support or contributing guidance.
+Novikku is open-source, and contributions are welcome! Feel free to open issues, suggest features, or submit pull requests. Please **review our [contributing guidelines](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before you start**.
+
+Most of this code was written by [Readest's contributors](https://github.com/readest/readest/graphs/contributors):
 
 <a href="https://github.com/readest/readest/graphs/contributors">
   <p align="left">
@@ -235,19 +230,21 @@ Readest is open-source, and contributions are welcome! Feel free to open issues,
 
 ## Support
 
-If Readest has been useful to you, consider supporting its development at [donate.readest.com](https://donate.readest.com), where you'll find all available donation methods, including GitHub Sponsors, PayPal, card payments, and crypto. Your contribution helps us fix bugs faster, improve performance, and keep building great features.
+For help, [open an issue](https://github.com/novikku/novikku/issues).
 
-### Sponsors
+Novikku syncs through Readest's servers. If that is useful to you, consider supporting Readest at [donate.readest.com](https://donate.readest.com).
 
+<!-- Readest's sponsors.
 <p align="center">
   <a title="Browser testing via TestMu AI" href="https://www.testmuai.com/?utm_medium=sponsor&utm_source=readest" target="_blank">
     <img src="https://raw.githubusercontent.com/readest/readest/refs/heads/main/data/sponsors/testmu-ai-logo.png" style="vertical-align: middle;" width="250" />
   </a>
 </p>
+-->
 
 ## License
 
-Readest is free software: you can redistribute it and/or modify it under the terms of the [GNU Affero General Public License](https://www.gnu.org/licenses/agpl-3.0.html) as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See the [LICENSE](LICENSE) file for details.
+Novikku is free software: you can redistribute it and/or modify it under the terms of the [GNU Affero General Public License](https://www.gnu.org/licenses/agpl-3.0.html) as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See the [LICENSE](LICENSE) file for details.
 
 The following libraries and frameworks are used in this software:
 
@@ -270,15 +267,15 @@ We would also like to thank the [Web Chinese Fonts Plan](https://chinese-font.ne
 
 ---
 
-<div align="center" style="color: gray;">Happy reading with Readest!</div>
+<div align="center" style="color: gray;">Happy reading with Novikku!</div>
 
 [badge-website]: https://img.shields.io/badge/website-readest.com-orange
 [badge-web-app]: https://img.shields.io/badge/read%20online-web.readest.com-orange
 [badge-license]: https://img.shields.io/badge/license-AGPL--3.0-teal
-[badge-release]: https://img.shields.io/github/v/release/readest/readest?color=green
+[badge-release]: https://img.shields.io/github/v/release/novikku/novikku?color=green
 [badge-platforms]: https://img.shields.io/badge/platforms-macOS%2C%20Windows%2C%20Linux%2C%20Android%2C%20iOS%2C%20Web%2C%20PWA-green
-[badge-last-commit]: https://img.shields.io/github/last-commit/readest/readest?color=blue
-[badge-commit-activity]: https://img.shields.io/github/commit-activity/m/readest/readest?color=blue
+[badge-last-commit]: https://img.shields.io/github/last-commit/novikku/novikku?color=blue
+[badge-commit-activity]: https://img.shields.io/github/commit-activity/m/novikku/novikku?color=blue
 [badge-discord]: https://img.shields.io/discord/1314226120886976544?color=5865F2&label=discord&labelColor=black&logo=discord&logoColor=white&style=flat-square
 [badge-hellogithub]: https://abroad.hellogithub.com/v1/widgets/recommend.svg?rid=8a5b6ade2aee461a8bd94e59200682a7&claim_uid=eRLUbPOy2qZtDgw&theme=small
 [badge-donate]: https://donate.readest.com/badge.svg
@@ -291,9 +288,9 @@ We would also like to thank the [Web Chinese Fonts Plan](https://chinese-font.ne
 [link-flathub]: https://flathub.org/en/apps/com.bilingify.readest
 [link-web-readest]: https://web.readest.com
 [link-docs]: https://readest.com/docs
-[link-gh-releases]: https://github.com/readest/readest/releases
-[link-gh-commits]: https://github.com/readest/readest/commits/main
-[link-gh-pulse]: https://github.com/readest/readest/pulse
+[link-gh-releases]: https://github.com/novikku/novikku/releases
+[link-gh-commits]: https://github.com/novikku/novikku/commits/main
+[link-gh-pulse]: https://github.com/novikku/novikku/pulse
 [link-gh-wiki]: https://github.com/readest/readest/wiki
 [link-discord]: https://discord.gg/gntyVNk3BJ
 [link-parallel-read]: https://readest.com/#parallel-read
@@ -302,6 +299,6 @@ We would also like to thank the [Web Chinese Fonts Plan](https://chinese-font.ne
 [link-deepwiki]: https://deepwiki.com/readest/readest
 [link-locales]: https://github.com/readest/readest/tree/main/apps/readest-app/public/locales
 [link-kosync-wiki]: https://github.com/readest/readest/wiki/Sync-with-Koreader-devices
-[link-readalong]: https://github.com/readest/readest/blob/main/apps/readest-app/docs/read-along-narration.md
+[link-readalong]: ./apps/readest-app/docs/read-along-narration.md
 [link-storyteller]: https://storyteller-platform.dev/
 [link-reddit]: https://reddit.com/r/readest/

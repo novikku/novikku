@@ -1,4 +1,4 @@
-Readest は、たくさん本を読む人のための電子書籍リーダーです。本もメモも読みかけの位置も、いちばん近くにあるデバイスでそのまま続きから。
+Novikku は、たくさん本を読む人のための電子書籍リーダーです。本もメモも読みかけの位置も、いちばん近くにあるデバイスでそのまま続きから。
 
 Mac なら広い画面を存分に使えます。何冊もの本をそれぞれのウインドウで開き、本文とメモを同時に表示して、すべてをキーボードで操作できます。
 
@@ -35,8 +35,8 @@ Mac のために
 • KOReader 同期で電子書籍リーダー端末と読書位置をそろえられます
 • Mac、iPhone、iPad、その他すべてのプラットフォームと Web
 
-Readest はオープンソースです。
+Novikku はオープンソースです。
 
-サポート：support@readest.com
+サポート：https://github.com/novikku/novikku/issues
 プライバシーポリシー：https://readest.com/privacy-policy
 利用規約：https://www.apple.com/legal/internet-services/itunes/dev/stdeula/

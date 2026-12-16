@@ -1,19 +1,19 @@
 # Contribution Guidelines
 
-When contributing to `Readest`, whether on GitHub or in other community spaces:
+When contributing to `Novikku`, whether on GitHub or in other community spaces:
 
 - Follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 - Be respectful, civil, and open-minded.
-- Before opening a new pull request, try searching through the [issue tracker](https://github.com/readest/readest/issues) for known issues or fixes.
+- Before opening a new pull request, try searching through the [issue tracker](https://github.com/novikku/novikku/issues) for known issues or fixes.
 - If you want to make code changes based on your personal opinion(s), make sure you open an issue first describing the changes you want to make, and open a pull request only when your suggestions get approved by maintainers.
 
 ## How to Contribute
 
 ### Prerequisites
 
-In order to not waste your time implementing a change that has already been declined, or is generally not needed, start by [opening an issue](https://github.com/readest/readest/issues/new/choose) describing the problem you would like to solve.
+In order to not waste your time implementing a change that has already been declined, or is generally not needed, start by [opening an issue](https://github.com/novikku/novikku/issues/new/choose) describing the problem you would like to solve.
 
-For the best experience to build Readest for yourself, use a recent version of Node.js and Rust. Refer to the [Tauri documentation](https://v2.tauri.app/start/prerequisites/) for details on setting up the development environment prerequisites on different platforms.
+For the best experience to build Novikku for yourself, use a recent version of Node.js and Rust. Refer to the [Tauri documentation](https://v2.tauri.app/start/prerequisites/) for details on setting up the development environment prerequisites on different platforms.
 
 Basically you need to install or update the following development tools:
 
@@ -29,13 +29,13 @@ rustup update
 
 ## Getting Started
 
-To get started with Readest, follow these steps to clone and build the project.
+To get started with Novikku, follow these steps to clone and build the project.
 
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/readest/readest.git
-cd readest
+git clone https://github.com/novikku/novikku.git
+cd novikku
 ```
 
 ### 2. Install Dependencies
@@ -129,12 +129,12 @@ pnpm tauri ios build
 ```
 
 Please refer to our release script if you experience any issues:
-https://github.com/readest/readest/blob/main/.github/workflows/release.yml
+https://github.com/novikku/novikku/blob/main/.github/workflows/release.yml
 
 
 ### 7. More information
 
-Please check the [wiki][link-gh-wiki] of this project for more information on development.
+Please check [Readest's wiki][link-gh-wiki] for more information on development.
 
 Now you're all setup and can start implementing your changes.
 

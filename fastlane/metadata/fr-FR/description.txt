@@ -1,4 +1,4 @@
-Readest est un lecteur d'ebooks pour celles et ceux qui lisent beaucoup et veulent retrouver leurs livres, leurs notes et leur position de lecture sur l'appareil le plus proche.
+Novikku est un lecteur d'ebooks pour celles et ceux qui lisent beaucoup et veulent retrouver leurs livres, leurs notes et leur position de lecture sur l'appareil le plus proche.
 
 Ouvrez EPUB, PDF, MOBI, AZW3, FB2, CBZ, TXT et Markdown dans une seule bibliothèque. Récupérez des livres depuis des catalogues OPDS ou votre propre serveur Calibre. Lisez, annotez, écoutez, traduisez.
 
@@ -34,8 +34,8 @@ Synchronisation
 • La synchro KOReader garde votre progression alignée avec votre liseuse
 • iPhone, iPad, Mac, toutes les autres plateformes et le Web
 
-Readest est open source.
+Novikku est open source.
 
-Assistance : support@readest.com
+Assistance : https://github.com/novikku/novikku/issues
 Politique de confidentialité : https://readest.com/privacy-policy
 Conditions d'utilisation : https://www.apple.com/legal/internet-services/itunes/dev/stdeula/

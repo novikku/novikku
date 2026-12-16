@@ -1,5 +1,5 @@
 {
-  description = "Readest development environment";
+  description = "Novikku development environment";
 
   # Points `nix run`/`nix build` at the project's public Cachix cache so users
   # do not compile the Rust/Tauri stack and webkitgtk from source. Nix ignores

@@ -30,7 +30,7 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   inherit version;
-  pname = "readest";
+  pname = "novikku";
   src =
     let
       tree = lib.fileset.toSource {
@@ -133,7 +133,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # discover; put them on the RUNPATH so they are available at run time.
   runtimeDependencies = linuxDependencies.x11;
 
-  # runtimeDependencies only reaches the RUNPATH of the readest binary itself.
+  # runtimeDependencies only reaches the RUNPATH of the novikku binary itself.
   # ANGLE dlopens libGL.so.1 from CEF's own libraries, whose RUNPATH does not
   # include it, so without a search path the GPU process has no OpenGL and
   # Chromium falls back to software compositing.
@@ -149,7 +149,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
         '"beforeBuildCommand": "pnpm build && pnpm upload-sourcemaps"' \
         '"beforeBuildCommand": "pnpm build"' \
       --replace-fail '"createUpdaterArtifacts": true' '"createUpdaterArtifacts": false' \
-      --replace-fail '"productName": "Readest"' '"productName": "readest"'
+      --replace-fail '"productName": "Novikku"' '"productName": "novikku"'
     jq 'del(.plugins."deep-link")' src-tauri/tauri.conf.json | sponge src-tauri/tauri.conf.json
     substituteInPlace src/services/constants.ts \
       --replace-fail "autoCheckUpdates: true" "autoCheckUpdates: false" \
@@ -230,7 +230,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   # The deb the nixpkgs tauri CLI bundles carries only the executable; ship
   # the CEF runtime next to it the way the CEF tauri CLI does for the deb
-  # (usr/share/Readest), since libcef.so is found through $ORIGIN.
+  # (usr/share/Novikku), since libcef.so is found through $ORIGIN.
   postInstall = ''
     # Several plugins still enable tauri's default `wry` feature, so the wry
     # runtime is compiled in even though nothing uses it under CEF. Distro
@@ -240,21 +240,21 @@ rustPlatform.buildRustPackage (finalAttrs: {
     # uses bmalloc, whose static initializer starts a scavenger thread in every
     # process, and Chromium's zygote refuses to run multi-threaded. Drop them,
     # after checking that nothing in the executable refers to them.
-    if $NM -D --undefined-only $out/bin/readest | grep -Eq ' (webkit_|jsc_|JS[A-Z]|soup_)'; then
-      echo "readest references WebKitGTK/libsoup symbols; cannot drop the libraries" >&2
+    if $NM -D --undefined-only $out/bin/novikku | grep -Eq ' (webkit_|jsc_|JS[A-Z]|soup_)'; then
+      echo "novikku references WebKitGTK/libsoup symbols; cannot drop the libraries" >&2
       exit 1
     fi
     patchelf --remove-needed libwebkit2gtk-4.1.so.0 --remove-needed libjavascriptcoregtk-4.1.so.0 \
-      --remove-needed libsoup-3.0.so.0 $out/bin/readest
-    mkdir -p $out/lib/readest
-    mv $out/bin/readest $out/lib/readest/readest
-    ln -s ../lib/readest/readest $out/bin/readest
+      --remove-needed libsoup-3.0.so.0 $out/bin/novikku
+    mkdir -p $out/lib/novikku
+    mv $out/bin/novikku $out/lib/novikku/novikku
+    ln -s ../lib/novikku/novikku $out/bin/novikku
     for file in libcef.so libEGL.so libGLESv2.so libvk_swiftshader.so libvulkan.so.1 \
       vk_swiftshader_icd.json chrome_100_percent.pak chrome_200_percent.pak \
       resources.pak icudtl.dat v8_context_snapshot.bin; do
-      cp "$CEF_PATH/$file" $out/lib/readest/
+      cp "$CEF_PATH/$file" $out/lib/novikku/
     done
-    cp -r "$CEF_PATH/locales" $out/lib/readest/
+    cp -r "$CEF_PATH/locales" $out/lib/novikku/
   '';
 
   tursoPluginDeps = fetchPnpmDeps {
@@ -287,8 +287,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   meta = {
     description = "Modern, feature-rich ebook reader";
-    homepage = "https://github.com/readest/readest";
-    mainProgram = "readest";
+    homepage = "https://github.com/novikku/novikku";
+    mainProgram = "novikku";
     license = lib.licenses.agpl3Plus;
     platforms = lib.platforms.linux;
   };

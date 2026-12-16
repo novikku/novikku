@@ -1,6 +1,15 @@
 ## Project Overview
 
-Readest is a cross-platform ebook reader built as a **Next.js 16 + Tauri v2** hybrid app. It's part of a pnpm monorepo at `/apps/readest-app/`. The app runs on web (CloudFlare Workers), desktop (macOS/Windows/Linux via Tauri), and mobile (iOS/Android via Tauri).
+Novikku is a cross-platform ebook reader, a fork of [Readest](https://github.com/readest/readest), built as a **Next.js 16 + Tauri v2** hybrid app. It's part of a pnpm monorepo at `/apps/readest-app/`. The app runs on web (CloudFlare Workers), desktop (macOS/Windows/Linux via Tauri), and mobile (iOS/Android via Tauri).
+
+### Novikku or Readest
+
+Changes are merged from Readest, so only what users see and what identifies the app is renamed.
+
+- **Novikku**: the app in any text, the app ID `app.novikku` (app groups, iCloud, D-Bus, registry), links the app creates (`novikku://`), release files, the update feed, and the name sent to other services.
+- **Readest**: what Readest runs (Readest Cloud, Voice, accounts, plans, Send to Readest, `web.readest.com`), the sign-in redirect `readest://auth-callback`, in-app purchase IDs, stored data (`Readest/Books`, storage keys, the `.rbooks` type), folders, code symbols, the Cargo crate, the Xcode project and the plugin packages.
+
+After a merge, `src/__tests__/i18n/brand-name.test.ts` fails on UI strings that still call the app Readest. Rename them in the code and in every locale file.
 
 ## Common Commands
 

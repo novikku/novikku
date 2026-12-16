@@ -6,7 +6,7 @@ platform :android do
   aab_file = "./apps/readest-app/src-tauri/gen/android/app/build/outputs/bundle/universalRelease/app-universal-release.aab"
 
   # Listing text and imagery live in fastlane/metadata-play, NOT fastlane/metadata:
-  # metadata/android is F-Droid's (plain screenshots, app name "Readest"), while
+  # metadata/android is F-Droid's (plain screenshots, app name "Novikku"), while
   # Play gets the captioned composites and the keyword title.
   # NB: supply's metadata_path is the directory that CONTAINS the locale folders
   # (its default is ./fastlane/metadata/android), so the "android" level belongs
