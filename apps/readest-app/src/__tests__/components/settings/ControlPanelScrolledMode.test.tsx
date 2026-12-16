@@ -72,6 +72,7 @@ vi.mock('@/utils/share', () => ({
 }));
 
 vi.mock('@/utils/telemetry', () => ({
+  hasTelemetry: () => false,
   optInTelemetry: vi.fn(),
   optOutTelemetry: vi.fn(),
 }));

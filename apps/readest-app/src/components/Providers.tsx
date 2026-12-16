@@ -26,6 +26,7 @@ import { getDirFromLanguage } from '@/utils/rtl';
 import { getAndroidPatchedViewportContent } from '@/utils/viewport';
 import {
   getTelemetryDecision,
+  hasTelemetry,
   optInTelemetry,
   optOutTelemetry,
   reconcileTelemetryConsent,
@@ -60,7 +61,7 @@ const OnScreenKeyboard = dynamic(() => import('@/components/OnScreenKeyboard'), 
 //     dialog to the remaining 10%. Until the dialog is resolved their state
 //     is `pending` (opt-out at the PostHog layer).
 // If a decision has already been recorded, this is a no-op.
-const finalizeTelemetryDecision = ({
+export const finalizeTelemetryDecision = ({
   appService,
   settings,
   isNewUser,
@@ -71,6 +72,11 @@ const finalizeTelemetryDecision = ({
   isNewUser: boolean;
   onShowPrompt: () => void;
 }) => {
+  // No analytics key in this build: nothing to ask, and nothing is ever sent.
+  if (!hasTelemetry()) {
+    optOutTelemetry();
+    return;
+  }
   const existing = getTelemetryDecision();
   if (existing === 'pending') {
     onShowPrompt();
