@@ -122,7 +122,7 @@ The `invoke()` helper accesses `window.top.__TAURI_INTERNALS__` (Vitest runs in 
 
 ## Android Device E2E (`pnpm test:android`)
 
-Drives the **installed Readest app** on an adb-connected Android device or
+Drives the **installed Novikku app** on an adb-connected Android device or
 emulator: gestures are injected with `adb shell input`, and the app's state is
 probed through the WebView's **Chrome DevTools Protocol** (forwarded from the
 `webview_devtools_remote_<pid>` abstract socket). This is the only lane that
@@ -214,7 +214,7 @@ build honours that variable — a packaged `.deb`, the Flatpak, or `tauri build`
 output — so the same tooling works against release binaries:
 
 ```bash
-READEST_CDP_PORT=9222 readest
+READEST_CDP_PORT=9222 novikku
 CDP_PORT=9222 pnpm cdp targets
 ```
 

@@ -4,7 +4,7 @@
 
 | service         | Image                       | Description                                       |
 | --------------- | --------------------------- | ------------------------------------------------- |
-| **client**      | `ghcr.io/readest/readest`   | readest frontend                                  |
+| **client**      | `ghcr.io/novikku/novikku`   | novikku frontend                                  |
 | **db**          | `supabase/postgres`         | psql db with supabase extensions                  |
 | **kong**        | `kong:2.8.1`                | api gateway routing requests to supabase services |
 | **auth**        | `supabase/gotrue:v2.185.0`  | auth service (email, JWT)                         |
@@ -16,7 +16,7 @@
 
 | Port   | Service          |
 | ------ | ---------------- |
-| `3000` | readest          |
+| `3000` | novikku          |
 | `8000` | kong API gateway |
 | `9000` | MinIO S3 API     |
 | `9001` | MinIO console UI |
@@ -49,7 +49,7 @@ cd docker
 docker compose up -d
 ```
 
-this pulls `${READEST_IMAGE}` (default: `ghcr.io/readest/readest:latest`) instead of building the client locally.
+this pulls `${READEST_IMAGE}` (default: `ghcr.io/novikku/novikku:latest`) instead of building the client locally.
 the web client now reads `SUPABASE_PUBLIC_URL`, `SUPABASE_ANON_KEY`, `API_BASE_URL`, `OBJECT_STORAGE_TYPE`, `SELF_HOSTED`, `STORAGE_FIXED_QUOTA`, and `TRANSLATION_FIXED_QUOTA` from runtime
 container env, so custom self-hosted values work with pulled images.
 
@@ -63,10 +63,10 @@ the plans.
 if you prefer Docker Hub, set `READEST_IMAGE` in `docker/.env`, for example:
 
 ```env
-READEST_IMAGE=docker.io/your-dockerhub-username/readest:latest
+READEST_IMAGE=docker.io/your-dockerhub-username/novikku:latest
 ```
 
-replace `your-dockerhub-username` with the Docker Hub namespace that publishes your `readest` image.
+replace `your-dockerhub-username` with the Docker Hub namespace that publishes your `novikku` image.
 for official images, use the namespace configured for this repository's Docker Hub publishing secrets.
 
 published tags:
@@ -100,7 +100,7 @@ hosts used for feeds, covers or downloads. Unlisted hosts keep the private-addre
 and DNS checks, and credentials are still removed on cross-origin redirects.
 The allowlist applies only to OPDS, not KOSync or Send to Readest.
 
-Anyone who can reach your Readest instance can use its OPDS proxy to reach the
+Anyone who can reach your Novikku instance can use its OPDS proxy to reach the
 listed hosts. Keep the instance behind your LAN/VPN or access controls when
 allowing private services. `SELF_HOSTED=true` lets the catalog form submit LAN
 URLs, but does not grant server access by itself.
@@ -120,7 +120,7 @@ docker compose -f compose.yaml -f compose.build.yaml up --build -d
 
 ### 3. Access
 
-- Readest app: `http://localhost:3000`
+- Novikku app: `http://localhost:3000`
 - MinIO console: `http://localhost:9001` (login with `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`)
 
 ### Upgrading an existing deployment

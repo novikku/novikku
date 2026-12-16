@@ -1,4 +1,4 @@
-<b>Readest</b> est un lecteur d'ebooks moderne et open source, pour celles et ceux qui lisent beaucoup et veulent que leurs livres, leurs notes et leur progression les suivent partout.
+<b>Novikku</b> est un lecteur d'ebooks moderne et open source, pour celles et ceux qui lisent beaucoup et veulent que leurs livres, leurs notes et leur progression les suivent partout.
 
 Ouvrez EPUB, PDF, MOBI, AZW3, FB2, CBZ, TXT et Markdown, et réglez votre lecture jusqu'au moindre détail.
 
@@ -30,5 +30,5 @@ Ouvrez EPUB, PDF, MOBI, AZW3, FB2, CBZ, TXT et Markdown, et réglez votre lectur
 • La synchro KOReader garde votre progression alignée avec votre liseuse
 • Android, iOS, macOS, Windows, Linux et le Web
 
-Readest est open source. Questions ou idées : support@readest.com
+Novikku est open source. Questions ou idées : https://github.com/novikku/novikku/issues
 Politique de confidentialité : https://readest.com/privacy-policy
