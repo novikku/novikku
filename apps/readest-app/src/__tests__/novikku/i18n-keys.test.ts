@@ -4,28 +4,115 @@ import { describe, expect, it } from 'vitest';
 import translatableLngs from '../../../i18n-langs.json';
 
 // Run after every upstream merge. It fails when a `_nvk('...')` literal in src/
-// has no entry in a language: run `pnpm i18n:extract:nvk` and translate.
+// has no good entry in a language (run `pnpm i18n:extract:nvk` and translate),
+// and on code that the extraction would miss.
 
 const SRC = join(process.cwd(), 'src');
-const LITERAL = /(?<![\w$])_nvk\(\s*(['"`])((?:\\[\s\S]|(?!\1)[^\\])*)\1/g;
+// The two modules that define the functions.
+const DEFINITIONS = ['novikku/i18n.ts', 'novikku/i18nStub.ts'];
+// A call of `_nvk`, including the optional and generic forms.
+const CALL = /(?<![\w$])_nvk\s*(?:\?\.\s*)?(?:<[^()]*>\s*)?\(/g;
+// A plain string literal that is the whole first argument.
+const LITERAL =
+  /^\s*(?:'((?:\\.|[^'\\\n])*)'|"((?:\\.|[^"\\\n])*)"|`((?:\\[\s\S]|(?!\$\{)[^`\\])*)`)\s*[,)]/;
 
-const sourceFiles = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter(
-  (file) =>
-    /\.(js|jsx|ts|tsx)$/.test(file) &&
-    !/\.test\.(js|jsx|ts|tsx)$/.test(file) &&
-    statSync(join(SRC, file)).isFile(),
-);
+/** Reads one source file: the `_nvk` keys it declares, and what is wrong in it. */
+const scan = (source: string) => {
+  const keys: string[] = [];
+  const problems: { line: number; message: string }[] = [];
+  const lines = source.split('\n');
+  // Matches outside comment lines, with the text around them.
+  const matches = (pattern: RegExp) =>
+    [...source.matchAll(pattern)].flatMap((match) => {
+      const before = source.slice(0, match.index);
+      const line = before.split('\n').length;
+      if (/^\s*(\/\/|\*|\/\*|\{\/\*)/.test(lines[line - 1]!)) return [];
+      return [{ line, before, after: source.slice(match.index + match[0].length) }];
+    });
+  const report = (line: number, message: string) => problems.push({ line, message });
 
-const keys = new Set(
-  sourceFiles.flatMap((file) =>
-    [...readFileSync(join(SRC, file), 'utf8').matchAll(LITERAL)].map((match) =>
-      match[2]!.replace(/\\(.)/g, (_, c: string) => (c === 'n' ? '\n' : c)),
-    ),
-  ),
-);
+  for (const { line, before, after } of matches(/(?<![\w$])useNvkTranslation(?![\w$])/g)) {
+    const assigned = /(?<![\w$])const\s+_nvk\s*=\s*$/.test(before) && /^\(\)/.test(after);
+    const imported = /(?:\{|,)\s*$/.test(before) && /^\s*(?:\}|,)/.test(after);
+    if (!assigned && !imported) {
+      report(line, 'write `const _nvk = useNvkTranslation()`, with no other name');
+    }
+  }
+  for (const { line, after } of matches(/(?<![\w$])stubNvkTranslation(?![\w$])/g)) {
+    if (!/^\s+as\s+_nvk(?![\w$])/.test(after)) {
+      report(line, 'import the stub as `stubNvkTranslation as _nvk` and call `_nvk`');
+    }
+  }
+  for (const { line, before, after } of matches(CALL)) {
+    const literal = LITERAL.exec(after);
+    const called = source.slice(before.length, source.length - after.length);
+    if (!literal || !/^_nvk\s*\($/.test(called)) {
+      report(line, 'call `_nvk` with a plain string literal as the first argument');
+      continue;
+    }
+    const text = literal[1] ?? literal[2] ?? literal[3]!;
+    keys.push(text.replace(/\\(.)/g, (_, c: string) => (c === 'n' ? '\n' : c)));
+  }
+  return { keys, problems };
+};
+
+const scans = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
+  .map((file) => file.replaceAll('\\', '/'))
+  .filter(
+    (file) =>
+      /\.(js|jsx|ts|tsx)$/.test(file) &&
+      !/\.test\.(js|jsx|ts|tsx)$/.test(file) &&
+      !DEFINITIONS.includes(file) &&
+      statSync(join(SRC, file)).isFile(),
+  )
+  .map((file) => ({ file, ...scan(readFileSync(join(SRC, file), 'utf8')) }));
+
+const keys = new Set(scans.flatMap((scanned) => scanned.keys));
+
+const placeholders = (text: string) => text.match(/\{\{[^}]*\}\}/g) ?? [];
 
 const load = (lang: string): Record<string, string> =>
   JSON.parse(readFileSync(join(process.cwd(), 'public/locales', lang, 'novikku.json'), 'utf8'));
+
+describe('_nvk in source code', () => {
+  it.each([
+    "const _nvk = useNvkTranslation();\n_nvk('Text');",
+    "import {\n  useNvkTranslation,\n} from '@/novikku/i18n';",
+    "import { stubNvkTranslation as _nvk } from '@/novikku/i18nStub';\n_nvk('Text');",
+    '_nvk(\n  "It\'s {{name}}",\n  { name },\n);',
+    '_nvk(`Text`);',
+    '// _nvk(text) and useNvkTranslation() in a comment',
+  ])('accepts %j', (source) => {
+    expect(scan(source).problems).toEqual([]);
+  });
+
+  it.each([
+    'const _ = useNvkTranslation();',
+    'const t = useNvkTranslation();',
+    "useNvkTranslation()('Text');",
+    "import { useNvkTranslation as useT } from '@/novikku/i18n';",
+    "import { stubNvkTranslation as _ } from '@/novikku/i18nStub';",
+    "import { stubNvkTranslation } from '@/novikku/i18nStub';",
+    "stubNvkTranslation('a');",
+    '_nvk(text);',
+    "_nvk(done ? 'Done' : 'Open');",
+    "_nvk(/* title */ 'Text');",
+    "_nvk(\n  // title\n  'Text',\n);",
+    "_nvk<string>('Text');",
+    "_nvk?.('Text');",
+    "_nvk('Te' + 'xt');",
+    '_nvk(`Hello \x24{name}`);',
+  ])('rejects %j', (source) => {
+    expect(scan(source).problems).not.toEqual([]);
+  });
+
+  it('has no call that the extraction would miss', () => {
+    const problems = scans.flatMap(({ file, problems }) =>
+      problems.map(({ line, message }) => `src/${file}:${line}: ${message}`),
+    );
+    expect(problems, problems.join('\n')).toEqual([]);
+  });
+});
 
 describe('novikku.json', () => {
   it('exists for English, which every language falls back to', () => {
@@ -42,12 +129,17 @@ describe('novikku.json', () => {
     const missing = [...keys].filter((key) => !(key in strings) && !(`${key}_other` in strings));
     expect(missing, `${lang}/novikku.json is missing: ${JSON.stringify(missing)}`).toEqual([]);
 
-    const untranslated = Object.keys(strings).filter(
-      (key) => strings[key] === '__STRING_NOT_TRANSLATED__',
-    );
+    const bad = Object.entries(strings)
+      .filter(
+        ([key, value]) =>
+          !value.trim() ||
+          value === '__STRING_NOT_TRANSLATED__' ||
+          placeholders(key).some((placeholder) => !value.includes(placeholder)),
+      )
+      .map(([key]) => key);
     expect(
-      untranslated,
-      `${lang}/novikku.json untranslated: ${JSON.stringify(untranslated)}`,
+      bad,
+      `${lang}/novikku.json is empty, untranslated or drops a placeholder: ${JSON.stringify(bad)}`,
     ).toEqual([]);
   });
 });

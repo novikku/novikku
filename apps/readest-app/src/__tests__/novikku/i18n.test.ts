@@ -2,7 +2,8 @@ import { cleanup, renderHook, waitFor } from '@testing-library/react';
 import i18n from 'i18next';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import '@/i18n/i18n';
-import { stubNvkTranslation, useNvkTranslation } from '@/novikku/i18n';
+import { useNvkTranslation } from '@/novikku/i18n';
+import { stubNvkTranslation } from '@/novikku/i18nStub';
 
 // The app loads locale files over HTTP, which unit tests don't serve.
 const reads = vi.hoisted((): string[] => []);
