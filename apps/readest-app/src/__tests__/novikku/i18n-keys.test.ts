@@ -71,6 +71,26 @@ const keys = new Set(scans.flatMap((scanned) => scanned.keys));
 
 const placeholders = (text: string) => text.match(/\{\{[^}]*\}\}/g) ?? [];
 
+/**
+ * The keys whose value is empty, untranslated or drops a placeholder. The
+ * `_zero`, `_one` and `_two` plural forms may word the number instead of
+ * showing `{{count}}`.
+ */
+const badEntries = (strings: Record<string, string>) =>
+  Object.entries(strings)
+    .filter(([key, value]) => {
+      const countOptional = /_(zero|one|two)$/.test(key);
+      return (
+        !value.trim() ||
+        value === '__STRING_NOT_TRANSLATED__' ||
+        placeholders(key).some(
+          (placeholder) =>
+            !(countOptional && placeholder === '{{count}}') && !value.includes(placeholder),
+        )
+      );
+    })
+    .map(([key]) => key);
+
 const load = (lang: string): Record<string, string> =>
   JSON.parse(readFileSync(join(process.cwd(), 'public/locales', lang, 'novikku.json'), 'utf8'));
 
@@ -115,6 +135,25 @@ describe('_nvk in source code', () => {
 });
 
 describe('novikku.json', () => {
+  it.each([
+    ['{{count}} chapters_zero', 'Keine Kapitel'],
+    ['{{count}} chapters_one', '1 Kapitel'],
+    ['{{count}} chapters_two', 'Zwei Kapitel'],
+    ['{{count}} chapters in {{book}}_one', '1 Kapitel in {{book}}'],
+  ])('accepts %j as %j', (key, value) => {
+    expect(badEntries({ [key]: value })).toEqual([]);
+  });
+
+  it.each([
+    ['{{count}} chapters in {{book}}_one', '1 Kapitel'],
+    ['{{count}} chapters_few', 'Kapitel'],
+    ['{{count}} chapters_many', 'Kapitel'],
+    ['{{count}} chapters_other', 'Kapitel'],
+    ['{{count}} chapters', 'Kapitel'],
+  ])('rejects %j as %j', (key, value) => {
+    expect(badEntries({ [key]: value })).toEqual([key]);
+  });
+
   it('exists for English, which every language falls back to', () => {
     expect(() => load('en')).not.toThrow();
   });
@@ -129,14 +168,7 @@ describe('novikku.json', () => {
     const missing = [...keys].filter((key) => !(key in strings) && !(`${key}_other` in strings));
     expect(missing, `${lang}/novikku.json is missing: ${JSON.stringify(missing)}`).toEqual([]);
 
-    const bad = Object.entries(strings)
-      .filter(
-        ([key, value]) =>
-          !value.trim() ||
-          value === '__STRING_NOT_TRANSLATED__' ||
-          placeholders(key).some((placeholder) => !value.includes(placeholder)),
-      )
-      .map(([key]) => key);
+    const bad = badEntries(strings);
     expect(
       bad,
       `${lang}/novikku.json is empty, untranslated or drops a placeholder: ${JSON.stringify(bad)}`,
