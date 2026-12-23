@@ -16,6 +16,22 @@ const CALL = /(?<![\w$])_nvk\s*(?:\?\.\s*)?(?:<[^()]*>\s*)?\(/g;
 const LITERAL =
   /^\s*(?:'((?:\\.|[^'\\\n])*)'|"((?:\\.|[^"\\\n])*)"|`((?:\\[\s\S]|(?!\$\{)[^`\\])*)`)\s*[,)]/;
 
+// Comments and string literals are matched whole, so that a bracket or a comma
+// inside one doesn't end an argument.
+const TOKEN =
+  /\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\[\s\S]|[^`\\])*`|[()[\]{},]/g;
+
+/** The source of a call's first argument, from the text after its `(`. */
+const firstArgument = (after: string) => {
+  let depth = 0;
+  for (const { 0: token, index } of after.matchAll(TOKEN)) {
+    if (depth === 0 && /^[)\]},]$/.test(token)) return after.slice(0, index);
+    if (/^[([{]$/.test(token)) depth++;
+    else if (/^[)\]}]$/.test(token)) depth--;
+  }
+  return after;
+};
+
 /** Reads one source file: the `_nvk` keys it declares, and what is wrong in it. */
 const scan = (source: string) => {
   const keys: string[] = [];
@@ -46,10 +62,17 @@ const scan = (source: string) => {
   for (const { line, before, after } of matches(CALL)) {
     const literal = LITERAL.exec(after);
     const called = source.slice(before.length, source.length - after.length);
-    if (!literal || !/^_nvk\s*\($/.test(called)) {
-      report(line, 'call `_nvk` with a plain string literal as the first argument');
+    // A value with no literal in it was marked where its text is written.
+    const argument = firstArgument(after).trim();
+    const marked = argument !== '' && !/['"`]/.test(argument);
+    if (!/^_nvk\s*\($/.test(called) || !(literal || marked)) {
+      report(
+        line,
+        'call `_nvk` with a plain string literal, or with a value that holds none, as the first argument',
+      );
       continue;
     }
+    if (!literal) continue;
     const text = literal[1] ?? literal[2] ?? literal[3]!;
     keys.push(text.replace(/\\(.)/g, (_, c: string) => (c === 'n' ? '\n' : c)));
   }
@@ -102,6 +125,13 @@ describe('_nvk in source code', () => {
     '_nvk(\n  "It\'s {{name}}",\n  { name },\n);',
     '_nvk(`Text`);',
     '// _nvk(text) and useNvkTranslation() in a comment',
+    '_nvk(LABEL);',
+    '_nvk(LABEL, { version });',
+    "_nvk(LABEL, { unit: 'page' });",
+    '_nvk(item.label);',
+    '_nvk(getLabel());',
+    '_nvk(getLabel(a, b), { n });',
+    '_nvk(labels[index]);',
   ])('accepts %j', (source) => {
     expect(scan(source).problems).toEqual([]);
   });
@@ -114,7 +144,14 @@ describe('_nvk in source code', () => {
     "import { stubNvkTranslation as _ } from '@/novikku/i18nStub';",
     "import { stubNvkTranslation } from '@/novikku/i18nStub';",
     "stubNvkTranslation('a');",
-    '_nvk(text);',
+    "_nvk(done ? DONE : 'Open');",
+    "_nvk(getLabel(a, 'b'));",
+    "_nvk(label || 'Open');",
+    "_nvk(/* a, b */ 'Text');",
+    "_nvk(\n  // first, second\n  'Text',\n);",
+    '_nvk<string>(LABEL);',
+    '_nvk?.(LABEL);',
+    '_nvk();',
     "_nvk(done ? 'Done' : 'Open');",
     "_nvk(/* title */ 'Text');",
     "_nvk(\n  // title\n  'Text',\n);",

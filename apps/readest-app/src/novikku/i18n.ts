@@ -7,16 +7,27 @@
  * In a component, name the function `_nvk` so the extraction finds its calls:
  *
  *   const _nvk = useNvkTranslation();
- *   // then call it with a string literal, plus values for {{placeholders}}
+ *   // then call it, plus values for {{placeholders}}
  *
  * In a module without React, mark the string with the stub and translate the
  * value later in a component:
  *
+ *   // the module
  *   import { stubNvkTranslation as _nvk } from '@/novikku/i18nStub';
+ *   export const LABEL = _nvk(englishText); // written as a string literal
  *
- * `src/__tests__/novikku/i18n-keys.test.ts` fails on any other name, and on a
- * call whose first argument isn't a plain string literal: extraction would
- * miss the string, or put it in upstream's `translation.json`.
+ *   // the component
+ *   const _nvk = useNvkTranslation();
+ *   _nvk(LABEL);
+ *
+ * The first argument of `_nvk` is either a plain string literal (no `${}`), or
+ * an expression with no string or template literal anywhere in it, such as
+ * `LABEL`, `item.label` or `getLabel()`, whose text was marked with the stub.
+ * `src/__tests__/novikku/i18n-keys.test.ts` fails on anything else (a
+ * conditional between literals, concatenation, a comment before the literal), on
+ * generic and optional calls, and on any other name for either function:
+ * extraction would miss the string, or put it in upstream's `translation.json`.
+ * The test can't tell whether a value was marked.
  *
  * After adding or removing a string, run `pnpm i18n:extract:nvk` and translate
  * every `__STRING_NOT_TRANSLATED__`. The extraction skips `en/novikku.json`:
