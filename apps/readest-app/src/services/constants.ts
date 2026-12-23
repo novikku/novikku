@@ -1054,7 +1054,8 @@ export const DOWNLOAD_READEST_URL = 'https://github.com/novikku/novikku/releases
 
 // NVK -->
 // Novikku runs no server and never contacts Readest's. `.invalid` never resolves
-// (RFC 2606), so anything still pointed here fails without leaving the device.
+// (RFC 2606), so anything still pointed here fails before it reaches a server. At
+// most the name is looked up in DNS.
 // export const READEST_WEB_BASE_URL = 'https://web.readest.com';
 // export const READEST_NODE_BASE_URL = 'https://node.readest.com';
 export const READEST_WEB_BASE_URL = 'https://web.novikku.invalid';

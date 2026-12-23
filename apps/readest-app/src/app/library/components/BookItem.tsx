@@ -24,6 +24,7 @@ import { isAbsEbook, isAudiobook } from '@/utils/audiobook';
 import { formatAuthors, formatDescription, formatSeries, printedNumber } from '@/utils/book';
 import { splitDuration } from '@/utils/time';
 import { INDETERMINATE_PROGRESS } from '@/utils/transfer';
+import { SIGN_IN_OFFERED } from '@/novikku/readestServices';
 import { getBookTags, showsReadingProgress } from '../utils/libraryUtils';
 import ReadingProgress from './ReadingProgress';
 import BookCover from '@/components/BookCover';
@@ -129,7 +130,11 @@ const BookItem: React.FC<BookItemProps> = ({
       if (!book.downloadedAt) handleBookDownload(book, { queued: false });
       return;
     }
-    if (!user) {
+    // NVK -->
+    // if (!user) {
+    // Without accounts, the book comes from the reader's own cloud.
+    if (SIGN_IN_OFFERED && !user) {
+      // NVK <--
       navigateToLogin(router);
       return;
     }

@@ -60,6 +60,12 @@ image is unlocked even if your `compose.yaml` predates the variable. set
 `SELF_HOSTED=false` in `docker/.env` only if you run a hosted service that sells
 the plans.
 
+<!-- NVK -->
+In Novikku, `SELF_HOSTED=false` changes only the server. The web client stays
+unlocked, because `NEXT_PUBLIC_SELF_HOSTED=true` is built into it
+(`apps/readest-app/.env.web`).
+<!-- /NVK -->
+
 if you prefer Docker Hub, set `READEST_IMAGE` in `docker/.env`, for example:
 
 ```env
@@ -224,11 +230,19 @@ are truncated.
 
 ### CJK fonts on a custom domain
 
+<!-- NVK -->
+<!--
 the reader loads a few CJK webfont bundles from Readest's CDN, which only sends
 `Access-Control-Allow-Origin` for readest.com origins, so the browser blocks them
 on a self-hosted domain. mirror
 `https://storage.readest.com/public/font/dist/<Family>/` (and the `.woff2` files it
 references) onto a path your proxy serves, then point the client at it:
+-->
+the reader can load a few CJK webfont bundles, but only from a host you run:
+Novikku doesn't use Readest's CDN. put each bundle (`<Family>/result.css` and the
+`.woff2` files it references) on a path your proxy serves, then point the client
+at it:
+<!-- /NVK -->
 
 ```env
 FONT_BASE_URL=https://your-domain.com/fonts

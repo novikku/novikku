@@ -6,13 +6,19 @@ Paths are relative to `apps/readest-app/` unless they start with `/`. Line numbe
 
 **Status values**
 - **live**: a Novikku build still contacts or uses it today.
-- **login only**: reached only when signed in to a Readest account; sign-in is still shown today.
+- **login only**: reached only when signed in to a Readest account, which P0-01 made impossible.
 - **click only**: opened only when the user clicks a link.
 - **inactive**: in the code but off without a key that we never set.
 - **off**: switched off by us. Give the commit or task.
 - **replaced**: ours now. Say by what.
 
-Update this file in the same PR as any change to one of these rows. P0-01 switched off the live rows; P0-07 finishes the identity rows.
+Update this file in the same PR as any change to one of these rows. P0-01 switched off the live rows; P0-07 finishes the identity rows; P0-11 hides what is left of the account features.
+
+**How a service is off.** Two ways:
+- **Switch**: upstream's code stays, behind a guard on a constant in `src/novikku/readestServices.ts`: `READEST_CLOUD_OFFERED`, `SIGN_IN_OFFERED`, `READEST_VOICE_OFFERED`, `DEMO_BOOKS_OFFERED`. All are `false`. Upstream's tests run with them on (`vitest.setup.ts`, `src/__tests__/novikku/browser.setup.ts`), and `src/__tests__/novikku/` checks them off.
+- **Address**: a Readest address is commented out and replaced by a dead one or none, because a switch would leave it live in the code.
+
+**Not fully met until P0-07.** The app makes no request to Readest, but the operating system still does for it. Android (`autoVerify` for `web.readest.com` in `AndroidManifest.xml`) and iOS (`applinks:web.readest.com` in `Readest_iOS.entitlements`) have the app-link file of that host fetched when the app is installed or updated. Removing the app link in P0-07 ends that.
 
 ## 1. Hosts and services
 
@@ -20,16 +26,16 @@ Update this file in the same PR as any change to one of these rows. P0-01 switch
 |---|---|---|---|---|---|
 | Web API (all `/api/*`: sync, storage, share, AI, DeepL, metadata, payments, Voice) | `web.novikku.invalid` (was `web.readest.com`) | Constant; overridden by runtime `apiBaseUrl`, `API_BASE_URL`, `NEXT_PUBLIC_API_BASE_URL` | `src/services/constants.ts:1055`, `src/services/environment.ts:16-20,45,50` | off (P0-01): dead `.invalid` host | Later: the server address setting (Phase 6) |
 | Node API (in-app purchase check, second OPDS proxy) | `node.novikku.invalid` (was `node.readest.com`) | `NEXT_PUBLIC_NODE_BASE_URL` | `src/services/constants.ts:1056`, `src/services/environment.ts:21` | off (P0-01): dead host | – |
-| Sign-in (Supabase project and its proxy) | `auth-cf.readest.com`, `auth.readest.com`, Readest's Supabase project | `NEXT_PUBLIC_DEFAULT_SUPABASE_URL_BASE64` and the matching key in `.env`; `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL` | `src/utils/supabase.ts:6-49`, `.env` | off (P0-01): dead address and dummy key (do not remove the variables: the import throws); sign-in hidden | Phase 6: the self-hoster's own |
+| Sign-in (Supabase project and its proxy) | `auth-cf.readest.com`, `auth.readest.com`, Readest's Supabase project | `NEXT_PUBLIC_DEFAULT_SUPABASE_URL_BASE64` and the matching key in `.env`; `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL` | `src/utils/supabase.ts:6-49`, `.env` | off (P0-01): dead address and dummy key (do not remove the variables: the import throws); `SIGN_IN_OFFERED` | Phase 6: the self-hoster's own |
 | Supabase URL written by CI | – | Actions secrets; an empty secret fell through to the project in `.env`, Readest's before P0-01 | `/.github/workflows/release.yml:497-507` | off (P0-01): written only when both secrets are set. `nightly.yml` and `try-appimage.yml` have the same lines unguarded; they now fall through to the dead address | – |
-| Readest Voice (catalogue, stream, jobs) | via the web API | – | `src/services/tts/providers/readest.ts:127,226,344,527,609`, `src/services/tts/voiceLibrary.ts:35`, `src/services/tts/TTSController.ts:420,750` | off (P0-01): no fetch, engine not offered (`READEST_VOICE_OFFERED` in `src/novikku/readestServices.ts`) | Phase 7: our own premium voices in the same provider list |
+| Readest Voice (catalogue, stream, jobs) | via the web API | – | `src/services/tts/providers/readest.ts:127,226,344,527,609`, `src/services/tts/voiceLibrary.ts:35`, `src/services/tts/TTSController.ts:420,750` | off (P0-01): `READEST_VOICE_OFFERED`: no fetch, engine not offered | Phase 7: our own premium voices in the same provider list |
 | CJK fonts | `storage.readest.com` | Runtime `fontBaseUrl` only | `src/styles/fonts.ts:50-65` | off (P0-01): the four families load only from a `FONT_BASE_URL` a self-hoster sets, else the book falls back | Later: our own copy or another host |
 | Temporary images (server side) | `storage.readest.com` | Constant | `src/services/constants.ts:1096` | login only | Off with the web API |
 | Uploaded covers | `assets.readest.com` | Constant | `src/services/constants.ts:1099` | login only | Off with the web API |
 | Word Lens packs | `cdn.readest.com` | Constant | `src/services/wordlens/glossPacks.ts:9` | off (P0-01): no host, so no packs to download; saved ones still work | Bundle the packs in `data/wordlens/` or host our own copy |
-| Demo books (web, first visit) | `cdn.readest.com` | Constant | `src/app/library/hooks/useDemoBooks.ts:41`, `src/data/demo/library.en.json`, `src/data/demo/library.zh.json` | off (P0-01): `DEMO_BOOKS_OFFERED` in `src/novikku/readestServices.ts` | – |
+| Demo books (web, first visit) | `cdn.readest.com` | Constant | `src/app/library/hooks/useDemoBooks.ts:41`, `src/data/demo/library.en.json`, `src/data/demo/library.zh.json` | off (P0-01): `DEMO_BOOKS_OFFERED` | – |
 | Share links | `web.readest.com` | Constant | `src/services/constants.ts:1058`, `src/utils/share.ts:18,119`, `src/libs/share.ts:4` | login only | Hidden with sign-in. Phase 6 |
-| Annotation links, Notion marker, gift link, `/o` fallback | `web.readest.com` | Constant | `src/utils/deeplink.ts:70`, `src/services/notion/NotionClient.ts:384`, `src/libs/payment/gift/client.ts:106`, `src/app/o/page.tsx:72` | off (P0-01): exported links carry the dead web address, so they open nothing. `src/app/o/page.tsx` follows the same constant | P0-07: `novikku://` links only |
+| Annotation links, Notion marker, gift link, `/o` fallback | `web.readest.com` | Constant | `src/utils/deeplink.ts:70`, `src/services/notion/NotionClient.ts:384,418`, `src/libs/payment/gift/client.ts:106`, `src/app/o/page.tsx:72` | off (P0-01): exported links carry the dead web address, so they open nothing. `src/app/o/page.tsx` follows the same constant. Notion sync still recognises the old `web.readest.com` markers, without requesting them | P0-07: `novikku://` links only |
 | Send to Readest (email to library) | Readest's inbox address | Constant | `src/services/constants.ts:1064`, `src/hooks/useInboxDrainer.ts:72` | login only | Hidden with sign-in. Phase 6 at the earliest |
 | DeepL proxy | via the web API | – | `src/services/translators/providers/deepl.ts:9` | login only | The user's own DeepL key (free with `NEXT_PUBLIC_SELF_HOSTED=true`). Phase 7: hosted translation |
 | AI gateway and credits | via the web API | – | `src/services/ai/` (context provider), `src/hooks/useAICredits.ts:33` | login only | The user's own key. Phase 7: hosted AI |
@@ -54,12 +60,12 @@ Nearly all go through `navigateToLogin` (`src/utils/nav.ts:134`). The page is `s
 
 | Entry point | File | Status | Plan |
 |---|---|---|---|
-| Sign-in row in the library menu | `src/app/library/components/SettingsMenu.tsx:381` | off (P0-01) | – |
-| Empty-library prompt | `src/app/library/components/LibraryEmptyState.tsx:42` | off (P0-01) | – |
-| Readest Cloud row | `src/components/settings/IntegrationsPanel.tsx:855-866` | off (P0-01) | – |
-| Readest Cloud counts as on when no other provider is | `src/services/sync/cloudSyncProvider.ts:101` | off (P0-01): off unless the setting says on | – |
-| "Keep login" push to `/auth` | `src/app/library/page.tsx:801` | off (P0-01) | – |
-| Every other caller of `navigateToLogin` (book item, device link, send form, AI, language, TTS and Anki panels, and others) | `src/utils/nav.ts:134` | off (P0-01): the function does nothing, so these buttons are still shown and do nothing | Hide them one by one as their features are replaced |
+| Sign-in row in the library menu | `src/app/library/components/SettingsMenu.tsx:381` | off (P0-01): `SIGN_IN_OFFERED` | – |
+| Empty-library prompt | `src/app/library/components/LibraryEmptyState.tsx:42` | off (P0-01): `SIGN_IN_OFFERED` | – |
+| Readest Cloud row | `src/components/settings/IntegrationsPanel.tsx:855-866` | off (P0-01): `READEST_CLOUD_OFFERED` | – |
+| Readest Cloud counts as on when no other provider is | `src/services/sync/cloudSyncProvider.ts:101` | off (P0-01): `READEST_CLOUD_OFFERED`, even when a restored setting says on | – |
+| "Keep login" push to `/auth` | `src/app/library/page.tsx:801` | off (P0-01): `SIGN_IN_OFFERED` | – |
+| Every other caller of `navigateToLogin` (book item, device link, send form, AI, language, TTS and Anki panels, and others) | `src/utils/nav.ts:134` | off (P0-01): `SIGN_IN_OFFERED` makes the function do nothing, so most of these buttons still show and do nothing. A library book's Download button instead fetches it from the reader's own cloud | P0-11: hide them |
 
 `NEXT_PUBLIC_SELF_HOSTED=true` makes `isSelfHosted()` (`src/utils/access.ts:189`) true, which unlocks every premium gate in `src/utils/access.ts` and hides Readest AI. P0-01 sets it in `.env.tauri` and `.env.web`. NV by a native build.
 
@@ -70,7 +76,7 @@ Nearly all go through `navigateToLogin` (`src/utils/nav.ts:134`). The page is `s
 | App ID | `app.novikku`, `group.app.novikku`, `iCloud.app.novikku` | `src-tauri/tauri.conf.json`, Apple project files | replaced (ours) | – |
 | Deep link scheme | `novikku://` (added beside `readest://`) | `src-tauri/tauri.conf.json` (`deep-link`), `src-tauri/gen/android/app/src/main/AndroidManifest.xml:140,220`, `src-tauri/Info-ios.plist`, `src-tauri/gen/apple/Readest_iOS/Info.plist`, `src/utils/deeplink.ts:21-22` | Both schemes registered | P0-07: remove `readest://` |
 | Sign-in redirect | `readest://auth-callback` | `src/app/auth/page.tsx:42` | Unused while sign-in is hidden | Phase 6: `novikku://auth-callback` |
-| App link | `web.readest.com` | `src-tauri/tauri.conf.json:234`, `src-tauri/gen/android/app/src/main/AndroidManifest.xml:188-195`, `src-tauri/gen/apple/Readest_iOS/Readest_iOS.entitlements:11`, `src/utils/deeplink.ts:49,166` | Registered; cannot verify for `app.novikku` (the `.well-known` files name Readest's app) | P0-07: remove. Later: our own domain, if any |
+| App link | `web.readest.com` | `src-tauri/tauri.conf.json:234`, `src-tauri/gen/android/app/src/main/AndroidManifest.xml:188-195`, `src-tauri/gen/apple/Readest_iOS/Readest_iOS.entitlements:11`, `src/utils/deeplink.ts:49,166` | Registered: the operating system fetches this host's app-link file at install. Cannot verify for `app.novikku` (the `.well-known` files name Readest's app) | P0-07: remove. Later: our own domain, if any |
 | Google OAuth client ID | Readest's | `src/services/sync/providers/gdrive/buildGoogleDriveProvider.ts:30,45`; override `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID` | live if the user picks Google Drive | P0-07: hide Google Drive sync until the Maintainer's own client ID is set |
 | Microsoft OAuth client ID | Readest's | `src/services/sync/providers/onedrive/buildOneDriveProvider.ts:28`; override `NEXT_PUBLIC_MICROSOFT_CLIENT_ID` | live if the user picks OneDrive | P0-07: hide until ours is set |
 | Dropbox app key | Readest's | `src/services/sync/providers/dropbox/dropboxOAuthConfig.ts:17`; override `NEXT_PUBLIC_DROPBOX_APP_KEY` | live if the user picks Dropbox | P0-07: hide until ours is set |
@@ -115,6 +121,6 @@ JSON has no comments, so fork edits to upstream JSON files are listed here (prom
 ## 7. What the automated checks cover
 
 - `src/__tests__/i18n/brand-name.test.ts` and `.claude/skills/merge-upstream/brand-audit.mjs` check the app's name. The audit skips `(web|node|storage|assets|api|send|tts).readest.com` on purpose, and `auth-cf.readest.com` matches no rule, so neither is a server-contact check.
-- `src/__tests__/novikku/no-readest-hosts.test.ts` scans `src/`, `src-tauri/src/` and `public/` for `readest.com` hosts. Each one left has an entry with a reason and a count in `readest-hosts-allowlist.json` beside it. Whole-line comments and `__tests__` folders are ignored; locale files are scanned. It doesn't read the Tauri, Cloudflare and native project files (section 3) or the companion plugins (section 5).
-- `src/__tests__/novikku/readest-services-off.test.tsx` checks what the app does without these services, and the guard in `release.yml`.
+- `src/__tests__/novikku/no-readest-hosts.test.ts` scans `src/`, `src-tauri/src/`, `public/`, the Tauri config, the Android manifest, the iOS property lists and entitlements, `worker.ts` and `/docker` for `readest.com` hosts. Each one left has an entry with a reason and a count in `readest-hosts-allowlist.json` beside it. The test's header lists what it can't see; it guards against accidents only.
+- `src/__tests__/novikku/readest-services-off.test.tsx` checks that every switch is off and what the app does then, and the guard in `release.yml`. `own-cloud-download.test.tsx` and `notion-old-markers.test.ts` check two things that broke without an account or with the new address.
 - `e2e/tests/novikku/no-readest-hosts.spec.ts` opens the library, a book and every settings tab in a browser, in English and Chinese, and fails on any request to `*.readest.com` or `*.supabase.co`. It can't see requests the web server makes.
