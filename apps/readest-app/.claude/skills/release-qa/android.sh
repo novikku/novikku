@@ -1,9 +1,9 @@
 #!/bin/bash
-# android.sh <cmd> [args] — drive Readest on YOUR emulator (never one another session started).
+# android.sh <cmd> [args] — drive Novikku on YOUR emulator (never one another session started).
 # Env: ANDROID_SERIAL (required), QA_DIR (screenshots in $QA_DIR/shots), DPR (CSS->device px,
 # 2.625 on pixel_7), CDP_PORT (host port for the WebView, default 9256), ADB.
-#   check                    device, Android/WebView version, Readest version + install time, pid
-#   fwd                      forward CDP_PORT to the Readest WebView (re-run after every app restart)
+#   check                    device, Android/WebView version, Novikku version + install time, pid
+#   fwd                      forward CDP_PORT to the Novikku WebView (re-run after every app restart)
 #   shot NAME                screencap -> $QA_DIR/shots/a-NAME-full.png + 540px a-NAME.png; prints md5
 #   tap X Y                  tap at CSS px
 #   swipe X1 Y1 X2 Y2 [MS]   swipe in CSS px (default 300 ms)
@@ -14,7 +14,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 : "${ANDROID_SERIAL:?set ANDROID_SERIAL to your own emulator, e.g. emulator-5556}"
 export ANDROID_SERIAL
 ADB=${ADB:-${ANDROID_HOME:-$HOME/dev/android-sdk-linux/sdk}/platform-tools/adb}
-DPR=${DPR:-2.625}; CDP_PORT=${CDP_PORT:-9256}; PKG=com.bilingify.readest
+DPR=${DPR:-2.625}; CDP_PORT=${CDP_PORT:-9256}; PKG=app.novikku
 px() { python3 -c "import sys; print(*[round(float(v)*$DPR) for v in sys.argv[1:]])" "$@"; }
 cmd=${1:-help}; shift || true
 case $cmd in
@@ -24,7 +24,7 @@ case $cmd in
     $ADB shell dumpsys package $PKG | grep -E 'versionName|lastUpdateTime' | tr -d '\r'
     echo "pid: $($ADB shell pidof $PKG | tr -d '\r')" ;;
   fwd)
-    pid=$($ADB shell pidof $PKG | tr -d '\r'); [ -n "$pid" ] || { echo "Readest is not running" >&2; exit 1; }
+    pid=$($ADB shell pidof $PKG | tr -d '\r'); [ -n "$pid" ] || { echo "Novikku is not running" >&2; exit 1; }
     # Host ports are shared by every emulator: never take one forwarded for another device.
     owner=$(env -u ANDROID_SERIAL $ADB forward --list | awk -v p="tcp:$CDP_PORT" '$2 == p { print $1 }')
     if [ -n "$owner" ] && [ "$owner" != "$ANDROID_SERIAL" ]; then

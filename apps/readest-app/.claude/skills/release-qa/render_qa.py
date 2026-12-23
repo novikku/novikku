@@ -533,7 +533,7 @@ dialog#lb::backdrop { background: rgba(8, 12, 20, .72) }
 
 <div class="wrap">
   <header class="head">
-    <span class="eyebrow">Readest release QA</span>
+    <span class="eyebrow">Novikku release QA</span>
     <h1>__FROM__ <span class="arrow">→</span> __HEADING__</h1>
     <div class="meta"><span>main at <b class="sha">__SHA__</b></span><span>Checked <b>__DATE__</b></span><span>__RANGENOTE__</span></div>
     <div class="envs">__ENVS__</div>

@@ -2,7 +2,7 @@
 # build.sh <app-dir> <log-dir> [linux|android|all]
 # Builds what the QA run drives, from a fresh worktree's apps/readest-app:
 #   Linux: Next.js production build, then a CEF debug binary with that frontend bundled
-#          (target/debug/readest at the worktree root).
+#          (target/debug/novikku at the worktree root).
 #   Android: x86_64 debug APK (gen/android/app/build/outputs/apk/universal/debug).
 # Run it with the Bash sandbox disabled and in the background; logs go to <log-dir>.
 set -x

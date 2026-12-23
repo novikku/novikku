@@ -1,5 +1,5 @@
 {
-  "title": "Readest QA v0.12.16 → main",
+  "title": "Novikku QA v0.12.16 → main",
   "from": "v0.12.16",
   "heading": "main",
   "to": "origin/main",
@@ -72,7 +72,7 @@
       {"id": "plat-macos", "text": "macOS"},
       {"id": "plat-windows", "text": "Windows"},
       {"id": "plat-web", "text": "Web app and PWA"},
-      {"id": "plat-kindle", "text": "Kindle (Readest Lite)"},
+      {"id": "plat-kindle", "text": "Kindle (Novikku Lite)"},
       {"id": "plat-koplugin", "text": "KOReader plugin"},
       {"id": "plat-server", "text": "Server-side changes (sync and API routes)"}
     ]},

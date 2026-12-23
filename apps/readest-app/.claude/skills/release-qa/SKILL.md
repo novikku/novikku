@@ -90,7 +90,7 @@ mkdir -p "$QA_DIR/shots" "$QA_DIR/logs"
 - Then, sandbox off, in the background:
   `$Q/build.sh <worktree>/apps/readest-app $QA_DIR/logs`. It exits nonzero
   when a build fails; never test a binary or APK left from an earlier build.
-- Linux binary: `<worktree>/target/debug/readest`. APK:
+- Linux binary: `<worktree>/target/debug/novikku`. APK:
   `apps/readest-app/src-tauri/gen/android/app/build/outputs/apk/universal/debug/`.
 - Android needs JDK 17 (the default 21 JRE has no javac). A shared
   `target/x86_64-linux-android` symlinked from main saves 20 minutes but can
@@ -167,7 +167,7 @@ Evidence rules:
 ## 6. Premium pass
 
 1. Stop the Linux app and relaunch it with a new, empty fake HOME. On Android
-   `adb shell pm clear com.bilingify.readest`, and reboot the emulator if a fake
+   `adb shell pm clear app.novikku`, and reboot the emulator if a fake
    e-ink flag is set. Empty libraries keep the earlier test books out of the
    account.
 2. Ask the maintainer to sign in on both apps with a premium **test** account.
