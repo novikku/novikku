@@ -110,6 +110,7 @@ JSON has no comments, so fork edits to upstream JSON files are listed here (prom
 | `src-tauri/tauri.conf.json` | App ID, `novikku` deep-link scheme, one updater endpoint | Present. P0-02: move the updater and deep-link settings to the overlay |
 | `src-tauri/capabilities/default.json` | Rebrand changes | Present. P0-02: list exactly what changed |
 | `public/manifest.json` | Icons | Present (name and artwork only) |
+| `package.json` | Script `i18n:extract:nvk`, which extracts Novikku's own strings | Present |
 
 ## 7. What the automated checks cover
 
