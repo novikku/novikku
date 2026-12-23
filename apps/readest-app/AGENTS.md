@@ -9,7 +9,7 @@ Changes are merged from Readest, so only what users see and what identifies the 
 - **Novikku**: the app in any text, the app ID `app.novikku` (app groups, iCloud, D-Bus, registry), links the app creates (`novikku://`), release files, the update feed, and the name sent to other services.
 - **Readest**: what Readest runs (Readest Cloud, Voice, accounts, plans, Send to Readest, `web.readest.com`), the sign-in redirect `readest://auth-callback`, in-app purchase IDs, stored data (`Readest/Books`, storage keys, the `.rbooks` type), folders, code symbols, the Cargo crate, the Xcode project and the plugin packages.
 
-After a merge, `src/__tests__/i18n/brand-name.test.ts` fails on UI strings that still call the app Readest. Rename them in the code and in every locale file.
+Merge Readest with the `merge-upstream` skill. After a merge, `src/__tests__/i18n/brand-name.test.ts` fails on UI strings that still call the app Readest. Rename them in the code and in every locale file.
 
 ## Common Commands
 
