@@ -1,6 +1,6 @@
 {
   "name": "@readest/readest-app",
-  "version": "0.12.26",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -21,6 +21,7 @@
     "dev-ios-sim": "rm -rf src-tauri/gen/apple/build/arm64-sim/Novikku.app && dotenv -e .env.tauri -- tauri ios build --target aarch64-sim -- --features devtools && xcrun simctl install booted src-tauri/gen/apple/build/arm64-sim/Novikku.app",
     "dev-macos": "dotenv -v KEEP_SOURCEMAPS=1 -e .env.tauri -- tauri build --features devtools --bundles app && open ../../target/release/bundle/macos/Novikku.app",
     "i18n:extract": "i18next-scanner --config i18next-scanner.config.cjs",
+    "i18n:extract:nvk": "i18next-scanner --config i18next-scanner.nvk.config.cjs",
     "i18n:extract:ext": "pnpm --filter @readest/send-to-readest-extension i18n:extract",
     "lint": "tsc --noEmit && biome lint .",
     "lint:lua": "node ../readest.koplugin/scripts/lint-koplugin.mjs",
