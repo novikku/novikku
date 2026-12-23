@@ -87,6 +87,7 @@ import {
 import type { FileSyncBackendKind } from '@/services/sync/file/providerRegistry';
 import { canBackendRun } from '@/services/sync/file/runLibrarySync';
 import { getConnectorHealth } from '@/services/sync/dataFlow/log';
+import { READEST_CLOUD_OFFERED } from '@/novikku/readestServices';
 import DataFlowPage from './integrations/DataFlowPage';
 import { useFlowConnectors, useFlowState } from './integrations/useFlowConnectors';
 import AIServices from './AIServices';
@@ -853,16 +854,20 @@ const IntegrationsPanel: React.FC = () => {
             role='group'
             aria-label={_('Cloud sync providers')}
           >
-            <CloudProviderRow
-              icon={RiCloudFill}
-              title={_('Readest Cloud')}
-              status={readestStatus}
-              checked={!!user && readestEnabled}
-              canToggle={!!user}
-              onToggle={(next) => toggleCloudProvider('readest', next)}
-              onOpen={() => (user ? setSubPage('readest-cloud') : navigateToLogin(router))}
-              toggleLabel={_('Sync with Readest Cloud')}
-            />
+            {/* NVK --> */}
+            {READEST_CLOUD_OFFERED && (
+              <CloudProviderRow
+                icon={RiCloudFill}
+                title={_('Readest Cloud')}
+                status={readestStatus}
+                checked={!!user && readestEnabled}
+                canToggle={!!user}
+                onToggle={(next) => toggleCloudProvider('readest', next)}
+                onOpen={() => (user ? setSubPage('readest-cloud') : navigateToLogin(router))}
+                toggleLabel={_('Sync with Readest Cloud')}
+              />
+            )}
+            {/* NVK <-- */}
             {/* Third-party providers are premium: every row carries the tier
                 badge; on a free plan the checkbox is disabled and opening a
                 row routes to the upgrade page instead of the config sub-page. */}
@@ -980,11 +985,15 @@ const IntegrationsPanel: React.FC = () => {
                   'Library sync is off. Your books, progress, and annotations stay on this device.',
                 )}
               </li>
-              <li>
-                {_(
-                  'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
-                )}
-              </li>
+              {/* NVK --> */}
+              {READEST_CLOUD_OFFERED && (
+                <li>
+                  {_(
+                    'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
+                  )}
+                </li>
+              )}
+              {/* NVK <-- */}
             </Tips>
           </div>
         )}

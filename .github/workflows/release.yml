@@ -495,11 +495,26 @@ jobs:
             }' "$conf" > "$conf.tmp" && mv "$conf.tmp" "$conf"
 
       - name: create .env.local file for Next.js
+        # NVK -->
+        shell: bash # Windows runners default to PowerShell
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+        # NVK <--
         run: |
           echo "NEXT_PUBLIC_POSTHOG_KEY=${{ secrets.NEXT_PUBLIC_POSTHOG_KEY }}" >> .env.local
           echo "NEXT_PUBLIC_POSTHOG_HOST=${{ secrets.NEXT_PUBLIC_POSTHOG_HOST }}" >> .env.local
-          echo "NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}" >> .env.local
-          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}" >> .env.local
+          # NVK -->
+          # An unset secret wrote an empty value, and the build then fell through
+          # to the project in .env (Readest's upstream, a dead address here). Write
+          # the pair only when both secrets are set.
+          # echo "NEXT_PUBLIC_SUPABASE_URL=<secret>" >> .env.local
+          # echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=<secret>" >> .env.local
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
+            echo "NEXT_PUBLIC_SUPABASE_URL=$SUPABASE_URL" >> .env.local
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY" >> .env.local
+          fi
+          # NVK <--
           echo "NEXT_PUBLIC_APP_PLATFORM=tauri" >> .env.local
           echo "SENTRY_DSN=${{ secrets.SENTRY_DSN }}" >> .env.local
           echo "SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}" >> .env.local

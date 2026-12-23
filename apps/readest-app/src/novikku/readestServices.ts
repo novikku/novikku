@@ -1,0 +1,19 @@
+/**
+ * Features that need a server run by Readest, which no Novikku build may
+ * contact. Upstream's code stays as it is behind a guard on one of these, so a
+ * merge still applies and its tests still run: vitest.setup.ts turns every
+ * switch on for them, and src/__tests__/novikku/ checks what ships, all off.
+ * `docs/novikku/upstream-services.md` lists every such service.
+ */
+
+/** Library sync and storage on Readest Cloud. */
+export const READEST_CLOUD_OFFERED: boolean = false;
+
+/** Signing in to a Readest account, and every way to the sign-in page. */
+export const SIGN_IN_OFFERED: boolean = false;
+
+/** Read aloud with Readest Voice, whose voice catalogue is fetched even signed out. */
+export const READEST_VOICE_OFFERED: boolean = false;
+
+/** Demo books on a web visitor's first visit, from Readest's CDN. */
+export const DEMO_BOOKS_OFFERED: boolean = false;

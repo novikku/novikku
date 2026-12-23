@@ -76,6 +76,7 @@ import { getLibraryViewSettings, saveSysSettings } from '@/helpers/settings';
 import { useAppUrlIngress } from '@/hooks/useAppUrlIngress';
 import { useOpenWithBooks } from '@/hooks/useOpenWithBooks';
 import { useOpenLaunchLinks } from '@/hooks/useOpenLaunchLinks';
+import { SIGN_IN_OFFERED } from '@/novikku/readestServices';
 import { useHomeScreenWidgets } from '@/hooks/useHomeScreenWidgets';
 import { useOpenShareLink } from '@/hooks/useOpenShareLink';
 import { useOpenDeviceLink } from '@/hooks/useOpenDeviceLink';
@@ -797,7 +798,10 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
           setSettings(settings);
           saveSettings(envConfig, settings);
         }
-      } else if (settings.keepLogin) {
+        // NVK -->
+        // } else if (settings.keepLogin) {
+      } else if (SIGN_IN_OFFERED && settings.keepLogin) {
+        // NVK <--
         router.push('/auth');
       }
     };

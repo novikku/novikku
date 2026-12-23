@@ -46,7 +46,11 @@ const parseReadestUrl = (
   } else if (
     allowWebHost &&
     (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
-    parsed.host === 'web.readest.com'
+    // NVK -->
+    // parsed.host === 'web.readest.com'
+    // Links built above carry our own base: Notion sync finds its blocks by them.
+    (parsed.host === 'web.readest.com' || parsed.host === new URL(READEST_WEB_BASE_URL).host)
+    // NVK <--
   ) {
     segments = parsed.pathname.split('/').filter(Boolean);
 

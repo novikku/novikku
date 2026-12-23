@@ -418,6 +418,11 @@ const legacyMarkerSegments = (url: string): string[] | null => {
 const isBookMarker = (block: NotionBlock, bookHash: string): boolean =>
   blockLinks(block).some((url) => {
     if (url === bookMarkerUrl(bookHash)) return true;
+    // NVK -->
+    // Pages made by Readest, or by us before our address changed. Only compared:
+    // without it, a device that never synced the book makes a second page.
+    if (url === `https://web.readest.com/reader/${bookHash}`) return true;
+    // NVK <--
     const segments = legacyMarkerSegments(url);
     return segments?.length === 2 && segments[0] === 'book' && segments[1] === bookHash;
   });
