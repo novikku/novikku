@@ -1,0 +1,133 @@
+# Novikku decisions
+
+Paths are relative to `apps/readest-app/` unless they start with `/`. `F/` is `packages/foliate-js/` (a git submodule of `readest/foliate-js`). Section numbers such as "3.6" without "§" refer to [prompt.md](prompt.md) Part B, the planning prompt. "§" refers to this plan, which is split over four files: §0–§2 and §5–§8 are in [plan.md](plan.md), §3 in [architecture.md](architecture.md), §4 (D1–D14) in [decisions.md](decisions.md) and §9 in [backlog.md](backlog.md). "NV" marks what nobody verified.
+
+## Decided by the Maintainer
+
+| Date | Decision | Affects |
+|---|---|---|
+| 2026-12-24 | First sources beside the built-in ones: LNReader plugins. Rules-only sources follow in the next phase. | Phases 2 and 3 |
+| 2026-12-24 | Background work in the first usable release: jobs run while the app is open and catch up at launch. True background work comes later. | D6, Phase 5 |
+| 2026-12-24 | Builds: set up this Mac for local builds and automated tests (iOS especially); use the second Mac through the `handoff-verify` skill; use CI when no emulator is needed or nothing waits on the result. | §7, P0-00 |
+| 2026-12-24 | Apple account: the Maintainer will enrol later. Until then iOS ships as an unsigned IPA and macOS as an unsigned build. | Phase 0, App Store phase |
+| 2026-12-24 | Keep all five OPDS catalogues Readest suggests (Project Gutenberg, Standard Ebooks, ManyBooks, Unglue.it, Fireside Folio), unchanged. | D13, P0-10 |
+| 2026-12-24 | Android developer verification is the Maintainer's choice, not a requirement of the plan. Not decided yet. | §0 item 10, risk 12 |
+| 2026-12-24 | Plan approved. | All |
+
+Still open, with a recommendation in this file: D11 (workflows), D12 (markers on existing rebrand changes), D14 (store order). The full list is in [plan.md](plan.md) §8, "Waiting on the Maintainer".
+
+## How to record a decision
+
+- A decision by the Maintainer gets a row in the table above, with the date.
+- A design decision gets a "D" entry below with: options, choice, reason, and what would reverse it. Number new ones D15, D16 and so on. Never renumber.
+- When a spike or new fact reverses a decision, keep the old entry, mark it "Reversed on <date>" with the reason, and add the new one.
+
+## Design decisions (§4)
+
+Each has the options considered, the choice, the reason, and what would reverse it. D1–D5 are confirmed or reversed by the Phase 1 spikes.
+
+**D1. Book model (question 1).**
+- Options: (A) keep rebuilding one EPUB as chapters arrive; (B) a fileless book like RSS feeds; (C) a normal book whose file is a small unchanging carrier, with chapters beside it.
+- Choice: **C**.
+- Reason: A changes the hash on every update, re-uploads the whole file, and cannot load lazily. B needs about 15 upstream special cases and does not reach other devices through the user's cloud (§2.2). C makes upstream treat the novel as an ordinary book for sync, backup, covers and deletion, and only the open path branches.
+- Reverse if: the carrier confuses upstream features (share, send, search) more than the fileless special cases would cost. Then use B.
+
+**D2. Stable positions (question 1).**
+- Options: (P1) spine number = an append-only slot; (P2) save positions with a permanent chapter id and translate to spine numbers when a book's config is loaded or saved.
+- Choice: **P2**, with chapters matched first by key, then by number and normalised title, so a site that changes its URLs does not orphan positions.
+- Reason: P1 breaks when a source inserts or reorders chapters, and two unsynced devices can assign the same slot to different chapters. With P2 the reader always sees an ordinary spine in reading order, so every upstream consumer of CFIs keeps working, and removed chapters keep their notes.
+- Reverse if: the spike finds more than about five places where positions cross between memory and storage. Then start with P1, whose saved form is compatible with P2 later.
+
+**D3. Source runtime (question 2).**
+- Options: extend `src/services/plugins/`; a same-origin worker with dangerous globals deleted; a hardened-JavaScript compartment; QuickJS in WebAssembly.
+- Choice: **build beside the existing runtime; run untrusted code in QuickJS-WASM inside our engine worker.**
+- Reason: the existing runtime is a closed dictionary contract that assumes trusted, bundled code, and it ships on iOS (§2.3). A worker or compartment still shares the app origin, where one escape reaches the network, storage and library files. An interpreter has no ambient access by construction, gives time and memory limits, and behaves the same on every webview.
+- Cost: slower parsing than the native engine. Network rate limits dominate, but the spike measures it on a mid-range phone.
+- Reverse if: a typical chapter takes more than about 2 seconds to parse there, or real plugins fail for engine reasons. Then use a hardened compartment with the network and storage globals removed.
+- Rules: no file access, no cookies of other sites, no device identifiers, no direct network. Installs and updates record a hash; a version that adds a domain waits for approval; the previous version is kept.
+
+**D4. Compatibility level (question 3).**
+- LNReader: support every plugin that uses the standard helper set, which is 383 of 389 by static scan (§2.7). `fetchViaWebview` and AES-GCM follow later; `eval` is never offered.
+- Legado, rules only (all platforms, per the iOS flag): the full rule language without JS, plus built-ins for `{{key}}`, `{{page}}`, page arithmetic and simple variables. A decorative field that needs JS is skipped. Static estimate: 39–50% of public sources (§2.11).
+- Legado with JS (Android and desktop): an explicit host API of rule helpers, pure helpers and brokered network calls; no Java interop, files or remote scripts.
+- Each source is labelled at import: works, works without some details, needs JS, or not supported.
+- Hyoukan's limit (no async fetch, no cheerio) does not apply: QuickJS supports promises backed by host functions, and cheerio is pure JavaScript loaded inside the interpreter. Spike S1 proves it with three real plugins.
+
+**D5. Fetching (question 4).**
+- Choice: native fetch that shares the webview's cookies and real User-Agent; a per-source option to fetch through a hidden webview when a site rejects the native client.
+- Reason: the cookie bridge already exists on every platform. FlareSolverr returns its own User-Agent, which the broker adopts for that host while those cookies are in use.
+- Per platform: Android, iOS and desktop use `nvk_fetch`. Windows and Linux need the solver window made truly hidden. The web build has no sources.
+- Logins: in the in-app browser; the source reuses that session. Custom headers come from the source and are checked by the broker.
+- Reverse if: spike S6 shows the native client is rejected even with a valid session. Then webview fetch becomes the default for challenged hosts.
+
+**D6. Background work (question 5).**
+- Choice: one scheduler. MVP runs it only while the app is open. Phase 5 adds an Android WorkManager job that drives the engine bundle in a headless runner, and an iOS `BGAppRefreshTask` that runs built-in and rules sources in `JSContext`.
+- Reason: no background mechanism exists today and all logic is webview JavaScript (§2.5). Keeping the engine free of DOM and Tauri imports is what makes the later step possible.
+
+| Job | Android open / background / closed | iOS open / background / closed | Desktop open / minimised / closed |
+|---|---|---|---|
+| Chapter check | yes / Phase 5, within quotas / Phase 5 unless force-stopped | yes / Phase 5, about daily at best / no after force-quit | yes / yes / no |
+| Chapter download | yes / Phase 5 with a notification / no | yes / Phase 5 if started by the user / no | yes / yes / no |
+| Sync | yes / Phase 5 / Phase 5 | yes / Phase 5, opportunistic / no | yes / yes / no |
+| Source updates | yes / Phase 5 / Phase 5 | not applicable (no downloaded code) | yes / yes / no |
+| App update check | yes / Phase 5 / Phase 5 | notice only | yes / yes / no |
+
+- Install without confirmation: Android can update itself silently on Android 12+ after the first approved install (Phase 5); otherwise the system dialog. Windows installs in passive mode but the app must exit. macOS and AppImage replace the app and relaunch. Linux deb and rpm ask for a password. iOS never.
+
+**D7. Build flags and absence.**
+- Choice: §3.8. Stub aliases plus a marker check on `out/` and on the unpacked app.
+- Reason: 3.3 requires absence, Apple's 2.5.19 punishes dormant features, and an unset `NEXT_PUBLIC_*` value is not inlined (§2.3).
+
+**D8. Updater (3.9).**
+- Choice: §3.7.
+- Reason: per-release `latest.json` files already exist; only choosing the release is new. Signing the index prevents a tampered index from pointing at an old signed build.
+- Reverse if: GitHub raw hosting proves unreliable for the index. Then serve the same file from release assets.
+
+**D9. Upstream (question 6).**
+- Follow Readest's releases, not `upstream/main`: merge at each Readest release, and sooner for a security fix. Always merge before cutting a Novikku release.
+- A merger agent runs `merge-upstream` on its own branch; a different agent reviews; the Maintainer merges the PR with "Create a merge commit".
+- Limiting conflicts: new code in new folders, marked hooks, a marker lint, and no reformatting of upstream files.
+- About screen: the merge skill writes `src/novikku/upstream.json` (`readest` version from upstream's `package.json` at the merged commit, and the commit). About shows "Based on Readest x.y.z".
+- Version: `package.json` holds ours. The one-line conflict at each upstream bump is resolved to ours by the skill.
+- Tags: ours stay `v0.1.0`, `v0.1.1`. Upstream's tags are fetched into `refs/upstream-tags/*` instead of `refs/tags/*`, set up by the worktree script, and a tag rule on `origin` lets only the Maintainer create `v*` tags. The first possible clash would have been v0.7.9.
+
+**D10. Takedown risk (question 7).**
+- The app repository ships no third-party source, repository address, source list or search for them, in code, docs, tests, issues or screenshots. Tests use our own fixtures and public-domain sites.
+- We run, fund, link to and moderate no source repository or channel. Issues that name infringing sites are closed. A takedown contact is published.
+- No revenue is tied to sources. Paid features are server-cost features only (3.5).
+- Novikku Services lives in a separate private repository and account, stores no novel files, and never proxies source content.
+- The solver is a separate, flagged, removable module. It contains no Cloudflare code, handles only the automatic check, never logins, paywalls or CAPTCHAs, and is described neutrally. Its extra risk is a possible anti-circumvention claim (unsettled law) and store refusals (Play, Flathub).
+- Keep a mirror and the signing keys outside GitHub.
+- For the lawyer: the Maintainer's exposure in their own country, given the Legado case.
+
+**D11. GitHub Actions (question 8).** Recommendations; the Maintainer decides.
+
+| Workflow | Does | Trigger | Recommendation |
+|---|---|---|---|
+| `pull-request` | Lint, tests, builds | push, PR | **Keep.** Add our checks (markers, Readest hosts, flag builds) |
+| `release` | Builds and publishes releases | release, manual | **Adapt** in Phase 0: our secrets, index step, no companion plugins, unsigned IPA job |
+| `codeql` | Code scanning | push, PR, weekly | **Keep** |
+| `docker-deps-check` | Checks Docker deps | PR (paths) | **Keep** while the self-host image stays |
+| `docker-image` | Publishes `ghcr.io/novikku/novikku` | push, release | **Disable the push trigger** until the server phase; keep manual |
+| `nix-build` | Nix package build | push | **Disable** until someone packages Novikku for Nix |
+| `nix-deps-check` | Nix hash check | PR (paths) | **Disable** with `nix-build` |
+| `nix-update-inputs` | Opens a weekly PR | schedule | **Disable** (it created the stray branch) |
+| `android-e2e` | Emulator tests | daily, label | **Disable the schedule**; keep the label and manual run |
+| `pr-gate` | Gate for outside PRs | `pull_request_target` | **Disable** now (fails at start-up); fix when outside PRs are accepted |
+| `scorecard` | Publishes a security score | push, weekly | **Disable** until public launch |
+| `nightly` | Nightly builds to Readest's storage | manual | **Keep off**; adapt later for our pre-releases |
+| `upload-to-r2` | Uploads to Readest's storage | manual | **Keep off**, never run |
+| `try-appimage` | Test AppImage | manual | **Keep** |
+| `vercel-merge` | Web deploy | push | **Keep off** |
+| Dependabot | Action version PRs | weekly | **Disable**; upstream's bumps arrive by merge |
+
+Disabling means commenting out the trigger inside `# NVK` markers, as was done for the nightly schedule. For a new upstream workflow that runs on push or schedule, the merge skill comments out its trigger in the merge branch and lists it for decision.
+
+**D12. Markers on existing rebrand changes (A2 question 6).** Mark the roughly 40 upstream files changed beyond a name swap (§2.8). Move our Tauri settings (updater endpoint and key, deep-link lists) into `src-tauri/tauri.novikku.conf.json`, passed by `scripts/tauri.mjs` and CI, with a build check that fails if the built config still holds Readest's key. List other JSON edits in `upstream-services.md`.
+
+**D13. Built-in sources (A2 question 2).**
+- New built-in sources, shipped first: Project Gutenberg (OPDS), Wikisource through one adapter (Vietnamese, Chinese, French, English), Aozora Bunko, Wolne Lektury. The reviewed list lives in `/docs/novikku/sources/builtin.md` with the check date, and each work's rights are shown on its page (§2.12).
+- **Decided by the Maintainer: keep all five catalogues Readest suggests** (Project Gutenberg, Standard Ebooks, ManyBooks, Unglue.it, Fireside Folio). `CatalogManager.tsx:62-98` stays as upstream has it, which also means no fork edit there. They remain suggestions the user adds, hidden on App Store builds as upstream already does.
+- Notes to keep in the reviewed list, for later decisions only: Standard Ebooks' full feed needs the user's own patron login; ManyBooks' terms could not be read (bot check); Unglue.it's terms limit its service to personal, non-commercial use, which matters only if a paid App Store version shows it; Fireside Folio aggregates works with mixed rights.
+
+**D14. FOSS and store order (A2 question 9).** GitHub APK from Phase 0, with an Obtainium entry in the README. F-Droid submission after Phase 4, built reproducibly so our signature is used, decided before first inclusion. IzzyOnDroid: ask once with full disclosure; expect no. Flathub: after Phase 4, with a manifest and submission written by the Maintainer. Moving between GitHub and store builds: same signature if reproducible, otherwise backup and restore.

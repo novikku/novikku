@@ -1,3 +1,7 @@
+<!-- NVK -->
+**Novikku:** the rules in the root [`/AGENTS.md`](../../AGENTS.md) take priority over this file. Where they disagree, follow the root file.
+<!-- /NVK -->
+
 ## Project Overview
 
 Novikku is a cross-platform ebook reader, a fork of [Readest](https://github.com/readest/readest), built as a **Next.js 16 + Tauri v2** hybrid app. It's part of a pnpm monorepo at `/apps/readest-app/`. The app runs on web (CloudFlare Workers), desktop (macOS/Windows/Linux via Tauri), and mobile (iOS/Android via Tauri).

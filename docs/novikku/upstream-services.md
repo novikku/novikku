@@ -1,0 +1,117 @@
+# Readest's services and identity in Novikku
+
+Every service, endpoint, key, app identifier, deep link, app link and OAuth client ID that Novikku inherited from Readest, with its file, its status and the planned replacement (prompt 3.8). No Novikku build may contact a Readest server.
+
+Paths are relative to `apps/readest-app/` unless they start with `/`. Line numbers are from `main` at b2e2f6a30 (2026-12-24) and came from reading code; nothing was built or captured on the network. "NV" marks what nobody verified.
+
+**Status values**
+- **live**: a Novikku build still contacts or uses it today.
+- **login only**: reached only when signed in to a Readest account; sign-in is still shown today.
+- **click only**: opened only when the user clicks a link.
+- **inactive**: in the code but off without a key that we never set.
+- **off**: switched off by us. Give the commit or task.
+- **replaced**: ours now. Say by what.
+
+Update this file in the same PR as any change to one of these rows. Task P0-01 switches off the live rows; P0-07 finishes the identity rows.
+
+## 1. Hosts and services
+
+| Service | Endpoint | Key or setting | File | Status | Planned replacement |
+|---|---|---|---|---|---|
+| Web API (all `/api/*`: sync, storage, share, AI, DeepL, metadata, payments, Voice) | `web.readest.com` | Constant; overridden by runtime `apiBaseUrl`, `API_BASE_URL`, `NEXT_PUBLIC_API_BASE_URL` | `src/services/constants.ts:1055`, `src/services/environment.ts:16-20,45,50` | live | P0-01: dead `.invalid` host. Later: the server address setting (Phase 6) |
+| Node API (in-app purchase check, second OPDS proxy) | `node.readest.com` | `NEXT_PUBLIC_NODE_BASE_URL` | `src/services/constants.ts:1056`, `src/services/environment.ts:21` | live | P0-01: dead host |
+| Sign-in (Supabase project and its proxy) | `auth-cf.readest.com`, `auth.readest.com`, Readest's Supabase project | `NEXT_PUBLIC_DEFAULT_SUPABASE_URL_BASE64` and the matching key in `.env`; `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL` | `src/utils/supabase.ts:6-49`, `.env` | live | P0-01: dead address and dummy key (do not remove the variables: the import throws). Sign-in hidden. Phase 6: the self-hoster's own |
+| Supabase URL written by CI | – | Actions secrets; an empty secret falls through to Readest's project | `/.github/workflows/release.yml:497-507` | live in CI builds | P0-01: fix the fall-through |
+| Readest Voice (catalogue, stream, jobs) | via the web API | – | `src/services/tts/providers/readest.ts:127,226,344,527,609`, `src/services/tts/voiceLibrary.ts:35`, `src/services/tts/TTSController.ts:420,750` | live: the catalogue is fetched even signed out (`readest.ts:344`) | P0-01: stop the fetch. Phase 7: our own premium voices in the same provider list |
+| CJK fonts | `storage.readest.com` | Runtime `fontBaseUrl` only | `src/styles/fonts.ts:50-65` | live for CJK books or a CJK system language | P0-01: comment out. Later: our own copy or another host |
+| Temporary images (server side) | `storage.readest.com` | Constant | `src/services/constants.ts:1096` | login only | Off with the web API |
+| Uploaded covers | `assets.readest.com` | Constant | `src/services/constants.ts:1099` | login only | Off with the web API |
+| Word Lens packs | `cdn.readest.com` | Constant | `src/services/wordlens/glossPacks.ts:9` | live (auto-download is on by default) | P0-01: comment out the host; the packs are already in `data/wordlens/`. Later: bundle them or host our own copy |
+| Demo books (web, first visit) | `cdn.readest.com` | Constant | `src/app/library/hooks/useDemoBooks.ts:41`, `src/data/demo/library.en.json`, `src/data/demo/library.zh.json` | live on web | P0-01: comment out the fetch |
+| Share links | `web.readest.com` | Constant | `src/services/constants.ts:1058`, `src/utils/share.ts:18,119`, `src/libs/share.ts:4` | login only | Hidden with sign-in. Phase 6 |
+| Annotation links, Notion marker, gift link, `/o` fallback | `web.readest.com` | Constant | `src/utils/deeplink.ts:70`, `src/services/notion/NotionClient.ts:384`, `src/libs/payment/gift/client.ts:106`, `src/app/o/page.tsx:72` | live: exported links point at Readest | P0-07: `novikku://` links only |
+| Send to Readest (email to library) | Readest's inbox address | Constant | `src/services/constants.ts:1064`, `src/hooks/useInboxDrainer.ts:72` | login only | Hidden with sign-in. Phase 6 at the earliest |
+| DeepL proxy | via the web API | – | `src/services/translators/providers/deepl.ts:9` | login only | The user's own DeepL key (free with `NEXT_PUBLIC_SELF_HOSTED=true`). Phase 7: hosted translation |
+| AI gateway and credits | via the web API | – | `src/services/ai/` (context provider), `src/hooks/useAICredits.ts:33` | login only | The user's own key. Phase 7: hosted AI |
+| Metadata search | via the web API | – | `src/libs/metadata.ts:13` | login only | Phase 6 |
+| KOSync, BookOrbit, Grimmory and OPDS proxies | via the web API | – | `src/pages/api/`, `src/app/api/opds/proxy` | Web build only; native builds connect directly | A web build needs its own origin as `apiBaseUrl` |
+| Stripe | Stripe | Keys in `.env` | `src/libs/payment/stripe/client.ts:16-25` | login only (`/user` page) | Hidden. No purchase code active in our releases |
+| In-app purchase IDs | `com.bilingify.readest.*` | Constant | `src/hooks/useAvailablePlans.ts:8-16` | login only (`/user` page) | Hidden. App Store phase: our own IDs behind a build flag |
+| PostHog | PostHog | `NEXT_PUBLIC_POSTHOG_KEY` | `src/context/PHContext.tsx:9-10` | inactive (the fork removed the default key) | Never set the key. CI checks the built app has none |
+| Sentry | Sentry | `SENTRY_DSN` | `src-tauri/build.rs:164`, `src-tauri/src/sentry_config.rs:14` | inactive without a DSN | Never set it. CI checks the built app has none |
+| Legal and help pages | `readest.com` pages | Constant | `src/components/LegalLinks.tsx:12,20`, `src/app/user/components/PlansFaq.tsx:90`, `src-tauri/src/macos/menu.rs:60` | click only | P0-07: our own pages or remove the links. Readest's terms and privacy pages do not describe Novikku |
+| Nightly and companion downloads | `download.readest.com` | Constant | `/.github/workflows/nightly.yml:425,601`, `/.github/workflows/upload-to-r2.yml:66` | Workflows are off; never run them | Our pre-release channel, later |
+| Release notes | `raw.githubusercontent.com` (`novikku/novikku`, `main`) | Constant | `src/services/constants.ts:1084` | replaced (ours) | P0-04: notes move into the release index |
+| Updater endpoint | GitHub releases of `novikku/novikku` | Tauri config | `src-tauri/tauri.conf.json` | replaced (ours), **but the public key is still Readest's** (section 3) | P0-04 |
+| CORS allow-list | `web.readest.com`, Tauri, localhost | Constant | `src/middleware.ts:4` | Server side only | Phase 6: our origins |
+
+The content-security policy in `src-tauri/tauri.conf.json:19-25` still lists `*.readest.com`, but it also allows every host, so it blocks nothing.
+
+## 2. Sign-in entry points
+
+Nearly all go through `navigateToLogin` (`src/utils/nav.ts:134`). The page is `src/app/auth/page.tsx`.
+
+| Entry point | File | Status | Plan |
+|---|---|---|---|
+| Sign-in row in the library menu | `src/app/library/components/SettingsMenu.tsx:381` | shown | P0-01: hide |
+| Empty-library prompt | `src/app/library/components/LibraryEmptyState.tsx:42` | shown | P0-01: hide |
+| Readest Cloud row | `src/components/settings/IntegrationsPanel.tsx:855-866` | shown | P0-01: hide |
+| Readest Cloud counts as on when no other provider is | `src/services/sync/cloudSyncProvider.ts:101` | on by default; causes "Sign in to Sync" labels | P0-01: default off |
+| "Keep login" push to `/auth` | `src/app/library/page.tsx:801` | active | P0-01: comment out |
+| Every other caller of `navigateToLogin` (book item, device link, send form, AI, language, TTS and Anki panels, and others) | `src/utils/nav.ts:134` | active | P0-01: the function does nothing |
+
+`NEXT_PUBLIC_SELF_HOSTED=true` makes `isSelfHosted()` (`src/utils/access.ts:189`) true, which unlocks every premium gate in `src/utils/access.ts` and hides Readest AI. It is not set in native builds today. NV by a build.
+
+## 3. Identity
+
+| Item | Value | File | Status | Planned replacement |
+|---|---|---|---|---|
+| App ID | `app.novikku`, `group.app.novikku`, `iCloud.app.novikku` | `src-tauri/tauri.conf.json`, Apple project files | replaced (ours) | – |
+| Deep link scheme | `novikku://` (added beside `readest://`) | `src-tauri/tauri.conf.json` (`deep-link`), `src-tauri/gen/android/app/src/main/AndroidManifest.xml:140,220`, `src-tauri/Info-ios.plist`, `src-tauri/gen/apple/Readest_iOS/Info.plist`, `src/utils/deeplink.ts:21-22` | Both schemes registered | P0-07: remove `readest://` |
+| Sign-in redirect | `readest://auth-callback` | `src/app/auth/page.tsx:42` | Unused while sign-in is hidden | Phase 6: `novikku://auth-callback` |
+| App link | `web.readest.com` | `src-tauri/tauri.conf.json:234`, `src-tauri/gen/android/app/src/main/AndroidManifest.xml:188-195`, `src-tauri/gen/apple/Readest_iOS/Readest_iOS.entitlements:11`, `src/utils/deeplink.ts:49,166` | Registered; cannot verify for `app.novikku` (the `.well-known` files name Readest's app) | P0-07: remove. Later: our own domain, if any |
+| Google OAuth client ID | Readest's | `src/services/sync/providers/gdrive/buildGoogleDriveProvider.ts:30,45`; override `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID` | live if the user picks Google Drive | P0-07: hide Google Drive sync until the Maintainer's own client ID is set |
+| Microsoft OAuth client ID | Readest's | `src/services/sync/providers/onedrive/buildOneDriveProvider.ts:28`; override `NEXT_PUBLIC_MICROSOFT_CLIENT_ID` | live if the user picks OneDrive | P0-07: hide until ours is set |
+| Dropbox app key | Readest's | `src/services/sync/providers/dropbox/dropboxOAuthConfig.ts:17`; override `NEXT_PUBLIC_DROPBOX_APP_KEY` | live if the user picks Dropbox | P0-07: hide until ours is set |
+| OAuth redirect schemes | `readest-onedrive`, `readest-dropbox`, `com.googleusercontent.apps.<id>` | `src-tauri/tauri.conf.json:242-266`, `src-tauri/gen/android/app/src/main/AndroidManifest.xml:146-169,227-265`, both iOS plists | Registered | P0-07: ours, in every one of these files, when the client IDs exist |
+| Apple team ID | `J5W48D69VR` (Readest's) | `src-tauri/gen/apple/project.yml:19`, the Xcode project | Readest's | P0-07: a build setting. The Maintainer's own after enrolment |
+| macOS provisioning profile | For Readest's bundle ID | `src-tauri/profiles/ReadestDeveloperID.provisionprofile`, `src-tauri/tauri.macos-nonestore.conf.json` | Readest's; unusable for us | P0-07: not embedded; macOS ships unsigned until enrolment |
+| Updater public key | Readest's | `src-tauri/tauri.conf.json:270`, `src/services/constants.ts:1093` | Readest's: nothing we sign can verify | P0-04: the Maintainer's key, with a build check that fails if Readest's is still present |
+| Discord application ID | Inherited (owner NV) | `src-tauri/src/discord_rpc.rs:7` | live when the user turns on Discord presence | P0-07: our own ID, or hide the feature |
+| Apple sign-in and in-app purchase | Readest's service IDs | Auth page, payment code | Hidden with sign-in | App Store phase |
+
+## 4. Third-party hosts (not Readest's)
+
+Kept as upstream has them. Listed so a store review can be answered.
+
+| Host | Use | When |
+|---|---|---|
+| Google Fonts | Web fonts | Every book |
+| jsDelivr, cdnjs, db.onlinewebfonts.com | CJK font faces | CJK books |
+| GitHub (`novikku/novikku`) | Updates, release notes | Update checks |
+
+## 5. Build-time links to Readest
+
+These are not contacted by the app, but our builds depend on them.
+
+| Item | Where | Plan |
+|---|---|---|
+| Submodules on `github.com/readest`: `foliate-js`, `tauri`, `simplecc-wasm`, `tauri-plugin-turso`, `js-mdict`, `tauri-plugin-webview-upgrade` | `/.gitmodules` | Keep following upstream. Mirror them before any takedown risk matters ([decisions.md](decisions.md) D10) |
+| Linux CEF runtime from Readest's Tauri fork | `scripts/tauri.mjs`, `/Cargo.cef.lock` | Follow upstream |
+| Companion plugins that hard-code Readest hosts: `apps/readest.koplugin`, `apps/readest-calibre-plugin`, `apps/readest-crosspoint-plugin`, `extensions/send-to-readest` | `/.github/workflows/release.yml:169-305` builds and publishes the first three | P0-07: stop publishing them. The code stays for merges |
+| Readest's Cloudflare deployment | `wrangler.toml`, `worker.ts`, `open-next.config.ts`, `workers/` | Never deployed by us |
+
+## 6. JSON edits (no marker possible)
+
+JSON has no comments, so fork edits to upstream JSON files are listed here (prompt 3.6). P0-02 moves our Tauri settings into `src-tauri/tauri.novikku.conf.json`.
+
+| File | Fork edit | Status |
+|---|---|---|
+| `src-tauri/tauri.conf.json` | App ID, `novikku` deep-link scheme, one updater endpoint | Present. P0-02: move the updater and deep-link settings to the overlay |
+| `src-tauri/capabilities/default.json` | Rebrand changes | Present. P0-02: list exactly what changed |
+| `public/manifest.json` | Icons | Present (name and artwork only) |
+
+## 7. What the automated checks cover
+
+- `src/__tests__/i18n/brand-name.test.ts` and `.claude/skills/merge-upstream/brand-audit.mjs` check the app's name. The audit skips `(web|node|storage|assets|api|send|tts).readest.com` on purpose, and `auth-cf.readest.com` matches no rule, so neither is a server-contact check.
+- P0-01 adds `src/__tests__/novikku/no-readest-hosts.test.ts` (a scan with an allow-list of credits and kept names) and a browser check that fails on any request to `*.readest.com`.
