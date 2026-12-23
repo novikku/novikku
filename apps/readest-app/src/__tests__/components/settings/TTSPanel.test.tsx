@@ -182,7 +182,10 @@ describe('TTSPanel sign-in round trip from the voice library', () => {
   it('a locked voice leaves for sign-in; coming back reopens the voice library, once', async () => {
     const { unmount } = await openVoiceLibrary();
     fireEvent.click(screen.getByText('Ethan'));
-    expect(state.push).toHaveBeenCalledWith(expect.stringMatching(/^\/auth/));
+    // NVK -->
+    // expect(state.push).toHaveBeenCalledWith(expect.stringMatching(/^\/auth/));
+    expect(state.push).not.toHaveBeenCalled(); // Novikku has no accounts
+    // NVK <--
     unmount();
 
     const back = mount();
@@ -197,7 +200,10 @@ describe('TTSPanel sign-in round trip from the voice library', () => {
   it('a Readest Voice preview signed out comes back to the voice library too', async () => {
     const { unmount } = await openVoiceLibrary();
     fireEvent.click(screen.getByLabelText('Preview Heart'));
-    expect(state.push).toHaveBeenCalledWith(expect.stringMatching(/^\/auth/));
+    // NVK -->
+    // expect(state.push).toHaveBeenCalledWith(expect.stringMatching(/^\/auth/));
+    expect(state.push).not.toHaveBeenCalled(); // Novikku has no accounts
+    // NVK <--
     unmount();
 
     mount();
@@ -317,7 +323,10 @@ describe('TTSPanel custom TTS services premium gate', () => {
     render(<TTSPanel bookKey='book-1' onRegisterReset={vi.fn()} />);
     expect(getCustomServicesRow().textContent).toContain('Premium');
     fireEvent.click(getCustomServicesRow());
-    expect(state.push).toHaveBeenCalledWith(expect.stringMatching(/^\/auth\?redirect=/));
+    // NVK -->
+    // expect(state.push).toHaveBeenCalledWith(expect.stringMatching(/^\/auth\?redirect=/));
+    expect(state.push).not.toHaveBeenCalled(); // Novikku has no accounts
+    // NVK <--
   });
 
   it('sends a free user to the plans page', () => {

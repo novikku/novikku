@@ -81,6 +81,9 @@ const settingsLoaded = (overrides: Partial<SystemSettings> = {}): void => {
       version: 1,
       webdav: { enabled: false },
       googleDrive: { enabled: false },
+      // NVK -->
+      readestCloud: { enabled: true }, // off by default in Novikku
+      // NVK <--
       ...overrides,
     } as SystemSettings,
   });
@@ -91,7 +94,13 @@ const settingsNotLoaded = (): void => {
 };
 
 const webdavSelected = (): void =>
-  settingsLoaded({ webdav: { enabled: true } } as Partial<SystemSettings>);
+  // NVK -->
+  // settingsLoaded({ webdav: { enabled: true } } as Partial<SystemSettings>);
+  settingsLoaded({
+    webdav: { enabled: true },
+    readestCloud: { enabled: false },
+  } as Partial<SystemSettings>);
+// NVK <--
 
 const booksSyncOff = (): void =>
   settingsLoaded({ syncCategories: { book: false } } as Partial<SystemSettings>);

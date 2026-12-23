@@ -797,9 +797,12 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
           setSettings(settings);
           saveSettings(envConfig, settings);
         }
-      } else if (settings.keepLogin) {
-        router.push('/auth');
       }
+      // NVK -->
+      // else if (settings.keepLogin) {
+      //   router.push('/auth');
+      // }
+      // NVK <--
     };
 
     // Reuse the in-store library only when it was actually loaded from disk.

@@ -48,6 +48,9 @@ function makeDeps(
   const settings = {
     externalLibraryFolders: over.externalLibraryFolders,
     syncCategories: over.bookSyncEnabled === false ? { book: false } : undefined,
+    // NVK -->
+    readestCloud: { enabled: true }, // off by default in Novikku
+    // NVK <--
   } as SystemSettings;
   return { appService, settings, isLoggedIn: over.isLoggedIn ?? false, importBook };
 }

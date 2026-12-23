@@ -5,7 +5,10 @@ import { buildShareUrl, parseShareDeepLink } from '@/utils/share';
 describe('buildShareUrl', () => {
   it('builds the canonical https URL for a token', () => {
     expect(buildShareUrl('aBcDeFgHiJkLmNoPqRsTuV')).toBe(
-      'https://web.readest.com/s/aBcDeFgHiJkLmNoPqRsTuV',
+      // NVK -->
+      // 'https://web.readest.com/s/aBcDeFgHiJkLmNoPqRsTuV',
+      'https://web.novikku.invalid/s/aBcDeFgHiJkLmNoPqRsTuV',
+      // NVK <--
     );
   });
 });

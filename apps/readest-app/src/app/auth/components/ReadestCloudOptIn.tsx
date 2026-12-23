@@ -2,7 +2,7 @@ import { useEnv } from '@/context/EnvContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useSettingsStore } from '@/store/settingsStore';
 import { persistReadestCloudChoice } from '@/services/sync/cloudSyncActivation';
-import { hasAnyThirdPartyEnabled, isReadestCloudEnabled } from '@/services/sync/cloudSyncProvider';
+import { isReadestCloudEnabled } from '@/services/sync/cloudSyncProvider';
 
 /**
  * Readest Cloud opt-in, shown on the sign-in page (#6010).
@@ -49,7 +49,10 @@ export default function ReadestCloudOptIn({ onPendingWrite }: ReadestCloudOptInP
     // which is what lets a later WebDAV / Drive / S3 activation switch Readest
     // Cloud off instead of mirroring the library to both. Pin only when the
     // derivation would disagree with what the user just chose.
-    const derivesToChecked = !hasAnyThirdPartyEnabled(settings);
+    // NVK -->
+    // const derivesToChecked = !hasAnyThirdPartyEnabled(settings);
+    const derivesToChecked = false; // the default is off
+    // NVK <--
     const write = persistReadestCloudChoice(
       envConfig,
       next && derivesToChecked ? undefined : next,

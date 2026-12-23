@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useEnv } from '@/context/EnvContext';
+import { DEMO_BOOKS_OFFERED } from '@/novikku/readestServices';
 import { Book } from '@/types/book';
 import { getUserLang } from '@/utils/misc';
 import { isWebAppPlatform } from '@/services/environment';
@@ -34,7 +35,10 @@ export const useDemoBooks = () => {
     };
 
     const demoBooksFetchedFlag = localStorage.getItem('demoBooksFetched');
-    if (isWebAppPlatform() && !demoBooksFetchedFlag) {
+    // NVK -->
+    // if (isWebAppPlatform() && !demoBooksFetchedFlag) {
+    if (DEMO_BOOKS_OFFERED && isWebAppPlatform() && !demoBooksFetchedFlag) {
+      // NVK <--
       fetchDemoBooks();
       localStorage.setItem('demoBooksFetched', 'true');
     }

@@ -85,11 +85,20 @@ describe('ReadestCloudOptIn', () => {
   test('starts checked on a fresh install, matching the derived default', () => {
     useSettingsStore.setState({ settings: freshInstall } as never);
     render(<ReadestCloudOptIn />);
-    expect(box().checked).toBe(true);
+    // NVK -->
+    // expect(box().checked).toBe(true);
+    expect(box().checked).toBe(false);
+    // NVK <--
   });
 
   test('unchecking writes the same explicit opt-out the Integrations checkbox does', async () => {
-    useSettingsStore.setState({ settings: freshInstall } as never);
+    // NVK -->
+    // useSettingsStore.setState({ settings: freshInstall } as never);
+    // Off by default in Novikku, so there is something to uncheck.
+    useSettingsStore.setState({
+      settings: { ...freshInstall, readestCloud: { enabled: true } },
+    } as never);
+    // NVK <--
     render(<ReadestCloudOptIn />);
 
     fireEvent.click(box());
@@ -103,7 +112,13 @@ describe('ReadestCloudOptIn', () => {
   });
 
   test('re-checking clears the flag instead of pinning it to true', async () => {
-    useSettingsStore.setState({ settings: freshInstall } as never);
+    // NVK -->
+    // useSettingsStore.setState({ settings: freshInstall } as never);
+    // Off by default in Novikku, so there is something to uncheck.
+    useSettingsStore.setState({
+      settings: { ...freshInstall, readestCloud: { enabled: true } },
+    } as never);
+    // NVK <--
     render(<ReadestCloudOptIn />);
 
     fireEvent.click(box());
@@ -116,7 +131,11 @@ describe('ReadestCloudOptIn', () => {
     // fallback, so enabling WebDAV later would leave Readest Cloud on and the
     // library would upload to both.
     await waitFor(() => {
-      expect(useSettingsStore.getState().settings.readestCloud?.enabled).toBeUndefined();
+      // NVK -->
+      // expect(useSettingsStore.getState().settings.readestCloud?.enabled).toBeUndefined();
+      // The default is off, so a cleared flag would uncheck the box again.
+      expect(useSettingsStore.getState().settings.readestCloud?.enabled).toBe(true);
+      // NVK <--
     });
     expect(useSettingsStore.getState().settings.readestCloud?.disabledAt).toBeUndefined();
     expect(box().checked).toBe(true);

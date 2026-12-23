@@ -148,7 +148,13 @@ describe('SyncCategoriesSection', () => {
   });
 
   test('groups Library & Media separately from Account & Preferences without redundant Account pills', () => {
-    useSettingsStore.setState({ settings: base } as never);
+    // NVK -->
+    // useSettingsStore.setState({ settings: base } as never);
+    // Readest Cloud is off by default in Novikku.
+    useSettingsStore.setState({
+      settings: { ...base, readestCloud: { enabled: true } },
+    } as never);
+    // NVK <--
     renderSection();
 
     expect(screen.getByText('Library & Media')).toBeTruthy();

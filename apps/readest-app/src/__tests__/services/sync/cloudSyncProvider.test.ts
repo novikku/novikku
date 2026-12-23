@@ -43,7 +43,11 @@ beforeEach(() => {
 describe('resolveCloudSyncGate', () => {
   test('readest is never paused, even when cloud sync is disallowed', () => {
     vi.mocked(isCloudSyncAllowed).mockReturnValue(false);
-    expect(resolveCloudSyncGate(makeSettings(), 'free')).toEqual({
+    // NVK -->
+    // expect(resolveCloudSyncGate(makeSettings(), 'free')).toEqual({
+    const settings = makeSettings({ readestCloud: { enabled: true } });
+    expect(resolveCloudSyncGate(settings, 'free')).toEqual({
+      // NVK <--
       readest: true,
       backends: [],
       paused: false,
@@ -131,7 +135,10 @@ describe('applySyncBooksAutoEnable (upgrade migration for already-enabled provid
 
 describe('isReadestCloudStorageActive', () => {
   test('true when readest is the derived provider', () => {
-    expect(isReadestCloudStorageActive(makeSettings())).toBe(true);
+    // NVK -->
+    // expect(isReadestCloudStorageActive(makeSettings())).toBe(true);
+    expect(isReadestCloudStorageActive(makeSettings())).toBe(false);
+    // NVK <--
   });
 
   test('false when a third-party provider is selected', () => {
@@ -194,7 +201,10 @@ describe('getEnabledFileSyncBackends', () => {
 
 describe('isReadestCloudEnabled (derived default)', () => {
   test('absent field with no third-party enabled means Readest Cloud is on', () => {
-    expect(isReadestCloudEnabled(s({}))).toBe(true);
+    // NVK -->
+    // expect(isReadestCloudEnabled(s({}))).toBe(true);
+    expect(isReadestCloudEnabled(s({}))).toBe(false);
+    // NVK <--
   });
 
   test('absent field with a third-party enabled means Readest Cloud is off (legacy exclusive)', () => {
@@ -216,7 +226,10 @@ describe('isReadestCloudEnabled (derived default)', () => {
 
 describe('getCloudSyncProviders', () => {
   test('returns readest alone by default', () => {
-    expect(getCloudSyncProviders(s({}))).toEqual(['readest']);
+    // NVK -->
+    // expect(getCloudSyncProviders(s({}))).toEqual(['readest']);
+    expect(getCloudSyncProviders(s({}))).toEqual([]);
+    // NVK <--
   });
 
   test('returns readest plus every enabled backend in fixed order', () => {

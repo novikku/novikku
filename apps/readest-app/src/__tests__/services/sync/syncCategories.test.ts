@@ -28,13 +28,21 @@ afterEach(() => clearSettings());
 
 describe('isSyncCategoryEnabled', () => {
   test('defaults to true when settings are not loaded yet', () => {
-    expect(isSyncCategoryEnabled('book')).toBe(true);
+    // NVK -->
+    // Readest Cloud, which gates books, is off by default.
+    // expect(isSyncCategoryEnabled('book')).toBe(true);
+    expect(isSyncCategoryEnabled('book')).toBe(false);
+    // NVK <--
     expect(isSyncCategoryEnabled('dictionary')).toBe(true);
   });
 
   test('defaults to true when syncCategories map is missing', () => {
     setSettings({});
-    expect(isSyncCategoryEnabled('book')).toBe(true);
+    // NVK -->
+    // Readest Cloud, which gates books, is off by default.
+    // expect(isSyncCategoryEnabled('book')).toBe(true);
+    expect(isSyncCategoryEnabled('book')).toBe(false);
+    // NVK <--
     expect(isSyncCategoryEnabled('opds_catalog')).toBe(true);
   });
 
@@ -47,7 +55,11 @@ describe('isSyncCategoryEnabled', () => {
     setSettings({ syncCategories: { dictionary: false } });
     expect(isSyncCategoryEnabled('dictionary')).toBe(false);
     // Other unset categories still default to true.
-    expect(isSyncCategoryEnabled('font')).toBe(true);
+    // NVK -->
+    // expect(isSyncCategoryEnabled('font')).toBe(true);
+    // Fonts follow Readest Cloud, which is off by default.
+    expect(isSyncCategoryEnabled('texture')).toBe(true);
+    // NVK <--
   });
 
   describe('book_data', () => {
@@ -118,6 +130,9 @@ describe('isSyncCategoryEnabled', () => {
       setSettings({
         webdav: { enabled: false },
         googleDrive: { enabled: false },
+        // NVK -->
+        readestCloud: { enabled: true },
+        // NVK <--
       } as Partial<SystemSettings>);
       expect(isSyncCategoryEnabled('book')).toBe(true);
       expect(isSyncCategoryEnabled('progress')).toBe(true);

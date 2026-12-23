@@ -101,7 +101,11 @@ export const hasAnyThirdPartyEnabled = (settings: SystemSettings | null | undefi
  * wins.
  */
 export const isReadestCloudEnabled = (settings: SystemSettings | null | undefined): boolean =>
-  settings?.readestCloud?.enabled ?? !hasAnyThirdPartyEnabled(settings);
+  // NVK -->
+  // Off unless switched on: no Novikku build contacts Readest Cloud.
+  // settings?.readestCloud?.enabled ?? !hasAnyThirdPartyEnabled(settings);
+  settings?.readestCloud?.enabled ?? false;
+// NVK <--
 
 /** Every provider syncing the library on this device, Readest Cloud first. */
 export const getCloudSyncProviders = (

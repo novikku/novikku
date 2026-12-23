@@ -131,12 +131,16 @@ export const navigateToReader = (
   }
 };
 
-export const navigateToLogin = (router: ReturnType<typeof useRouter>) => {
-  const pathname = window.location.pathname;
-  const search = window.location.search;
-  const currentPath = pathname !== '/auth' ? pathname + search : '/';
-  router.push(`/auth?redirect=${encodeURIComponent(currentPath)}`);
-};
+// NVK -->
+// Novikku has no accounts, so there is no sign-in page to open.
+// export const navigateToLogin = (router: ReturnType<typeof useRouter>) => {
+//   const pathname = window.location.pathname;
+//   const search = window.location.search;
+//   const currentPath = pathname !== '/auth' ? pathname + search : '/';
+//   router.push(`/auth?redirect=${encodeURIComponent(currentPath)}`);
+// };
+export const navigateToLogin = (_router: ReturnType<typeof useRouter>) => {};
+// NVK <--
 
 export const navigateToHardcoverConnect = (router: ReturnType<typeof useRouter>) => {
   const redirect = encodeURIComponent(window.location.pathname + window.location.search);

@@ -6,7 +6,12 @@ import { webDownload } from '@/utils/transfer';
 import { GlossIndex } from './glossIndex';
 import type { GlossIndexData } from './types';
 
-export const WORDLENS_CDN_BASE = 'https://cdn.readest.com/wordlens';
+// NVK -->
+// Readest's CDN is off and we host no packs yet, so nothing is downloaded: Word
+// Lens uses what is already saved on the device, else shows no packs.
+// export const WORDLENS_CDN_BASE = 'https://cdn.readest.com/wordlens';
+export const WORDLENS_CDN_BASE: string = '';
+// NVK <--
 const STORE_DIR = 'wordlens'; // relative dir under BaseDir 'Data'
 const MANIFEST_FILE = 'manifest.json';
 
@@ -115,7 +120,15 @@ export const defaultDownloader = async (
 const getDownloader =
   (appService: AppService, override?: BytesDownloader): BytesDownloader =>
   (url, onProgress) =>
-    override ? override(url, onProgress) : defaultDownloader(appService, url, onProgress);
+    // NVK -->
+    // Without a host the URL is relative, and `/manifest.json` is the web app's own.
+    // override ? override(url, onProgress) : defaultDownloader(appService, url, onProgress);
+    override
+      ? override(url, onProgress)
+      : WORDLENS_CDN_BASE
+        ? defaultDownloader(appService, url, onProgress)
+        : Promise.reject(new Error('Word Lens has no pack host'));
+// NVK <--
 
 export const resolvePack = (
   manifest: WordLensManifest | null,

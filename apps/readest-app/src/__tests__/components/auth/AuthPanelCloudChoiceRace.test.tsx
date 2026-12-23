@@ -45,7 +45,13 @@ const freshInstall = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  useSettingsStore.setState({ settings: freshInstall } as never);
+  // NVK -->
+  // useSettingsStore.setState({ settings: freshInstall } as never);
+  // Off by default in Novikku, so there is something to opt out of.
+  useSettingsStore.setState({
+    settings: { ...freshInstall, readestCloud: { enabled: true } },
+  } as never);
+  // NVK <--
 });
 
 afterEach(() => {

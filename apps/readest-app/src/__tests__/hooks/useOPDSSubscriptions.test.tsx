@@ -66,7 +66,14 @@ const settle = async () => {
 
 beforeEach(() => {
   useSettingsStore.setState({
-    settings: { opdsCatalogs: [catalog] } as unknown as SystemSettings,
+    // NVK -->
+    // settings: { opdsCatalogs: [catalog] } as unknown as SystemSettings,
+    // Readest Cloud is off by default in Novikku.
+    settings: {
+      opdsCatalogs: [catalog],
+      readestCloud: { enabled: true },
+    } as unknown as SystemSettings,
+    // NVK <--
   });
 });
 

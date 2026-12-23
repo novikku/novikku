@@ -1,4 +1,5 @@
 import type { TTSWordBoundary } from '@/libs/edgeTTS';
+import { READEST_VOICE_OFFERED } from '@/novikku/readestServices';
 import { getReadestVoiceAPIBaseUrl } from '@/services/environment';
 import { getAccessToken, getSubscriptionPlan, isVoiceTierInPlan } from '@/utils/access';
 import { fetchWithAuth } from '@/utils/fetch';
@@ -200,6 +201,10 @@ export class ReadestVoiceProvider implements SpeechProvider {
 
   // BufferedTTSClient calls getAllVoices before init: both share one request.
   getAllVoices(): Promise<TTSVoice[]> {
+    // NVK -->
+    // Not offered: no voices here, and init() fails, so no list shows the engine.
+    if (!READEST_VOICE_OFFERED) return Promise.resolve([]);
+    // NVK <--
     this.#voices ??= this.#fetchVoices();
     return this.#voices;
   }
@@ -210,7 +215,10 @@ export class ReadestVoiceProvider implements SpeechProvider {
     // A new session (or day) may have fresh quota.
     this.#quotaExhaustedAt = 0;
     this.#voices = null; // the next listing asks again (plan or catalog may change)
-    return true;
+    // NVK -->
+    // return true;
+    return READEST_VOICE_OFFERED;
+    // NVK <--
   }
 
   // Plus voices before Pro ones, each by name.

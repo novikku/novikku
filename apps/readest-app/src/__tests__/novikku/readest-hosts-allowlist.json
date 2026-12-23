@@ -1,0 +1,164 @@
+[
+  {
+    "file": "src/middleware.ts",
+    "found": "web.readest.com",
+    "count": 1,
+    "reason": "CORS allow-list on the server side: an origin that may call us, never one we call. Phase 6 puts our own origins here."
+  },
+  {
+    "file": "src/app/layout.tsx",
+    "found": "web.readest.com/",
+    "count": 1,
+    "reason": "Page metadata of the web build (canonical and Open Graph address): text, never requested. P0-07."
+  },
+  {
+    "file": "src/app/layout.tsx",
+    "found": "web.readest.com",
+    "count": 1,
+    "reason": "Page metadata of the web build (twitter:domain): text, never requested. P0-07."
+  },
+  {
+    "file": "src/app/api/share/[token]/og.png/render.tsx",
+    "found": "readest.com",
+    "count": 2,
+    "reason": "Name drawn on the preview image of a Readest share link. Sharing is off with sign-in. Phase 6."
+  },
+  {
+    "file": "src/app/user/components/PlansFaq.tsx",
+    "found": "readest.com/support",
+    "count": 1,
+    "reason": "Link opened only by a click, on the plans page. P0-07."
+  },
+  {
+    "file": "src/app/user/subscription/success/page.tsx",
+    "found": "support@readest.com",
+    "count": 1,
+    "reason": "Support address of Readest's plans, on a page only their checkout opens. P0-07."
+  },
+  {
+    "file": "public/locales/*/translation.json",
+    "found": "support@readest.com",
+    "count": 2,
+    "reason": "Translations of the line above (key and text); upstream owns these files."
+  },
+  {
+    "file": "src/components/LegalLinks.tsx",
+    "found": "readest.com/terms-of-service",
+    "count": 1,
+    "reason": "Legal link opened only by a click. P0-07."
+  },
+  {
+    "file": "src/components/LegalLinks.tsx",
+    "found": "readest.com/privacy-policy",
+    "count": 1,
+    "reason": "Legal link opened only by a click. P0-07."
+  },
+  {
+    "file": "src-tauri/src/macos/menu.rs",
+    "found": "readest.com/privacy-policy",
+    "count": 1,
+    "reason": "Help menu link opened only by a click. P0-07."
+  },
+  {
+    "file": "src/data/demo/library.en.json",
+    "found": "cdn.readest.com/books/a-room-of-one-s-own.epub",
+    "count": 1,
+    "reason": "Names a demo book for isDemoBook. Never fetched: DEMO_BOOKS_OFFERED is off."
+  },
+  {
+    "file": "src/data/demo/library.en.json",
+    "found": "cdn.readest.com/books/hamlet.epub",
+    "count": 1,
+    "reason": "Names a demo book for isDemoBook. Never fetched: DEMO_BOOKS_OFFERED is off."
+  },
+  {
+    "file": "src/data/demo/library.en.json",
+    "found": "cdn.readest.com/books/meditations.epub",
+    "count": 1,
+    "reason": "Names a demo book for isDemoBook. Never fetched: DEMO_BOOKS_OFFERED is off."
+  },
+  {
+    "file": "src/data/demo/library.en.json",
+    "found": "cdn.readest.com/books/the-great-gatsby.epub",
+    "count": 1,
+    "reason": "Names a demo book for isDemoBook. Never fetched: DEMO_BOOKS_OFFERED is off."
+  },
+  {
+    "file": "src/data/demo/library.en.json",
+    "found": "cdn.readest.com/books/the-scarlet-letter.epub",
+    "count": 1,
+    "reason": "Names a demo book for isDemoBook. Never fetched: DEMO_BOOKS_OFFERED is off."
+  },
+  {
+    "file": "src/data/demo/library.en.json",
+    "found": "cdn.readest.com/books/this-side-of-paradise.epub",
+    "count": 1,
+    "reason": "Names a demo book for isDemoBook. Never fetched: DEMO_BOOKS_OFFERED is off."
+  },
+  {
+    "file": "src/data/demo/library.zh.json",
+    "found": "cdn.readest.com/books/four-great-classics.epub",
+    "count": 1,
+    "reason": "Names a demo book for isDemoBook. Never fetched: DEMO_BOOKS_OFFERED is off."
+  },
+  {
+    "file": "src/data/demo/library.zh.json",
+    "found": "cdn.readest.com/books/journey-to-the-west.epub",
+    "count": 1,
+    "reason": "Names a demo book for isDemoBook. Never fetched: DEMO_BOOKS_OFFERED is off."
+  },
+  {
+    "file": "src/pages/api/send/fetch-url.ts",
+    "found": "readest.com",
+    "count": 1,
+    "reason": "User-Agent of a server route behind sign-in (Send to Readest). Phase 6."
+  },
+  {
+    "file": "src/services/constants.ts",
+    "found": "readest.com",
+    "count": 1,
+    "reason": "Domain of Send to Readest addresses: text shown only when signed in. Phase 6."
+  },
+  {
+    "file": "src/services/constants.ts",
+    "found": "storage.readest.com",
+    "count": 1,
+    "reason": "Temporary images: only the upload route behind sign-in uses it. Phase 6."
+  },
+  {
+    "file": "src/services/constants.ts",
+    "found": "assets.readest.com",
+    "count": 1,
+    "reason": "Uploaded covers: only the upload route behind sign-in uses it. Phase 6."
+  },
+  {
+    "file": "src/services/notion/NotionClient.ts",
+    "found": "readest.com",
+    "count": 1,
+    "reason": "Recognises markers that old versions wrote into the user's own Notion pages. Compared, never requested."
+  },
+  {
+    "file": "src/utils/deeplink.ts",
+    "found": "web.readest.com",
+    "count": 2,
+    "reason": "Recognises incoming app links by their host. Compared, never requested. P0-07."
+  },
+  {
+    "file": "src/utils/share.ts",
+    "found": ".readest.com",
+    "count": 1,
+    "reason": "Recognises incoming share links by their host. Compared, never requested. P0-07."
+  },
+  {
+    "file": "src/utils/supabase.ts",
+    "found": "auth.readest.com",
+    "count": 1,
+    "reason": "Compared with the configured sign-in host. .env points that at a dead address."
+  },
+  {
+    "file": "src/utils/supabase.ts",
+    "found": "auth-cf.readest.com",
+    "count": 1,
+    "reason": "Sign-in proxy, used only when the configured sign-in host is Readest's. .env points that at a dead address."
+  }
+]

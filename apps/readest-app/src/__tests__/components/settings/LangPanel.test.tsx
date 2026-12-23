@@ -190,7 +190,10 @@ describe('LangPanel — Custom Translators premium gate', () => {
 
     expect(getCustomTranslatorsRow().textContent).toContain('Premium');
     fireEvent.click(getCustomTranslatorsRow());
-    expect(state.push).toHaveBeenCalledWith(expect.stringMatching(/^\/auth\?redirect=/));
+    // NVK -->
+    // expect(state.push).toHaveBeenCalledWith(expect.stringMatching(/^\/auth\?redirect=/));
+    expect(state.push).not.toHaveBeenCalled(); // Novikku has no accounts
+    // NVK <--
   });
 
   it('sends a free user to the plans page', () => {

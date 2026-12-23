@@ -47,10 +47,15 @@ const hostedCJKFonts = [
   'GuanKiapTsingKhai-T',
 ];
 
-const DEFAULT_FONT_BASE_URL = 'https://storage.readest.com/public/font/dist';
-
-const getFontBaseUrl = () =>
-  (getRuntimeConfig()?.fontBaseUrl || DEFAULT_FONT_BASE_URL).replace(/\/+$/, '');
+// NVK -->
+// Readest's CDN is off, so these families load only from a FONT_BASE_URL the
+// deployment sets. Without one the reader falls back to the other CJK fonts.
+// const DEFAULT_FONT_BASE_URL = 'https://storage.readest.com/public/font/dist';
+//
+// const getFontBaseUrl = () =>
+//   (getRuntimeConfig()?.fontBaseUrl || DEFAULT_FONT_BASE_URL).replace(/\/+$/, '');
+const getFontBaseUrl = () => getRuntimeConfig()?.fontBaseUrl?.replace(/\/+$/, '');
+// NVK <--
 
 const getAdditionalCJKFontLinks = () => {
   const fontBaseUrl = getFontBaseUrl();
@@ -58,6 +63,9 @@ const getAdditionalCJKFontLinks = () => {
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/misans-webfont@1.0.4/misans-l3/misans-l3/result.min.css" crossorigin="anonymous" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/lxgw-wenkai-screen-web/1.520.0/lxgwwenkaigbscreen/result.css" crossorigin="anonymous" />
   ${hostedCJKFonts
+    // NVK -->
+    .filter(() => fontBaseUrl)
+    // NVK <--
     .map(
       (family) =>
         `<link rel='stylesheet' href='${fontBaseUrl}/${encodeURIComponent(family)}/result.css' crossorigin="anonymous" />`,

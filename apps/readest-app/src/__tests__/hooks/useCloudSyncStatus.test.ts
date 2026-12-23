@@ -74,6 +74,9 @@ describe('useCloudSyncStatus (issue #5910)', () => {
   });
 
   it('still asks for sign-in when Readest Cloud is the only provider', () => {
+    // NVK -->
+    mockSettings = { readestCloud: { enabled: true } } as never; // off by default in Novikku
+    // NVK <--
     const { result } = renderHook(() => useCloudSyncStatus(0));
 
     expect(result.current.needsSignIn).toBe(true);
@@ -205,7 +208,10 @@ describe('useCloudSyncStatus Hardcover (book scope)', () => {
     mockSettings = { hardcover: { enabled: true, autoSync: true, accessToken: 'tok' } } as never;
     const { result } = renderHook(() => useCloudSyncStatus(0, 'book-a'));
 
-    expect(result.current.providers.map((p) => p.kind)).toEqual(['readest', 'hardcover']);
+    // NVK -->
+    // expect(result.current.providers.map((p) => p.kind)).toEqual(['readest', 'hardcover']);
+    expect(result.current.providers.map((p) => p.kind)).toEqual(['hardcover']);
+    // NVK <--
     expect(result.current.needsSignIn).toBe(false);
   });
 });

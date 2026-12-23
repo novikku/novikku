@@ -368,7 +368,10 @@ describe('ViewMenu layout', () => {
       'Trim White Margins',
       'Speed Reading Mode',
       'hr',
-      'Sign in to Sync',
+      // NVK -->
+      // 'Sign in to Sync',
+      'Never synced',
+      // NVK <--
     ]);
   });
 });

@@ -115,6 +115,8 @@ vi.mock('@/utils/misc', () => ({
 }));
 
 import { useReplicaPull, __resetReplicaPullForTests } from '@/hooks/useReplicaPull';
+import { useSettingsStore } from '@/store/settingsStore';
+import type { SystemSettings } from '@/types/settings';
 
 const fakeService = { createDir: vi.fn(), name: 'fake' };
 
@@ -146,6 +148,10 @@ const dictionaryPullCount = (): number =>
 
 beforeEach(() => {
   vi.useFakeTimers();
+  // NVK -->
+  // Readest Cloud, which gates fonts, is off by default in Novikku.
+  useSettingsStore.setState({ settings: { readestCloud: { enabled: true } } as SystemSettings });
+  // NVK <--
   pullSpy.mockClear();
   pullSpy.mockResolvedValue(undefined);
   getReplicaSyncSpy.mockReset();

@@ -234,8 +234,14 @@ references) onto a path your proxy serves, then point the client at it:
 FONT_BASE_URL=https://your-domain.com/fonts
 ```
 
+<!-- NVK -->
+<!--
 leaving `FONT_BASE_URL` empty keeps the default CDN. system and Google fonts are
 unaffected either way.
+-->
+leaving `FONT_BASE_URL` empty loads none of these bundles: Novikku doesn't use
+Readest's CDN. system and Google fonts are unaffected either way.
+<!-- /NVK -->
 
 ---
 

@@ -16,7 +16,10 @@ describe('supabase session storage key', () => {
 
   it('defaults to the Readest Cloud project URL', () => {
     expect(atob(process.env['NEXT_PUBLIC_DEFAULT_SUPABASE_URL_BASE64']!)).toBe(
-      'https://vbsyxfusjjqdxkjqlysc.supabase.co',
+      // NVK -->
+      // 'https://vbsyxfusjjqdxkjqlysc.supabase.co',
+      'https://auth.novikku.invalid',
+      // NVK <--
     );
   });
 

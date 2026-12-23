@@ -1052,8 +1052,14 @@ export const BOOK_IDS_SEPARATOR = '+';
 // 'https://readest.com?utm_source=readest_web'
 export const DOWNLOAD_READEST_URL = 'https://github.com/novikku/novikku/releases/latest';
 
-export const READEST_WEB_BASE_URL = 'https://web.readest.com';
-export const READEST_NODE_BASE_URL = 'https://node.readest.com';
+// NVK -->
+// Novikku runs no server and never contacts Readest's. `.invalid` never resolves
+// (RFC 2606), so anything still pointed here fails without leaving the device.
+// export const READEST_WEB_BASE_URL = 'https://web.readest.com';
+// export const READEST_NODE_BASE_URL = 'https://node.readest.com';
+export const READEST_WEB_BASE_URL = 'https://web.novikku.invalid';
+export const READEST_NODE_BASE_URL = 'https://node.novikku.invalid';
+// NVK <--
 
 export const SHARE_BASE_URL = `${READEST_WEB_BASE_URL}/s`;
 export const SHARE_EXPIRATION_DAYS = [1, 3, 7] as const;

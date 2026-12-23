@@ -16,7 +16,6 @@ import {
   RiSendPlaneLine,
   RiWifiLine,
   RiCloudLine,
-  RiCloudFill,
   RiDatabase2Line,
   RiGoogleLine,
   RiMicrosoftLine,
@@ -73,7 +72,6 @@ import S3Form from './integrations/S3Form';
 import { persistCloudProviderEnabled } from './integrations/cloudSync';
 import {
   canToggleCloudProvider,
-  getReadestCloudRowStatus,
   getThirdPartyRowStatus,
   shouldShowCloudProviderBadge,
 } from './integrations/cloudSyncStatus';
@@ -705,11 +703,13 @@ const IntegrationsPanel: React.FC = () => {
     // Web Dropbox loses its sessionStorage token with the tab.
     needsReauth: !canBackendRun('dropbox'),
   });
-  const readestStatus = getReadestCloudRowStatus(_, {
-    signedIn: !!user,
-    planLoading: userProfilePlan === undefined,
-    enabled: readestEnabled,
-  });
+  // NVK -->
+  // const readestStatus = getReadestCloudRowStatus(_, {
+  //   signedIn: !!user,
+  //   planLoading: userProfilePlan === undefined,
+  //   enabled: readestEnabled,
+  // });
+  // NVK <--
 
   const toggleCloudProvider = async (kind: CloudSyncProviderKind, next: boolean) => {
     await persistCloudProviderEnabled(envConfig, kind, next);
@@ -853,7 +853,8 @@ const IntegrationsPanel: React.FC = () => {
             role='group'
             aria-label={_('Cloud sync providers')}
           >
-            <CloudProviderRow
+            {/* NVK --> */}
+            {/* <CloudProviderRow
               icon={RiCloudFill}
               title={_('Readest Cloud')}
               status={readestStatus}
@@ -862,7 +863,8 @@ const IntegrationsPanel: React.FC = () => {
               onToggle={(next) => toggleCloudProvider('readest', next)}
               onOpen={() => (user ? setSubPage('readest-cloud') : navigateToLogin(router))}
               toggleLabel={_('Sync with Readest Cloud')}
-            />
+            /> */}
+            {/* NVK <-- */}
             {/* Third-party providers are premium: every row carries the tier
                 badge; on a free plan the checkbox is disabled and opening a
                 row routes to the upgrade page instead of the config sub-page. */}
@@ -980,11 +982,13 @@ const IntegrationsPanel: React.FC = () => {
                   'Library sync is off. Your books, progress, and annotations stay on this device.',
                 )}
               </li>
-              <li>
+              {/* NVK --> */}
+              {/* <li>
                 {_(
                   'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
                 )}
-              </li>
+              </li> */}
+              {/* NVK <-- */}
             </Tips>
           </div>
         )}
