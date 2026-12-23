@@ -151,6 +151,10 @@ targets:
       path: ShareExtension/Info.plist
       properties:
         CFBundleDisplayName: Novikku
+        # NVK -->
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "0.1.0"
+        # NVK <--
         NSExtension:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
@@ -219,6 +223,10 @@ targets:
       path: ReadestWidget/Info.plist
       properties:
         CFBundleDisplayName: Novikku
+        # NVK -->
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "0.1.0"
+        # NVK <--
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

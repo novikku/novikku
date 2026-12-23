@@ -216,9 +216,9 @@
 	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
-	<key>CFBundleShortVersionString</key>
 	<!-- NVK -->
 	<!-- <string>0.12.26</string> -->
+	<key>CFBundleShortVersionString</key>
 	<string>0.1.0</string>
 	<!-- /NVK -->
 	<key>CFBundleURLTypes</key>
@@ -257,9 +257,9 @@
 			<string>com.googleusercontent.apps.209390247301-ctpmep68ppfa56r1b8tr35e4qi4p60kq</string>
 		</dict>
 	</array>
-	<key>CFBundleVersion</key>
 	<!-- NVK -->
 	<!-- <string>0.12.26</string> -->
+	<key>CFBundleVersion</key>
 	<string>0.1.0</string>
 	<!-- /NVK -->
 	<key>ITSAppUsesNonExemptEncryption</key>

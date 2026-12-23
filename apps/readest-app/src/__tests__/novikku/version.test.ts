@@ -28,6 +28,18 @@ describe('Novikku version', () => {
     }
   });
 
+  // XcodeGen writes these into the extensions' plists when it regenerates them.
+  it('matches package.json for both extensions in project.yml', () => {
+    const yml = read('src-tauri/gen/apple/project.yml').replace(/^\s*#.*$/gm, '');
+    for (const key of ['CFBundleShortVersionString', 'CFBundleVersion']) {
+      const values = [...yml.matchAll(new RegExp(`^\\s*${key}: "?([^"\\s]*)"?$`, 'gm'))];
+      expect(
+        values.map((match) => match[1]),
+        key,
+      ).toEqual([version, version]);
+    }
+  });
+
   it('is the newest release in appdata.xml', () => {
     const xml = uncommented(read('../../data/metainfo/appdata.xml'));
     const releases = [...xml.matchAll(/<release version="([^"]+)"/g)].map((match) => match[1]!);
@@ -40,8 +52,11 @@ describe('Novikku version', () => {
     expect(upstream().commit).toMatch(/^[0-9a-f]{40}$/);
   });
 
-  it('is not the Readest version', () => {
-    expect(version).not.toBe(upstream().readest);
+  // Catches a merge that takes Readest's new version in every file but leaves
+  // upstream.json behind. This holds while our numbers stay below Readest's and
+  // must be revisited if that ever changes.
+  it('is lower than the Readest version', () => {
+    expect(semver.lt(version, upstream().readest)).toBe(true);
   });
 
   // Tauri applies the same formula to Android builds it makes itself.
