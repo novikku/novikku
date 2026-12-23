@@ -168,6 +168,12 @@
     "reason": "Sign-in proxy, used only when the configured sign-in host is Readest's. .env points that at a dead address."
   },
   {
+    "file": "src/utils/supabase.ts",
+    "found": "*.supabase.co",
+    "count": 2,
+    "reason": "Names of Readest's own login server, to choose a storage key and its proxy. Compared with the configured address, never requested."
+  },
+  {
     "file": "src-tauri/tauri.conf.json",
     "found": ".readest.com",
     "count": 1,
@@ -184,6 +190,18 @@
     "found": "web.readest.com",
     "count": 1,
     "reason": "App link host that Tauri registers in native builds. P0-07 removes it."
+  },
+  {
+    "file": "src-tauri/tauri.conf.json",
+    "found": ".supabase.co",
+    "count": 1,
+    "reason": "Content-security policy: allows a host, requests nothing. P0-07."
+  },
+  {
+    "file": "src-tauri/capabilities/default.json",
+    "found": ".readest.com",
+    "count": 1,
+    "reason": "Lets the native HTTP client reach a host, requests nothing. P0-07."
   },
   {
     "file": "src-tauri/gen/android/app/src/main/AndroidManifest.xml",

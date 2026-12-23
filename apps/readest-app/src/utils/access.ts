@@ -10,6 +10,7 @@ import {
 import { isWebAppPlatform } from '@/services/environment';
 import { getDailyUsage } from '@/services/translators/dailyUsage';
 import { getRuntimeConfig } from '@/services/runtimeConfig';
+import { SIGN_IN_OFFERED } from '@/novikku/readestServices';
 
 interface Token {
   plan: UserPlan;
@@ -300,6 +301,10 @@ export const getDailyTranslationPlanData = (token: string) => {
 };
 
 export const getAccessToken = async (): Promise<string | null> => {
+  // NVK -->
+  // An earlier build may have left a token here; no request may carry it.
+  if (!SIGN_IN_OFFERED) return null;
+  // NVK <--
   // In browser context there might be two instances of supabase one in the app route
   // and the other in the pages route, and they might have different sessions
   // making the access token invalid for API calls. In that case we should use localStorage.
@@ -317,9 +322,16 @@ export const getAccessToken = async (): Promise<string | null> => {
  * outages, while {@link getAccessToken} returns null once the session expires
  * and can't refresh (#7827). It may be expired, so never send it to a server.
  */
-export const getSignedInToken = (): string | null => localStorage.getItem('token');
+// NVK -->
+// export const getSignedInToken = (): string | null => localStorage.getItem('token');
+export const getSignedInToken = (): string | null =>
+  SIGN_IN_OFFERED ? localStorage.getItem('token') : null;
+// NVK <--
 
 export const getUserID = async (): Promise<string | null> => {
+  // NVK -->
+  if (!SIGN_IN_OFFERED) return null;
+  // NVK <--
   if (isWebAppPlatform()) {
     const user = localStorage.getItem('user') ?? '{}';
     return JSON.parse(user).id ?? null;

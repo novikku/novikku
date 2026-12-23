@@ -105,7 +105,7 @@ These are not contacted by the app, but our builds depend on them.
 |---|---|---|
 | Submodules on `github.com/readest`: `foliate-js`, `tauri`, `simplecc-wasm`, `tauri-plugin-turso`, `js-mdict`, `tauri-plugin-webview-upgrade` | `/.gitmodules` | Keep following upstream. Mirror them before any takedown risk matters ([decisions.md](decisions.md) D10) |
 | Linux CEF runtime from Readest's Tauri fork | `scripts/tauri.mjs`, `/Cargo.cef.lock` | Follow upstream |
-| Companion plugins that hard-code Readest hosts: `apps/readest.koplugin`, `apps/readest-calibre-plugin`, `apps/readest-crosspoint-plugin`, `extensions/send-to-readest` | `/.github/workflows/release.yml:169-305` builds and publishes the first three | P0-07: stop publishing them. The code stays for merges |
+| Companion clients that contact Readest: the KOReader, Calibre and CrossPoint plugins (`apps/readest.koplugin`, `apps/readest-calibre-plugin`, `apps/readest-crosspoint-plugin`) and the browser extension (`extensions/send-to-readest`) | `/.github/workflows/release.yml:169-308` builds and publishes all four | P0-07: stop publishing them. The code stays for merges |
 | Readest's Cloudflare deployment | `wrangler.toml`, `worker.ts`, `open-next.config.ts`, `workers/` | Never deployed by us |
 
 ## 6. JSON edits (no marker possible)
@@ -121,6 +121,6 @@ JSON has no comments, so fork edits to upstream JSON files are listed here (prom
 ## 7. What the automated checks cover
 
 - `src/__tests__/i18n/brand-name.test.ts` and `.claude/skills/merge-upstream/brand-audit.mjs` check the app's name. The audit skips `(web|node|storage|assets|api|send|tts).readest.com` on purpose, and `auth-cf.readest.com` matches no rule, so neither is a server-contact check.
-- `src/__tests__/novikku/no-readest-hosts.test.ts` scans `src/`, `src-tauri/src/`, `public/`, the Tauri config, the Android manifest, the iOS property lists and entitlements, `worker.ts` and `/docker` for `readest.com` hosts. Each one left has an entry with a reason and a count in `readest-hosts-allowlist.json` beside it. The test's header lists what it can't see; it guards against accidents only.
-- `src/__tests__/novikku/readest-services-off.test.tsx` checks that every switch is off and what the app does then, and the guard in `release.yml`. `own-cloud-download.test.tsx` and `notion-old-markers.test.ts` check two things that broke without an account or with the new address.
+- `src/__tests__/novikku/no-readest-hosts.test.ts` scans `src/`, `public/`, `worker.ts`, `/docker`, all of `src-tauri/` but build output, and the app's committed `.env*` files, for `readest.com` hosts and hosted Supabase projects. Each one left has an entry with a reason and a count in `readest-hosts-allowlist.json` beside it. The test's header lists what it can't see; it guards against accidents only.
+- `src/__tests__/novikku/readest-services-off.test.tsx` checks that every switch is off and what the app does then, and the guard in `release.yml`. `own-cloud-download.test.tsx` and `notion-old-markers.test.ts` check two things that broke without an account or with the new address. `stored-session.test.tsx` checks that a session left by an earlier build is not used or sent, and stays stored.
 - `e2e/tests/novikku/no-readest-hosts.spec.ts` opens the library, a book and every settings tab in a browser, in English and Chinese, and fails on any request to `*.readest.com` or `*.supabase.co`. It can't see requests the web server makes.

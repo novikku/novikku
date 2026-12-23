@@ -15,6 +15,7 @@ import { supabase } from '@/utils/supabase';
 import { claimGiftCards } from '@/libs/payment/gift/client';
 import { fetchSyncDevices, hasDeviceLimit } from '@/libs/syncDevices';
 import posthog from 'posthog-js';
+import { SIGN_IN_OFFERED } from '@/novikku/readestServices';
 
 interface AuthContextType {
   token: string | null;
@@ -28,12 +29,18 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [token, setToken] = useState<string | null>(() => {
+    // NVK -->
+    if (!SIGN_IN_OFFERED) return null; // a stored session stays stored, unused
+    // NVK <--
     if (typeof window !== 'undefined') {
       return localStorage.getItem('token');
     }
     return null;
   });
   const [user, setUser] = useState<User | null>(() => {
+    // NVK -->
+    if (!SIGN_IN_OFFERED) return null;
+    // NVK <--
     if (typeof window !== 'undefined') {
       const userJson = localStorage.getItem('user');
       return userJson ? JSON.parse(userJson) : null;
@@ -44,6 +51,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const signingOut = useRef(false);
 
   useEffect(() => {
+    // NVK -->
+    if (!SIGN_IN_OFFERED) return;
+    // NVK <--
     type Session = { access_token: string; refresh_token: string; user: User };
     // The SDK's latest report, so a device check that answers late can't
     // publish a session that has changed or ended since.
