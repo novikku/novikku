@@ -217,7 +217,10 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.12.26</string>
+	<!-- NVK -->
+	<!-- <string>0.12.26</string> -->
+	<string>0.1.0</string>
+	<!-- /NVK -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -255,7 +258,10 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>0.12.26</string>
+	<!-- NVK -->
+	<!-- <string>0.12.26</string> -->
+	<string>0.1.0</string>
+	<!-- /NVK -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

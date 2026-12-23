@@ -17,9 +17,15 @@
 	<key>CFBundlePackageType</key>
 	<string>XPC!</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0</string>
+	<!-- NVK -->
+	<!-- <string>1.0</string> -->
+	<string>0.1.0</string>
+	<!-- /NVK -->
 	<key>CFBundleVersion</key>
-	<string>0.12.16</string>
+	<!-- NVK -->
+	<!-- <string>0.12.16</string> -->
+	<string>0.1.0</string>
+	<!-- /NVK -->
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionAttributes</key>

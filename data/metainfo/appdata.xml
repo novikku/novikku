@@ -68,6 +68,11 @@
   </supports>
 
   <releases>
+    <!-- NVK -->
+    <release version="0.1.0" date="2026-12-24"/>
+    <!-- /NVK -->
+    <!-- NVK -->
+    <!-- Readest releases
     <release version="0.12.26" date="2026-11-27">
       <description>
         <ul>
@@ -225,6 +230,8 @@
         </ul>
       </description>
     </release>
+    -->
+    <!-- /NVK -->
   </releases>
 
   <metadata_license>FSFAP</metadata_license>

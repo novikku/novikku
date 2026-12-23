@@ -3,6 +3,8 @@ import Image from 'next/image';
 import { invoke } from '@tauri-apps/api/core';
 import { useEnv } from '@/context/EnvContext';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useNvkTranslation } from '@/novikku/i18n';
+import upstream from '@/novikku/upstream.json';
 import { useSettingsStore } from '@/store/settingsStore';
 import { checkForAppUpdates, checkAppReleaseNotes } from '@/helpers/updater';
 import { CHECK_UPDATE_TIMEOUT_MS, UPDATE_ERROR_DISPLAY_MS } from '@/services/constants';
@@ -31,6 +33,9 @@ type UpdateStatus = 'checking' | 'updating' | 'updated' | 'error';
 
 export const AboutWindow = () => {
   const _ = useTranslation();
+  // NVK -->
+  const _nvk = useNvkTranslation();
+  // NVK <--
   const { appService } = useEnv();
   const { settings } = useSettingsStore();
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null);
@@ -174,6 +179,11 @@ export const AboutWindow = () => {
               >
                 {versionInfo}
               </button>
+              {/* NVK --> */}
+              <p className='text-neutral-content text-center text-sm'>
+                {_nvk('Based on Readest {{version}}', { version: upstream.readest })}
+              </p>
+              {/* NVK <-- */}
             </div>
             <div className='my-1 h-5'>
               {!updateStatus && (
