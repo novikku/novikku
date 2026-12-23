@@ -148,14 +148,7 @@ describe('BookTTSCacheStore', () => {
   beforeEach(async () => {
     auth.getUserID.mockResolvedValue(null);
     auth.getAccessToken.mockResolvedValue(null);
-    // NVK -->
-    // bookConfig.settings = { globalViewSettings: {} } as SystemSettings;
-    // Readest Cloud is off by default in Novikku.
-    bookConfig.settings = {
-      globalViewSettings: {},
-      readestCloud: { enabled: true },
-    } as SystemSettings;
-    // NVK <--
+    bookConfig.settings = { globalViewSettings: {} } as SystemSettings;
     packState.files.clear();
     db = await NodeDatabaseService.open(':memory:');
     createDir = vi.fn().mockResolvedValue(undefined);

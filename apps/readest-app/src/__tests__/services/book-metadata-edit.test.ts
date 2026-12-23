@@ -10,12 +10,10 @@ import { buildFeedBookUrl } from '@/services/rss/feedBookUrl';
 import { saveBookMetadataEdit, saveKOSyncFilename } from '@/services/bookMetadataEdit';
 import { useLibraryStore } from '@/store/libraryStore';
 import { useBookDataStore } from '@/store/bookDataStore';
-import { useSettingsStore } from '@/store/settingsStore';
 import type { Book } from '@/types/book';
 import type { BookMetadata } from '@/libs/document';
 import type { EnvConfigType } from '@/services/environment';
 import type { AppService } from '@/types/system';
-import type { SystemSettings } from '@/types/settings';
 
 const makeBook = (overrides: Partial<Book> = {}): Book => ({
   hash: 'h1',
@@ -43,10 +41,6 @@ describe('saveBookMetadataEdit (#6584)', () => {
     envConfig = { getAppService: vi.fn().mockResolvedValue(appService as AppService) };
     useLibraryStore.getState().setLibrary([makeBook()]);
     useBookDataStore.setState({ booksData: {} });
-    // NVK -->
-    // Readest Cloud, which stores feed covers, is off by default in Novikku.
-    useSettingsStore.setState({ settings: { readestCloud: { enabled: true } } as SystemSettings });
-    // NVK <--
   });
 
   test('refreshes an offline feed cover and uploads it when picked again (#9096)', async () => {

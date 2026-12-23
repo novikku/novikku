@@ -1,8 +1,13 @@
 import * as React from 'react';
+import clsx from 'clsx';
 import { PiBooks } from 'react-icons/pi';
 
 import { useEnv } from '@/context/EnvContext';
+import { useAuth } from '@/context/AuthContext';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useAppRouter } from '@/hooks/useAppRouter';
+import { navigateToLogin } from '@/utils/nav';
+import { SIGN_IN_OFFERED } from '@/novikku/readestServices';
 import LibraryImportButton from './LibraryImportButton';
 
 interface LibraryEmptyStateProps {
@@ -12,10 +17,8 @@ interface LibraryEmptyStateProps {
 const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({ onImport }) => {
   const _ = useTranslation();
   const { appService } = useEnv();
-  // NVK -->
-  // const { user } = useAuth();
-  // const router = useAppRouter();
-  // NVK <--
+  const { user } = useAuth();
+  const router = useAppRouter();
   const isMobile = appService?.isMobile ?? false;
 
   return (
@@ -35,7 +38,9 @@ const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({ onImport }) => {
           {/* TODO: add a 'Browse free catalogs' secondary action that opens the
               OPDS dialog (handleShowOPDSDialog) once we settle on placement. */}
           {/* NVK --> */}
-          {/* {!user && (
+          {/* {!user && ( */}
+          {SIGN_IN_OFFERED && !user && (
+            // NVK <--
             <button
               type='button'
               className={clsx(
@@ -47,8 +52,7 @@ const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({ onImport }) => {
             >
               {_('Sign in to sync your library')}
             </button>
-          )} */}
-          {/* NVK <-- */}
+          )}
         </div>
       </div>
     </div>

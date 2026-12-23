@@ -1,3 +1,15 @@
+import { vi } from 'vitest';
+
+// NVK -->
+// Novikku ships every feature that needs a Readest server switched off. Upstream's
+// tests check upstream's behaviour, so they run with every switch on; the tests in
+// src/__tests__/novikku/ unmock this and check what Novikku ships. The path is
+// relative because the `@/` alias is silently ignored in a setup file.
+vi.mock('./src/novikku/readestServices', async (importOriginal) =>
+  Object.fromEntries(Object.keys(await importOriginal<object>()).map((name) => [name, true])),
+);
+// NVK <--
+
 // jsdom does not implement the CSS namespace; foliate-js TTS uses CSS.escape
 // (mark[name="…"] lookups). Provide the standard polyfill so those paths work.
 const globalWithCSS = globalThis as { CSS?: { escape?: (value: string) => string } };

@@ -18,11 +18,6 @@ vi.mock('@/utils/access', async (orig) => ({
   getAccessToken: m.getAccessToken,
   getSubscriptionPlan: m.getSubscriptionPlan,
 }));
-// NVK -->
-// Novikku does not offer this engine (novikku/readest-services-off.test.tsx).
-// These tests cover it switched on, so a merge from Readest is still checked.
-vi.mock('@/novikku/readestServices', () => ({ READEST_VOICE_OFFERED: true }));
-// NVK <--
 
 import { ReadestVoiceProvider } from '@/services/tts/providers/readest';
 import {

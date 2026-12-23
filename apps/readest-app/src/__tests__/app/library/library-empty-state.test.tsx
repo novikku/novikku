@@ -46,10 +46,7 @@ describe('LibraryEmptyState', () => {
     expect(screen.getByRole('heading', { name: 'Start your library' })).toBeTruthy();
     expect(screen.getByText(/drop a book anywhere on this window/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Import Books' })).toBeTruthy();
-    // NVK -->
-    // expect(screen.getByRole('button', { name: 'Sign in to sync your library' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Sign in to sync your library' })).toBeNull();
-    // NVK <--
+    expect(screen.getByRole('button', { name: 'Sign in to sync your library' })).toBeTruthy();
   });
 
   it('renders mobile description (no drag-drop language) when appService.isMobile', () => {

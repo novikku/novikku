@@ -190,12 +190,9 @@ describe('navigateToLogin', () => {
     const router = mockRouter();
     navigateToLogin(router);
 
-    // NVK -->
-    // const url = router.push.mock.calls[0]![0] as string;
-    // expect(url).toContain('/auth?redirect=');
-    // expect(url).toContain(encodeURIComponent('/library?q=test'));
-    expect(router.push).not.toHaveBeenCalled(); // Novikku has no accounts
-    // NVK <--
+    const url = router.push.mock.calls[0]![0] as string;
+    expect(url).toContain('/auth?redirect=');
+    expect(url).toContain(encodeURIComponent('/library?q=test'));
   });
 
   test('uses / as redirect when already on /auth', () => {
@@ -207,11 +204,8 @@ describe('navigateToLogin', () => {
     const router = mockRouter();
     navigateToLogin(router);
 
-    // NVK -->
-    // const url = router.push.mock.calls[0]![0] as string;
-    // expect(url).toBe('/auth?redirect=%2F');
-    expect(router.push).not.toHaveBeenCalled();
-    // NVK <--
+    const url = router.push.mock.calls[0]![0] as string;
+    expect(url).toBe('/auth?redirect=%2F');
   });
 });
 

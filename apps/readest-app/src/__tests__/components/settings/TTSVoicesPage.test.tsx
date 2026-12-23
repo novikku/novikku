@@ -190,11 +190,7 @@ describe('TTSVoicesPage', () => {
     state.user = null;
     renderPage();
     fireEvent.click(await screen.findByLabelText('Preview Heart'));
-    // NVK -->
-    // expect(state.push).toHaveBeenCalledWith(expect.stringMatching(/^\/auth/));
-    // Novikku has no accounts.
-    expect(state.push).not.toHaveBeenCalledWith(expect.stringMatching(/^\/auth/));
-    // NVK <--
+    expect(state.push).toHaveBeenCalledWith(expect.stringMatching(/^\/auth/));
     expect(state.play).not.toHaveBeenCalled();
     fireEvent.click(screen.getByLabelText('Preview Oliver'));
     await waitFor(() => expect(state.play).toHaveBeenCalled());

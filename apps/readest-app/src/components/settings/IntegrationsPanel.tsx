@@ -16,6 +16,7 @@ import {
   RiSendPlaneLine,
   RiWifiLine,
   RiCloudLine,
+  RiCloudFill,
   RiDatabase2Line,
   RiGoogleLine,
   RiMicrosoftLine,
@@ -72,6 +73,7 @@ import S3Form from './integrations/S3Form';
 import { persistCloudProviderEnabled } from './integrations/cloudSync';
 import {
   canToggleCloudProvider,
+  getReadestCloudRowStatus,
   getThirdPartyRowStatus,
   shouldShowCloudProviderBadge,
 } from './integrations/cloudSyncStatus';
@@ -85,6 +87,7 @@ import {
 import type { FileSyncBackendKind } from '@/services/sync/file/providerRegistry';
 import { canBackendRun } from '@/services/sync/file/runLibrarySync';
 import { getConnectorHealth } from '@/services/sync/dataFlow/log';
+import { READEST_CLOUD_OFFERED } from '@/novikku/readestServices';
 import DataFlowPage from './integrations/DataFlowPage';
 import { useFlowConnectors, useFlowState } from './integrations/useFlowConnectors';
 import AIServices from './AIServices';
@@ -703,13 +706,11 @@ const IntegrationsPanel: React.FC = () => {
     // Web Dropbox loses its sessionStorage token with the tab.
     needsReauth: !canBackendRun('dropbox'),
   });
-  // NVK -->
-  // const readestStatus = getReadestCloudRowStatus(_, {
-  //   signedIn: !!user,
-  //   planLoading: userProfilePlan === undefined,
-  //   enabled: readestEnabled,
-  // });
-  // NVK <--
+  const readestStatus = getReadestCloudRowStatus(_, {
+    signedIn: !!user,
+    planLoading: userProfilePlan === undefined,
+    enabled: readestEnabled,
+  });
 
   const toggleCloudProvider = async (kind: CloudSyncProviderKind, next: boolean) => {
     await persistCloudProviderEnabled(envConfig, kind, next);
@@ -854,16 +855,18 @@ const IntegrationsPanel: React.FC = () => {
             aria-label={_('Cloud sync providers')}
           >
             {/* NVK --> */}
-            {/* <CloudProviderRow
-              icon={RiCloudFill}
-              title={_('Readest Cloud')}
-              status={readestStatus}
-              checked={!!user && readestEnabled}
-              canToggle={!!user}
-              onToggle={(next) => toggleCloudProvider('readest', next)}
-              onOpen={() => (user ? setSubPage('readest-cloud') : navigateToLogin(router))}
-              toggleLabel={_('Sync with Readest Cloud')}
-            /> */}
+            {READEST_CLOUD_OFFERED && (
+              <CloudProviderRow
+                icon={RiCloudFill}
+                title={_('Readest Cloud')}
+                status={readestStatus}
+                checked={!!user && readestEnabled}
+                canToggle={!!user}
+                onToggle={(next) => toggleCloudProvider('readest', next)}
+                onOpen={() => (user ? setSubPage('readest-cloud') : navigateToLogin(router))}
+                toggleLabel={_('Sync with Readest Cloud')}
+              />
+            )}
             {/* NVK <-- */}
             {/* Third-party providers are premium: every row carries the tier
                 badge; on a free plan the checkbox is disabled and opening a
@@ -983,11 +986,13 @@ const IntegrationsPanel: React.FC = () => {
                 )}
               </li>
               {/* NVK --> */}
-              {/* <li>
-                {_(
-                  'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
-                )}
-              </li> */}
+              {READEST_CLOUD_OFFERED && (
+                <li>
+                  {_(
+                    'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
+                  )}
+                </li>
+              )}
               {/* NVK <-- */}
             </Tips>
           </div>

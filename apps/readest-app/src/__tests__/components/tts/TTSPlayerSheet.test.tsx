@@ -974,10 +974,7 @@ describe('TTSPlayerSheet', () => {
     render(<TTSPlayerSheet {...props} />);
     expect(screen.getByText('Premium')).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Offline Audio'));
-    // NVK -->
-    // expect(routerPush).toHaveBeenCalledWith(expect.stringContaining('/auth?redirect='));
-    expect(routerPush).not.toHaveBeenCalled(); // Novikku has no accounts
-    // NVK <--
+    expect(routerPush).toHaveBeenCalledWith(expect.stringContaining('/auth?redirect='));
     expect(screen.queryByText('chapters-view')).toBeNull();
   });
 
@@ -1217,10 +1214,7 @@ describe('TTSPlayerSheet', () => {
     fireEvent.click(screen.getByLabelText('Voice'));
     fireEvent.click(await waitFor(() => screen.getByText('Heart')));
     expect(props.onSetVoice).not.toHaveBeenCalled();
-    // NVK -->
-    // expect(routerPush).toHaveBeenCalledWith(expect.stringMatching(/^\/auth/));
-    expect(routerPush).not.toHaveBeenCalled(); // Novikku has no accounts
-    // NVK <--
+    expect(routerPush).toHaveBeenCalledWith(expect.stringMatching(/^\/auth/));
   });
 
   test('reopening the sheet returns to the main view', async () => {

@@ -128,9 +128,6 @@ beforeEach(() => {
       version: 1,
       webdav: { enabled: false },
       googleDrive: { enabled: false },
-      // NVK -->
-      readestCloud: { enabled: true }, // off by default in Novikku
-      // NVK <--
     } as SystemSettings,
   });
   vi.spyOn(console, 'warn').mockImplementation(() => {});

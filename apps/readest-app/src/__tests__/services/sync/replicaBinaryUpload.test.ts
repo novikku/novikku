@@ -58,10 +58,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockGetAccessToken.mockResolvedValue('mock-token');
   clearReplicaAdapters();
-  // NVK -->
-  // Readest Cloud, which gates fonts, is off by default in Novikku.
-  useSettingsStore.setState({ settings: { readestCloud: { enabled: true } } as SystemSettings });
-  // NVK <--
   registerReplicaAdapter(dictionaryAdapter);
   registerReplicaAdapter(fontAdapter);
 });

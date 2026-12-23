@@ -19,11 +19,7 @@ const setSettings = (settings: Partial<SystemSettings>) => {
 };
 
 beforeEach(() => {
-  // NVK -->
-  // setSettings({});
-  // Readest Cloud is off by default in Novikku.
-  setSettings({ readestCloud: { enabled: true } });
-  // NVK <--
+  setSettings({});
 });
 
 describe('purgeCloudBookData', () => {

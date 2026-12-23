@@ -9,8 +9,11 @@ import type { AppService } from '@/types/system';
 /**
  * The services Readest runs are off in a Novikku build. The scan in
  * no-readest-hosts.test.ts covers the addresses; this covers what the app does
- * without them.
+ * without them, with the switches as shipped (vitest.setup.ts turns them on for
+ * upstream's tests).
  */
+
+vi.unmock('@/novikku/readestServices');
 
 const APP_ROOT = join(import.meta.dirname, '../../..');
 
@@ -45,16 +48,24 @@ vi.mock('@/hooks/useTransferQueue', () => ({
 }));
 vi.mock('@/app/opds/components/CatalogManager', () => ({ CatalogManager: () => null }));
 
+import LibraryEmptyState from '@/app/library/components/LibraryEmptyState';
 import SettingsMenu from '@/app/library/components/SettingsMenu';
 import { useDemoBooks } from '@/app/library/hooks/useDemoBooks';
 import IntegrationsPanel from '@/components/settings/IntegrationsPanel';
 import { READEST_NODE_BASE_URL, READEST_WEB_BASE_URL } from '@/services/constants';
+import * as switches from '@/novikku/readestServices';
+import {
+  getCloudSyncProviders,
+  isReadestCloudEnabled,
+  isReadestCloudStorageActive,
+} from '@/services/sync/cloudSyncProvider';
 import { ReadestVoiceProvider } from '@/services/tts/providers/readest';
 import { fetchManifest } from '@/services/wordlens/glossPacks';
 import { useSettingsStore } from '@/store/settingsStore';
 import { mountAdditionalFonts } from '@/styles/fonts';
 import type { SystemSettings } from '@/types/settings';
 import { buildAnnotationWebUrl, parseAnnotationDeepLink } from '@/utils/deeplink';
+import { navigateToLogin } from '@/utils/nav';
 
 const fetchMock = vi.fn(async () => new Response('{}'));
 
@@ -70,6 +81,24 @@ afterEach(() => {
   fetchMock.mockClear();
   importBook.mockClear();
   localStorage.clear();
+});
+
+it('ships with every switch off', () => {
+  expect(Object.keys(switches).length).toBeGreaterThan(0);
+  expect(Object.entries(switches).filter(([, value]) => value !== false)).toEqual([]);
+});
+
+describe('Readest Cloud', () => {
+  it.each([
+    ['by default', {}],
+    ['beside WebDAV', { webdav: { enabled: true } }],
+    ['with a restored setting that says on', { readestCloud: { enabled: true } }],
+  ])('is off %s', (_when, saved) => {
+    const settings = saved as SystemSettings;
+    expect(isReadestCloudEnabled(settings)).toBe(false);
+    expect(isReadestCloudStorageActive(settings)).toBe(false);
+    expect(getCloudSyncProviders(settings)).not.toContain('readest');
+  });
 });
 
 describe('addresses', () => {
@@ -180,9 +209,22 @@ describe('accounts', () => {
     expect(screen.queryByText('Sign In')).toBeNull();
   });
 
+  it('has no sign-in in the empty library', () => {
+    render(<LibraryEmptyState onImport={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Import Books' })).toBeTruthy();
+    expect(screen.queryByText('Sign in to sync your library')).toBeNull();
+  });
+
+  it('never opens the sign-in page', () => {
+    const push = vi.fn();
+    navigateToLogin({ push } as unknown as Parameters<typeof navigateToLogin>[0]);
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it('lists the own-cloud services but not Readest Cloud', () => {
     render(<IntegrationsPanel />);
     expect(screen.getByRole('button', { name: 'WebDAV' })).toBeTruthy();
     expect(screen.queryByText('Readest Cloud')).toBeNull();
+    expect(screen.queryByText(/Readest account/)).toBeNull();
   });
 });

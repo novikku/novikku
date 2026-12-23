@@ -63,10 +63,7 @@ describe('generic provider transfer history', () => {
 
 describe('TransferQueuePanel Upload All', () => {
   it('is offered while Readest Cloud and Books sync are on', () => {
-    // NVK -->
-    // withSettings();
-    withSettings({ readestCloud: { enabled: true } }); // off by default in Novikku
-    // NVK <--
+    withSettings();
     render(<TransferQueuePanel />);
     expect(screen.queryByLabelText('Upload All')).not.toBeNull();
   });
@@ -142,10 +139,7 @@ describe('TransferQueuePanel Download All', () => {
   // A library-wide download would otherwise toast "Book downloaded" once per
   // book for the whole run (#6418); the panel itself shows the progress.
   it('queues the downloads in the background', () => {
-    // NVK -->
-    // withSettings();
-    withSettings({ readestCloud: { enabled: true } }); // off by default in Novikku
-    // NVK <--
+    withSettings();
     useLibraryStore.setState({ getVisibleLibrary: () => [cloudOnlyBook] });
     const queueDownload = vi.spyOn(transferManager, 'queueDownload').mockReturnValue('t-1');
 

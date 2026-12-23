@@ -121,3 +121,44 @@ test('a signed-out reader reaches own-cloud sync and is never asked to sign in',
   await expect(page.getByRole('button', { name: 'Connect' })).toBeVisible();
   await expect(page).toHaveURL(/\/library/);
 });
+
+// Upstream sends a reader who once signed in, but no longer is, to /auth.
+test('a saved "keep login" does not open the sign-in page', async ({ page }) => {
+  const library = new LibraryPage(page);
+  await library.goto();
+  await expect(library.emptyState).toBeVisible();
+  const keepLogin = () =>
+    page.evaluate(
+      () =>
+        new Promise<boolean>((resolve, reject) => {
+          const open = indexedDB.open('AppFileSystem');
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const tx = open.result.transaction('files', 'readwrite');
+            const files = tx.objectStore('files');
+            const read = files.get('Settings/settings.json');
+            let saved = false;
+            read.onsuccess = () => {
+              if (!read.result) return; // not saved yet
+              const settings = JSON.parse(read.result.content);
+              files.put({
+                ...read.result,
+                content: JSON.stringify({ ...settings, keepLogin: true }),
+              });
+              saved = true;
+            };
+            tx.oncomplete = () => {
+              open.result.close();
+              resolve(saved);
+            };
+            tx.onabort = () => reject(tx.error);
+          };
+        }),
+    );
+  await expect.poll(keepLogin).toBe(true);
+
+  await library.goto();
+  await expect(library.emptyState).toBeVisible();
+  await settle(page);
+  await expect(page).toHaveURL(/\/library/);
+});

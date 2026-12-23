@@ -409,20 +409,13 @@ describe('Upload to Cloud', () => {
 
   it('sends a signed-out user to sign in instead of queuing an upload', () => {
     auth.user = null;
-    // NVK -->
-    // Readest Cloud is off by default in Novikku.
-    settingsState.settings = { ...baseSettings, readestCloud: { enabled: true } };
-    // NVK <--
     const onUpload = vi.fn();
     renderUpload(onUpload);
 
     expect(onUpload).not.toHaveBeenCalled();
-    // NVK -->
-    // expect(router.push).toHaveBeenCalledExactlyOnceWith(
-    //   expect.stringMatching(/^\/auth\?redirect=/),
-    // );
-    expect(router.push).not.toHaveBeenCalled(); // Novikku has no accounts
-    // NVK <--
+    expect(router.push).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/^\/auth\?redirect=/),
+    );
   });
 
   // Sign-in is only for an upload that has to go to Readest Cloud. A

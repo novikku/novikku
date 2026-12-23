@@ -30,12 +30,8 @@ const setSettings = (settings: Partial<SystemSettings>) => {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  // NVK -->
-  // // Readest Cloud is active by default (no third-party provider enabled).
-  // setSettings({});
-  // Readest Cloud is off by default in Novikku.
-  setSettings({ readestCloud: { enabled: true } });
-  // NVK <--
+  // Readest Cloud is active by default (no third-party provider enabled).
+  setSettings({});
 });
 
 afterEach(() => {

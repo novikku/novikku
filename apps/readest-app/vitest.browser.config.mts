@@ -69,6 +69,10 @@ export default defineConfig({
   },
   test: {
     include: ['src/**/*.browser.test.ts', 'src/**/*.browser.test.tsx'],
+    // NVK -->
+    // Switches on what Novikku ships off, for upstream's tests (vitest.setup.ts).
+    setupFiles: ['./src/__tests__/novikku/browser.setup.ts'],
+    // NVK <--
     onConsoleLog(log, type) {
       if (type === 'stdout') return false;
       // Chromium reports the benign "ResizeObserver loop ..." notice as an

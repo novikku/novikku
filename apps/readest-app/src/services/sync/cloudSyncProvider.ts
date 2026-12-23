@@ -2,6 +2,7 @@ import type { SystemSettings } from '@/types/settings';
 import type { UserPlan } from '@/types/quota';
 import { isCloudSyncAllowed } from '@/utils/access';
 import type { FileSyncBackendKind } from '@/services/sync/file/providerRegistry';
+import { READEST_CLOUD_OFFERED } from '@/novikku/readestServices';
 
 /**
  * The cloud sync provider kind for library data (book files, book rows,
@@ -102,9 +103,8 @@ export const hasAnyThirdPartyEnabled = (settings: SystemSettings | null | undefi
  */
 export const isReadestCloudEnabled = (settings: SystemSettings | null | undefined): boolean =>
   // NVK -->
-  // Off unless switched on: no Novikku build contacts Readest Cloud.
   // settings?.readestCloud?.enabled ?? !hasAnyThirdPartyEnabled(settings);
-  settings?.readestCloud?.enabled ?? false;
+  READEST_CLOUD_OFFERED && (settings?.readestCloud?.enabled ?? !hasAnyThirdPartyEnabled(settings));
 // NVK <--
 
 /** Every provider syncing the library on this device, Readest Cloud first. */

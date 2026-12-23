@@ -64,11 +64,8 @@ describe('IntegrationsPanel premium cloud-sync rows', () => {
   it.each(premiumRows)('opens sign-in directly for %s when signed out', (title) => {
     render(<IntegrationsPanel />);
     fireEvent.click(screen.getByRole('button', { name: title }));
-    // NVK -->
-    // expect(push).toHaveBeenCalledTimes(1);
-    // expect(push.mock.calls[0]![0]).toMatch(/^\/auth\?redirect=/);
-    expect(push).not.toHaveBeenCalled(); // Novikku has no accounts
-    // NVK <--
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push.mock.calls[0]![0]).toMatch(/^\/auth\?redirect=/);
   });
 
   it.each(premiumRows)('opens the plans page for %s on a free plan', (title) => {
@@ -102,13 +99,10 @@ describe('IntegrationsPanel AI Services', () => {
     expect(cloud().textContent).toContain('Sign in to use it.');
     fireEvent.click(cloud());
     fireEvent.click(add());
-    // NVK -->
-    // expect(push.mock.calls.map(([url]) => url)).toEqual([
-    //   expect.stringMatching(/^\/auth\?redirect=/),
-    //   expect.stringMatching(/^\/auth\?redirect=/),
-    // ]);
-    expect(push).not.toHaveBeenCalled(); // Novikku has no accounts
-    // NVK <--
+    expect(push.mock.calls.map(([url]) => url)).toEqual([
+      expect.stringMatching(/^\/auth\?redirect=/),
+      expect.stringMatching(/^\/auth\?redirect=/),
+    ]);
   });
 
   it('includes Readest Cloud AI on a free plan, where a service of their own is premium', () => {
