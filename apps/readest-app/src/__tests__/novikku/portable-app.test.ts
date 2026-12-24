@@ -1,6 +1,5 @@
-import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, sep } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const APP = join(import.meta.dirname, '../../..');
@@ -126,10 +125,13 @@ describe('the Windows portable app', () => {
   it('has the known users of the base Settings', () => {
     expect(FOLDERS).toEqual([DATA_SUBDIR, 'obsidian']);
     const asBase = /(?:,|^)\s*'Settings'\s*[,)]/m;
-    const users = execFileSync('git', ['ls-files', 'src'], { cwd: APP, encoding: 'utf8' })
-      .split('\n')
+    // Read from the disk, not from git: under a git hook, git's own variables point
+    // `git ls-files` somewhere else and it lists nothing.
+    const users = readdirSync(join(APP, 'src'), { recursive: true, encoding: 'utf8' })
+      .map((file) => `src/${file.split(sep).join('/')}`)
       .filter((file) => /\.tsx?$/.test(file) && !file.includes('__tests__'))
-      .filter((file) => asBase.test(read(file)));
+      .filter((file) => asBase.test(read(file)))
+      .sort();
     expect(users).toEqual([
       'src/components/Providers.tsx', // settings.json
       'src/services/nodeAppService.ts', // not the portable app
