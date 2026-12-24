@@ -166,6 +166,7 @@ The queue is stored in a file, not in localStorage.
 - Desktop passes the chosen release's `latest.json` to the Tauri updater through a Rust command (as the nightly path already does). Android, Windows portable and AppImage fetch that same file, and now verify the signature before installing.
 - One offer per check. The window shows only the offered release's notes. Our notes live in the index, not in `release-notes.json`.
 - The index address is a build setting, so a test index can prove the three scenarios before any public release.
+- Since D16: the index also carries `kind`, a `serial` that only goes up, and each platform's artifact SHA-256. The app refuses a serial lower than the highest it has accepted, checks the downloaded artifact against the hash and its signature before installing, and treats every failed request, a 404 included, as a failed check. A signed empty index exists before the first release. The index type, `parseReleaseIndex` and `selectNextRelease` are in `src/novikku/updater/index.ts`; the signature check is `src-tauri/src/novikku/release_index.rs`; `scripts/nvk-release-index.mjs` edits an index file.
 
 ## 3.8 Build flags
 
