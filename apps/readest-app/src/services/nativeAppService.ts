@@ -78,7 +78,9 @@ import {
   LOCAL_DICTIONARIES_SUBDIR,
   LOCAL_FONTS_SUBDIR,
   LOCAL_IMAGES_SUBDIR,
-  SETTINGS_FILENAME,
+  // NVK -->
+  // SETTINGS_FILENAME,
+  // NVK <--
 } from './constants';
 
 declare global {
@@ -728,10 +730,14 @@ export class NativeAppService extends BaseAppService {
         console.warn('[nativeAppService] is_updater_disabled failed:', err);
       }
     }
-    if (
-      process.env['NEXT_PUBLIC_PORTABLE_APP'] ||
-      (await this.fs.exists(`${execDir}/${SETTINGS_FILENAME}`, 'None'))
-    ) {
+    // NVK -->
+    // if (
+    //   process.env['NEXT_PUBLIC_PORTABLE_APP'] ||
+    //   (await this.fs.exists(`${execDir}/${SETTINGS_FILENAME}`, 'None'))
+    // ) {
+    // Decided when the app is built, as in src-tauri/src/novikku/portable_flag.rs.
+    if (process.env['NEXT_PUBLIC_PORTABLE_APP'] === 'true') {
+      // NVK <--
       this.isPortableApp = true;
       this.fs.resolvePath = getPathResolver({
         customRootDir: execDir,

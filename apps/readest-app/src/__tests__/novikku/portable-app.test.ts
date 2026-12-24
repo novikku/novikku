@@ -19,13 +19,15 @@ const FOLDERS = names('FOLDERS');
 const FILES = names('FILES');
 
 const PROGRAM = 'D:/Novikku';
-const { invokeMock, refused } = vi.hoisted(() => ({
+const { invokeMock, refused, touched } = vi.hoisted(() => ({
   invokeMock: vi.fn(),
+  touched: [] as string[],
   refused: [] as string[],
 }));
 
 /** The scope: throws for a path beside the program that Rust doesn't allow. */
 const check = (path: string) => {
+  touched.push(path);
   const name = path.startsWith(PROGRAM) ? path.slice(PROGRAM.length + 1) : undefined;
   if (name === undefined || FILES.includes(name) || FOLDERS.includes(name.split('/')[0]!)) return;
   refused.push(path);
@@ -65,12 +67,17 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   },
 }));
 
-import { NativeAppService } from '@/services/nativeAppService';
+import { NativeAppService, nativeFileSystem } from '@/services/nativeAppService';
 import { saveFeeds } from '@/services/rss/feedPersistence';
 import { DATA_SUBDIR } from '@/services/constants';
 
+const { resolvePath } = nativeFileSystem;
+
 describe('the Windows portable app', () => {
   beforeEach(() => {
+    nativeFileSystem.resolvePath = resolvePath;
+    refused.length = 0;
+    touched.length = 0;
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.stubEnv('NEXT_PUBLIC_PORTABLE_APP', 'true');
     invokeMock.mockImplementation(async (command: string, args?: { path?: string }) => {
@@ -103,8 +110,20 @@ describe('the Windows portable app', () => {
     expect(new Set(written)).toEqual(new Set(FILES.map((name) => `${PROGRAM}/${name}`)));
   });
 
-  // A file that Readest starts to keep there needs a place in FILES or FOLDERS too.
-  it('stores nothing else beside the program', () => {
+  // Only the build makes the app portable, not a settings.json beside the program.
+  it.each([undefined, '', 'false'])('is no build with the flag %j', async (flag) => {
+    vi.stubEnv('NEXT_PUBLIC_PORTABLE_APP', flag);
+    const service = new NativeAppService();
+    await service.init();
+    expect(service.isPortableApp).toBe(false);
+    expect(touched.length).toBeGreaterThan(0);
+    expect(touched.filter((path) => path.startsWith(PROGRAM))).toEqual([]);
+  });
+
+  // A tripwire, no proof: it goes off when another file names the base 'Settings' in a
+  // call. It sees neither a base in a variable nor a new file name in one of these. What
+  // Readest starts to keep there needs a place in FILES or FOLDERS.
+  it('has the known users of the base Settings', () => {
     expect(FOLDERS).toEqual([DATA_SUBDIR, 'obsidian']);
     const asBase = /(?:,|^)\s*'Settings'\s*[,)]/m;
     const users = execFileSync('git', ['ls-files', 'src'], { cwd: APP, encoding: 'utf8' })

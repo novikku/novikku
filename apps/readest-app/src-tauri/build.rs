@@ -7,12 +7,14 @@ use std::{
 // NVK -->
 #[path = "src/novikku/build_config.rs"]
 mod nvk_build_config;
+#[path = "src/novikku/portable_flag.rs"]
+mod nvk_portable_flag;
 // NVK <--
 
 fn main() {
     // NVK -->
     nvk_build_config::apply();
-    propagate_portable_app();
+    nvk_portable_flag::apply();
     // NVK <--
     println!("cargo:rerun-if-changed=../extensions/windows-thumbnail/src");
     let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
@@ -287,23 +289,3 @@ fn build_windows_thumbnail() {
     fs::copy(dll_src, dll_dest).expect("Failed to copy windows_thumbnail DLL");
     println!("cargo:rerun-if-changed={}", dll_dest.display());
 }
-
-// NVK -->
-/// Tells src/novikku/program_folder.rs whether the page is built as the portable app,
-/// from where Next.js reads it: the environment, then the dotenv files.
-fn propagate_portable_app() {
-    const FLAG: &str = "NEXT_PUBLIC_PORTABLE_APP";
-    println!("cargo:rerun-if-env-changed={FLAG}");
-    let app_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap()).join("..");
-    let files = [".env.local", ".env"].map(|name| app_dir.join(name));
-    // Not one that is missing: see propagate_sentry_dsn.
-    for file in files.iter().filter(|file| file.exists()) {
-        println!("cargo:rerun-if-changed={}", file.display());
-    }
-    let flag = env::var(FLAG)
-        .ok()
-        .or_else(|| files.iter().find_map(|file| read_env_value(file, FLAG)))
-        .unwrap_or_default();
-    println!("cargo:rustc-env=NVK_PORTABLE_APP={flag}");
-}
-// NVK <--
