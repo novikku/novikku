@@ -418,6 +418,11 @@ mod tests {
             UpdateFile::find(&good, "0.1.2", "windows-x86_64-nsis"),
             Err("the release's latest.json is that of another version")
         );
+        let elsewhere = manifest("0.1.1", "https://updates.invalid/a.exe");
+        assert_eq!(
+            UpdateFile::find(&elsewhere, "0.1.1", "windows-x86_64-nsis"),
+            Err("the update is at an address that is not ours")
+        );
         for broken in ["", "[]", "<html>", r#"{"version":"0.1.1"}"#] {
             let found = UpdateFile::find(broken.as_bytes(), "0.1.1", "windows-x86_64-nsis");
             assert!(found.is_err(), "{broken}");
@@ -453,7 +458,7 @@ mod tests {
 
     #[test]
     fn follows_redirects_to_github_only() {
-        let allowed = |url: &str| is_github(&Url::parse(url).unwrap());
+        let allowed = |url: &str| may_follow(1, &Url::parse(url).unwrap());
         assert!(allowed("https://release-assets.githubusercontent.com/a"));
         assert!(allowed("https://github.com/novikku/novikku"));
         for url in [
@@ -466,6 +471,7 @@ mod tests {
         ] {
             assert!(!allowed(url), "{url}");
         }
+        assert!(!may_follow(6, &Url::parse("https://github.com/a").unwrap()));
     }
 
     /// Answers one request with `response`, on this machine.
@@ -505,13 +511,14 @@ mod tests {
 
     #[test]
     fn fails_on_any_other_answer() {
-        for head in [
-            "404 Not Found\r\ncontent-length: 0",
-            "204 No Content",
-            "302 Found\r\nlocation: https://updates.invalid/\r\ncontent-length: 0",
-            "302 Found\r\nlocation: http://127.0.0.1:9/\r\ncontent-length: 0",
-        ] {
+        for head in ["404 Not Found\r\ncontent-length: 0", "204 No Content"] {
             assert!(get(head, b"", 100).is_err(), "{head}");
+        }
+        // Refused as a redirect, and not because nobody answers there.
+        for elsewhere in ["https://updates.invalid/", "http://127.0.0.1:9/"] {
+            let head = format!("302 Found\r\nlocation: {elsewhere}\r\ncontent-length: 0");
+            let error = get(&head, b"", 100).unwrap_err();
+            assert!(error.contains("redirect"), "{error}");
         }
         // Cut off before its end.
         assert!(get("200 OK\r\ncontent-length: 100", b"half", 100).is_err());

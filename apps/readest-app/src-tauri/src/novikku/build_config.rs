@@ -219,7 +219,7 @@ impl PublicKey {
 /// The build script has no Base64 crate either.
 fn base64(text: &str) -> Option<Vec<u8>> {
     let digits = text.trim_end_matches('=');
-    if text.len() % 4 != 0 || text.len() - digits.len() > 2 {
+    if !text.len().is_multiple_of(4) || text.len() - digits.len() > 2 {
         return None;
     }
     let (mut bytes, mut buffer, mut bits) = (Vec::new(), 0u32, 0);

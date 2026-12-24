@@ -52,7 +52,14 @@ describe('every registered app command is declared and granted', () => {
   });
 
   it('grants each command to local app windows', () => {
-    const granted = readCapabilityPermissions('default.json');
+    // NVK -->
+    // const granted = readCapabilityPermissions('default.json');
+    // The updater's commands are not for the windows of books, which that file covers.
+    const granted = [
+      ...readCapabilityPermissions('default.json'),
+      ...readCapabilityPermissions('../src/novikku/updater-capability.json'),
+    ];
+    // NVK <--
     const missing = registeredCommands.filter(
       (command) => !granted.includes(`allow-${command.replaceAll('_', '-')}`),
     );

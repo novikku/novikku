@@ -18,6 +18,7 @@ const FLOOR: &str = env!("NVK_INDEX_FLOOR");
 /// The last index accepted since the app started: what `install_release` reads.
 static ACCEPTED: Mutex<Option<Index>> = Mutex::new(None);
 
+#[cfg(nvk_installer)]
 pub fn accepted() -> Option<Index> {
     ACCEPTED.lock().ok()?.clone()
 }
