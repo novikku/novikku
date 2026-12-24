@@ -33,5 +33,13 @@
   "{{count}} connections were not restored. This device kept its own settings._other": "لم يُستعَد {{count}} اتصال. احتفظ هذا الجهاز بإعداداته.",
   "Custom styles you did not tick were not restored.": "لم تُستعَد الأنماط المخصّصة التي لم تحدّدها.",
   "Uses a different address on this server": "يستخدم عنوانًا مختلفًا على هذا الخادم",
-  "Novikku does not open Readest's web site": "لا يفتح Novikku موقع Readest على الويب"
+  "Novikku does not open Readest's web site": "لا يفتح Novikku موقع Readest على الويب",
+  "Last successful check: {{date}}": "آخر عملية تحقق ناجحة: {{date}}",
+  "Novikku has no releases for this kind of installation.": "لا توجد إصدارات من Novikku لهذا النوع من التثبيت.",
+  "The release list of {{date}} has nothing newer for this device.": "لا تحتوي قائمة الإصدارات بتاريخ {{date}} على ما هو أحدث لهذا الجهاز.",
+  "The version you are using was withdrawn. Please install this one.": "تم سحب الإصدار الذي تستخدمه. يُرجى تثبيت هذا الإصدار.",
+  "The version you are using was withdrawn, and there is no other yet.": "تم سحب الإصدار الذي تستخدمه، ولا يوجد إصدار آخر بعد.",
+  "This is an urgent update.": "هذا تحديث عاجل.",
+  "From the release list of {{date}}": "من قائمة الإصدارات بتاريخ {{date}}",
+  "Open the download page": "فتح صفحة التنزيل"
 }

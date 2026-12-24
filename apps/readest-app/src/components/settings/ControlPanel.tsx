@@ -34,6 +34,8 @@ import { DEFAULT_ANNOTATION_TOOLBAR_ITEMS } from '@/utils/annotationToolbar';
 import { canShareText } from '@/utils/share';
 import { useEinkRefreshSupported } from '@/hooks/useEinkRefreshSupported';
 import { hasTelemetry, optInTelemetry, optOutTelemetry } from '@/utils/telemetry';
+import { UPDATER } from '@/novikku/flags';
+import { READEST_UPDATER_OFFERED } from '@/novikku/readestServices';
 import KeyboardShortcutsSettings from './KeyboardShortcutsSettings';
 
 // Mirrors `TraySettings` in src-tauri/src/windows/tray.rs.
@@ -1012,20 +1014,34 @@ const ControlPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterRes
         </div>
       )}
 
-      {appService?.hasUpdater && (
+      {/* NVK --> */}
+      {/* {appService?.hasUpdater && ( */}
+      {(appService?.hasUpdater || UPDATER === 'notice') && (
+        /* NVK <-- */
         <BoxedList title={_('Update')} data-setting-id='settings.control.checkUpdates'>
           <SettingsSwitchRow
             label={_('Check Updates on Start')}
             checked={isAutoCheckUpdates}
             onChange={toggleAutoCheckUpdates}
           />
-          <SettingsSwitchRow
+          {/* NVK --> */}
+          {/* <SettingsSwitchRow
             label={_('Nightly Builds')}
             description={isNightlyChannel ? _('Early daily builds') : ''}
             checked={isNightlyChannel}
             onChange={toggleNightlyChannel}
             data-setting-id='settings.control.nightlyChannel'
-          />
+          /> */}
+          {READEST_UPDATER_OFFERED && (
+            <SettingsSwitchRow
+              label={_('Nightly Builds')}
+              description={isNightlyChannel ? _('Early daily builds') : ''}
+              checked={isNightlyChannel}
+              onChange={toggleNightlyChannel}
+              data-setting-id='settings.control.nightlyChannel'
+            />
+          )}
+          {/* NVK <-- */}
         </BoxedList>
       )}
 

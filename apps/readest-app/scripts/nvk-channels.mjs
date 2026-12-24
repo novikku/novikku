@@ -51,6 +51,13 @@ export const MODULES = [
     stub: './src/novikku/source/sandbox.stub.ts',
     marker: 'NVK_MODULE:source-sandbox',
   },
+  {
+    flag: `${PREFIX}UPDATER`,
+    enabled: ['on', 'notice'],
+    specifier: '@/novikku/updater',
+    stub: './src/novikku/updater.stub.ts',
+    marker: 'NVK_MODULE:updater',
+  },
 ];
 
 /** A module's folder below the app's, as source maps name it. */

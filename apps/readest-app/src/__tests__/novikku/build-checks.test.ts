@@ -37,8 +37,16 @@ const record = (fields: Record<string, string> = {}) =>
     .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
     .join(';')};end`;
 
-/** The JS of a small export, as the app's bundle holds these strings. */
+const UPDATER_MARKER = 'NVK_MODULE:updater';
+
+/**
+ * The JS of a small export, as the app's bundle holds these strings. The updater's
+ * module is in it, as in the channels github and ios-ipa: most tests are about the
+ * other one.
+ */
 const bundle = (buildRecord: string, ...more: string[]) =>
+  bundleWithoutUpdater(buildRecord, UPDATER_MARKER, ...more);
+const bundleWithoutUpdater = (buildRecord: string, ...more: string[]) =>
   [buildRecord, DEAD.web, DEAD.node, ...more].map((s) => JSON.stringify(s)).join(';');
 
 let root = '';
@@ -87,6 +95,26 @@ describe('scripts/nvk-check-absent.mjs', () => {
     const result = check('github', { [CHUNK]: bundle(record()) });
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain(MARKER);
+  });
+
+  it.each([
+    ['foss', MARKER],
+    ['ios-testflight', ''],
+    ['ios-appstore', ''],
+  ])('wants no updater in %s', (channel, ...others) => {
+    const own = record({ channel });
+    const out = check(channel, { [CHUNK]: bundleWithoutUpdater(own, ...others) });
+    expect(out.stderr).toBe('');
+    expect(out.status).toBe(0);
+    const held = check(channel, { [CHUNK]: bundle(own, ...others) });
+    expect(held.status).not.toBe(0);
+    expect(held.stderr).toContain(UPDATER_MARKER);
+  });
+
+  it.each(['github', 'ios-ipa'])('wants the updater in %s', (channel) => {
+    const result = check(channel, { [CHUNK]: bundleWithoutUpdater(record({ channel }), MARKER) });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain(UPDATER_MARKER);
   });
 
   it('fails on an export built for another channel', () => {
@@ -138,7 +166,7 @@ describe('scripts/nvk-check-absent.mjs', () => {
   });
 
   const next = {
-    'static/chunks/a.js': bundle(record({ channel: 'web' })),
+    'static/chunks/a.js': bundleWithoutUpdater(record({ channel: 'web' })),
     'server/app/a.js': 'server',
     'cache/a': MARKER,
   };

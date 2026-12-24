@@ -29,5 +29,13 @@
   "{{count}} connections were not restored. This device kept its own settings._other": "{{count}} kết nối không được khôi phục. Thiết bị này giữ cài đặt của mình.",
   "Custom styles you did not tick were not restored.": "Các kiểu tùy chỉnh bạn không chọn đã không được khôi phục.",
   "Uses a different address on this server": "Dùng một địa chỉ khác trên máy chủ này",
-  "Novikku does not open Readest's web site": "Novikku không mở trang web của Readest"
+  "Novikku does not open Readest's web site": "Novikku không mở trang web của Readest",
+  "Last successful check: {{date}}": "Lần kiểm tra thành công gần nhất: {{date}}",
+  "Novikku has no releases for this kind of installation.": "Novikku không có bản phát hành cho kiểu cài đặt này.",
+  "The release list of {{date}} has nothing newer for this device.": "Danh sách phát hành ngày {{date}} không có bản nào mới hơn cho thiết bị này.",
+  "The version you are using was withdrawn. Please install this one.": "Phiên bản bạn đang dùng đã bị thu hồi. Vui lòng cài phiên bản này.",
+  "The version you are using was withdrawn, and there is no other yet.": "Phiên bản bạn đang dùng đã bị thu hồi và chưa có phiên bản khác.",
+  "This is an urgent update.": "Đây là bản cập nhật khẩn cấp.",
+  "From the release list of {{date}}": "Theo danh sách phát hành ngày {{date}}",
+  "Open the download page": "Mở trang tải xuống"
 }

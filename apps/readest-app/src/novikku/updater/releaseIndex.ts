@@ -42,44 +42,46 @@
  * update files, and only `kind` tells the two apart: the Maintainer's key must
  * never sign a test index.
  *
- * What a caller does:
+ * What the update check does (check.ts, and src-tauri/src/novikku/):
  *
- * 1. Get the bytes and the signature, and have the Rust side verify them.
- * 2. Parse the text the Rust side returned, never the text it was given.
- * 3. Ask `checkSerial` whether the index is older than the last accepted one, and
- *    refuse it if so.
+ * 1. Get the signature and the index as one file, and have the native side verify
+ *    the bytes.
+ * 2. Parse the text the native side returned, never the text it was given.
+ * 3. Have the native side verify and read the same bytes again. It refuses an index
+ *    whose serial is lower than the highest accepted one, and remembers a higher one.
  * 4. Treat every error, and an older index, as a failed check: say so when a
  *    person asked, and otherwise log it and try again later. Never show or record
  *    it as "up to date". Whoever controls the network could then keep people on
  *    an old version. That holds for every failure of the request, a 404 included:
- *    a signed empty index will exist before the first release.
- * 5. Before a downloaded file is made executable, launched or handed to an
- *    installer, check its bytes against `sha256` and against its signature.
- *    latest.json is not signed, and a signature does not say which version a file
- *    is. A replaced latest.json can name the new version and carry the address and
- *    signature of an old build. Its version must equal the chosen one too, but
+ *    a signed empty index exists before the first release.
+ * 5. To install, name a version to the native side. It takes the entry from the last
+ *    index it accepted, and before a downloaded file is made executable, launched or
+ *    handed to an installer it checks the bytes against `sha256` and against their
+ *    signature. latest.json is not signed, and a signature does not say which version
+ *    a file is. A replaced latest.json can name the new version and carry the address
+ *    and signature of an old build. Its version must equal the chosen one too, but
  *    only the hash shows that the file is that version.
  *
  * The serial stops an index that is older than the last accepted one, which still
  * has its good signature, from hiding newer releases or bringing back a withdrawn
  * one. It does not show that the last accepted index is still the newest. Whoever
  * controls the network can serve that same index for ever, and a new install can be
- * served any index from its compiled-in serial onwards: `checkSerial` accepts it,
- * and a release withdrawn or added since stays unknown. So the app must never word
- * an unchanged list as proof that nothing newer exists. It should show the date of
- * the list, from `serialDate`.
+ * served any index from its compiled-in serial onwards: a release withdrawn or added
+ * since stays unknown. So the app never words an unchanged list as proof that nothing
+ * newer exists. It shows the date of the list, from `serialDate`.
  *
- * The rule that the app is to keep (P0-04b):
- *
- * - Rust keeps the serial of the last accepted index in a file in the app's config
- *   folder. It is not in localStorage, and it is left out of sync and backups. An
- *   app that has none uses the lowest serial compiled into it.
+ * - The native side keeps the serial of the last accepted index in a file in the
+ *   app's config folder, out of the page's reach. It is not in localStorage, and it
+ *   is left out of sync and backups. An app that has none starts from the serial
+ *   compiled into it.
  * - It is raised only after the signature was verified and the whole index parsed,
  *   and never lowered.
  * - So an index can't be started over at the same address. A true reset needs a new
  *   index address, in a release that people install by hand.
  */
 import semver from 'semver';
+
+(globalThis as { __nvkReleaseIndex?: string }).__nvkReleaseIndex = 'NVK_MODULE:updater';
 
 const KIND = 'novikku-release-index';
 const FORMAT = 1;
@@ -223,20 +225,6 @@ export const parseReleaseIndex = (text: string): ReleaseIndex => {
   }
   checkIndex(index);
   return index;
-};
-
-/**
- * Whether an index may be used, given the serial of the last accepted one: `older`
- * is a replay. The same serial is the same index again, which is accepted. `accept`
- * does not mean that this index is the newest one there is.
- */
-export const checkSerial = (lastAccepted: number, index: ReleaseIndex): 'accept' | 'older' => {
-  checkIndex(index);
-  // Compared with NaN or undefined, no index would be older.
-  if (!isSerial(lastAccepted)) {
-    throw new Error('Release index: the last accepted serial is not a serial');
-  }
-  return index.serial < lastAccepted ? 'older' : 'accept';
 };
 
 /**

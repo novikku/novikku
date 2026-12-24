@@ -30,5 +30,13 @@
   "{{count}} connections were not restored. This device kept its own settings._other": "{{count}} חיבורים לא שוחזרו. המכשיר שמר על ההגדרות שלו.",
   "Custom styles you did not tick were not restored.": "סגנונות מותאמים אישית שלא סומנו לא שוחזרו.",
   "Uses a different address on this server": "משתמש בכתובת אחרת בשרת הזה",
-  "Novikku does not open Readest's web site": "Novikku לא פותח את האתר של Readest"
+  "Novikku does not open Readest's web site": "Novikku לא פותח את האתר של Readest",
+  "Last successful check: {{date}}": "הבדיקה המוצלחת האחרונה: {{date}}",
+  "Novikku has no releases for this kind of installation.": "אין ל-Novikku גרסאות לסוג ההתקנה הזה.",
+  "The release list of {{date}} has nothing newer for this device.": "ברשימת הגרסאות מ-{{date}} אין משהו חדש יותר למכשיר הזה.",
+  "The version you are using was withdrawn. Please install this one.": "הגרסה שבשימוש נמשכה. יש להתקין את הגרסה הזו.",
+  "The version you are using was withdrawn, and there is no other yet.": "הגרסה שבשימוש נמשכה, ועדיין אין גרסה אחרת.",
+  "This is an urgent update.": "זהו עדכון דחוף.",
+  "From the release list of {{date}}": "מתוך רשימת הגרסאות מ-{{date}}",
+  "Open the download page": "פתיחת דף ההורדה"
 }

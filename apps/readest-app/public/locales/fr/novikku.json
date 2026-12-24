@@ -30,5 +30,13 @@
   "{{count}} connections were not restored. This device kept its own settings._other": "{{count}} connexions n'ont pas été restaurées. Cet appareil a conservé ses propres réglages.",
   "Custom styles you did not tick were not restored.": "Les styles personnalisés non cochés n'ont pas été restaurés.",
   "Uses a different address on this server": "Utilise une autre adresse sur ce serveur",
-  "Novikku does not open Readest's web site": "Novikku n’ouvre pas le site web de Readest"
+  "Novikku does not open Readest's web site": "Novikku n’ouvre pas le site web de Readest",
+  "Last successful check: {{date}}": "Dernière vérification réussie : {{date}}",
+  "Novikku has no releases for this kind of installation.": "Novikku n'a pas de version pour ce type d'installation.",
+  "The release list of {{date}} has nothing newer for this device.": "La liste des versions du {{date}} ne contient rien de plus récent pour cet appareil.",
+  "The version you are using was withdrawn. Please install this one.": "La version que vous utilisez a été retirée. Veuillez installer celle-ci.",
+  "The version you are using was withdrawn, and there is no other yet.": "La version que vous utilisez a été retirée, et il n'y en a pas encore d'autre.",
+  "This is an urgent update.": "Cette mise à jour est urgente.",
+  "From the release list of {{date}}": "D'après la liste des versions du {{date}}",
+  "Open the download page": "Ouvrir la page de téléchargement"
 }

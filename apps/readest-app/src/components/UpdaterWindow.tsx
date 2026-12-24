@@ -27,7 +27,11 @@ import {
   READEST_UPDATER_PUBKEY,
 } from '@/services/constants';
 import Dialog from '@/components/Dialog';
-import Link from './Link';
+import { READEST_UPDATER_OFFERED } from '@/novikku/readestServices';
+import { UpdateContent } from '@/novikku/updater';
+// NVK -->
+// import Link from './Link';
+// NVK <--
 
 interface ReleaseNotes {
   releases: Record<
@@ -623,6 +627,8 @@ export const UpdaterContent = ({
 
                 {changelogs.length > 0 && semver.gt(changelogs[0]!.version, currentVersion) ? (
                   <div className='flex gap-2'>
+                    {/* NVK --> */}
+                    {/*
                     {(appService?.isIOSApp || appService?.isMacOSApp) && (
                       <Link
                         href='https://apps.apple.com/app/id6738622779'
@@ -644,6 +650,8 @@ export const UpdaterContent = ({
                         {_('Check Update')}
                       </Link>
                     )}
+                    */}
+                    {/* NVK <-- */}
                   </div>
                 ) : (
                   <div className='flex'>
@@ -754,7 +762,11 @@ export const UpdaterWindow = () => {
       onClose={() => setIsOpen(false)}
       boxClassName='sm:w-[75%]! sm:h-auto sm:max-h-[85vh]! sm:max-w-2xl!'
     >
-      {isOpen && (
+      {/* NVK --> */}
+      {isOpen && !READEST_UPDATER_OFFERED && <UpdateContent notesOnly={!checkUpdate} />}
+      {/* {isOpen && ( */}
+      {isOpen && READEST_UPDATER_OFFERED && (
+        /* NVK <-- */
         <UpdaterContent
           latestVersion={latestVersion ?? undefined}
           lastVersion={lastVersion ?? undefined}

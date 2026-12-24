@@ -5,6 +5,9 @@ import { useEnv } from '@/context/EnvContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useNvkTranslation } from '@/novikku/i18n';
 import upstream from '@/novikku/upstream.json';
+import { UPDATER } from '@/novikku/flags';
+import { READEST_UPDATER_OFFERED } from '@/novikku/readestServices';
+import { CheckResult } from '@/novikku/updater';
 import { useSettingsStore } from '@/store/settingsStore';
 import { checkForAppUpdates, checkAppReleaseNotes } from '@/helpers/updater';
 import { CHECK_UPDATE_TIMEOUT_MS, UPDATE_ERROR_DISPLAY_MS } from '@/services/constants';
@@ -189,24 +192,50 @@ export const AboutWindow = () => {
               {/* NVK <-- */}
             </div>
             <div className='my-1 h-5'>
-              {!updateStatus && (
+              {/* NVK --> */}
+              {/* {!updateStatus && ( */}
+              {!updateStatus && (READEST_UPDATER_OFFERED || UPDATER !== 'off') && (
+                /* NVK <-- */
                 <button
                   className='btn btn-sm btn-primary cursor-pointer p-1 text-xs'
-                  onClick={appService?.hasUpdater ? handleCheckUpdate : handleShowRecentUpdates}
+                  // NVK -->
+                  // onClick={appService?.hasUpdater ? handleCheckUpdate : handleShowRecentUpdates}
+                  onClick={
+                    appService?.hasUpdater || !READEST_UPDATER_OFFERED
+                      ? handleCheckUpdate
+                      : handleShowRecentUpdates
+                  }
+                  // NVK <--
                 >
                   {_('Check Update')}
                 </button>
               )}
               {updateStatus === 'updated' && (
                 <p className='text-neutral-content mt-2 text-xs'>
-                  {_('Already the latest version')}
+                  {/* NVK --> */}
+                  {/* {_('Already the latest version')} */}
+                  {READEST_UPDATER_OFFERED ? (
+                    _('Already the latest version')
+                  ) : (
+                    <CheckResult failed={false} />
+                  )}
+                  {/* NVK <-- */}
                 </p>
               )}
               {updateStatus === 'checking' && (
                 <p className='text-neutral-content mt-2 text-xs'>{_('Checking for updates...')}</p>
               )}
               {updateStatus === 'error' && (
-                <p className='text-error mt-2 text-xs'>{_('Error checking for updates')}</p>
+                // NVK -->
+                // <p className='text-error mt-2 text-xs'>{_('Error checking for updates')}</p>
+                <p className='text-error mt-2 text-xs'>
+                  {READEST_UPDATER_OFFERED ? (
+                    _('Error checking for updates')
+                  ) : (
+                    <CheckResult failed />
+                  )}
+                </p>
+                // NVK <--
               )}
             </div>
           </div>

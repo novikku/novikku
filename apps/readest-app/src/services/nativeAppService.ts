@@ -71,6 +71,7 @@ import {
 } from './coverThumbnailService';
 import { DatabaseOpts, DatabaseService } from '@/types/database';
 import { SchemaType } from '@/services/database/migrate';
+import { UPDATER } from '@/novikku/flags';
 import {
   DATA_SUBDIR,
   LOCAL_BOOKS_SUBDIR,
@@ -649,6 +650,9 @@ export class NativeAppService extends BaseAppService {
   override hasUpdater =
     OS_TYPE !== 'ios' &&
     !process.env['NEXT_PUBLIC_DISABLE_UPDATER'] &&
+    // NVK -->
+    UPDATER === 'on' &&
+    // NVK <--
     !window.__READEST_UPDATER_DISABLED;
   // orientation lock is not supported on iPad
   override hasOrientationLock =

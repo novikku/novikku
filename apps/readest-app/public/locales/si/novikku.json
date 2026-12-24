@@ -29,5 +29,13 @@
   "{{count}} connections were not restored. This device kept its own settings._other": "සම්බන්ධතා {{count}}ක් ප්‍රතිසාධනය නොකළේය. මෙම උපාංගය තමන්ගේම සැකසුම් තබා ගත්තේය.",
   "Custom styles you did not tick were not restored.": "ඔබ සලකුණු නොකළ අභිරුචි විලාස ප්‍රතිසාධනය නොකළේය.",
   "Uses a different address on this server": "මෙම සේවාදායකයේ වෙනත් ලිපිනයක් භාවිත කරයි",
-  "Novikku does not open Readest's web site": "Novikku, Readest හි වෙබ් අඩවිය විවෘත නොකරයි"
+  "Novikku does not open Readest's web site": "Novikku, Readest හි වෙබ් අඩවිය විවෘත නොකරයි",
+  "Last successful check: {{date}}": "අවසන් සාර්ථක පරීක්ෂාව: {{date}}",
+  "Novikku has no releases for this kind of installation.": "මෙම ස්ථාපන වර්ගය සඳහා Novikku නිකුතු නැත.",
+  "The release list of {{date}} has nothing newer for this device.": "{{date}} නිකුතු ලැයිස්තුවේ මෙම උපාංගයට අලුත් කිසිවක් නැත.",
+  "The version you are using was withdrawn. Please install this one.": "ඔබ භාවිත කරන අනුවාදය ඉවත් කර ගෙන ඇත. කරුණාකර මෙය ස්ථාපනය කරන්න.",
+  "The version you are using was withdrawn, and there is no other yet.": "ඔබ භාවිත කරන අනුවාදය ඉවත් කර ගෙන ඇති අතර තවම වෙනත් අනුවාදයක් නැත.",
+  "This is an urgent update.": "මෙය හදිසි යාවත්කාලීනයකි.",
+  "From the release list of {{date}}": "{{date}} නිකුතු ලැයිස්තුවෙන්",
+  "Open the download page": "බාගැනීම් පිටුව විවෘත කරන්න"
 }

@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { channelEnv } from './scripts/nvk-channels.mjs';
 
 // NVK -->
 // Novikku ships every feature that needs a Readest server switched off. Upstream's
@@ -20,6 +21,9 @@ vi.mock('./src/novikku/oauthClients', () => ({
   },
   OAUTH_SCHEME_PREFIX: 'readest',
 }));
+// The build flags, which src/novikku/flags.ts will not do without: those of the
+// channel with the most in it.
+for (const [name, value] of Object.entries(channelEnv('github'))) process.env[name] ??= value;
 // NVK <--
 
 // jsdom does not implement the CSS namespace; foliate-js TTS uses CSS.escape

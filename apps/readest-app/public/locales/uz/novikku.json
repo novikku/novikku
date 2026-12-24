@@ -29,5 +29,13 @@
   "{{count}} connections were not restored. This device kept its own settings._other": "{{count}} ta ulanish tiklanmadi. Qurilma o‘z sozlamalarini saqlab qoldi.",
   "Custom styles you did not tick were not restored.": "Belgilanmagan maxsus uslublar tiklanmadi.",
   "Uses a different address on this server": "Ushbu serverdagi boshqa manzildan foydalanadi",
-  "Novikku does not open Readest's web site": "Novikku Readest veb-saytini ochmaydi"
+  "Novikku does not open Readest's web site": "Novikku Readest veb-saytini ochmaydi",
+  "Last successful check: {{date}}": "Oxirgi muvaffaqiyatli tekshiruv: {{date}}",
+  "Novikku has no releases for this kind of installation.": "Bu turdagi o‘rnatish uchun Novikku relizlari yo‘q.",
+  "The release list of {{date}} has nothing newer for this device.": "{{date}} sanali relizlar ro‘yxatida bu qurilma uchun yangiroq narsa yo‘q.",
+  "The version you are using was withdrawn. Please install this one.": "Siz foydalanayotgan versiya qaytarib olingan. Iltimos, shuni o‘rnating.",
+  "The version you are using was withdrawn, and there is no other yet.": "Siz foydalanayotgan versiya qaytarib olingan, boshqasi esa hali yo‘q.",
+  "This is an urgent update.": "Bu shoshilinch yangilanish.",
+  "From the release list of {{date}}": "{{date}} sanali relizlar ro‘yxatidan",
+  "Open the download page": "Yuklab olish sahifasini ochish"
 }

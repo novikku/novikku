@@ -29,5 +29,13 @@
   "{{count}} connections were not restored. This device kept its own settings._other": "{{count}}টি সংযোগ পুনরুদ্ধার করা হয়নি। এই ডিভাইস নিজের সেটিংস রেখেছে।",
   "Custom styles you did not tick were not restored.": "টিক না দেওয়া কাস্টম স্টাইল পুনরুদ্ধার করা হয়নি।",
   "Uses a different address on this server": "এই সার্ভারে অন্য একটি ঠিকানা ব্যবহার করে",
-  "Novikku does not open Readest's web site": "Novikku Readest-এর ওয়েবসাইট খোলে না"
+  "Novikku does not open Readest's web site": "Novikku Readest-এর ওয়েবসাইট খোলে না",
+  "Last successful check: {{date}}": "সর্বশেষ সফল পরীক্ষা: {{date}}",
+  "Novikku has no releases for this kind of installation.": "এই ধরনের ইনস্টলেশনের জন্য Novikku-এর কোনো রিলিজ নেই।",
+  "The release list of {{date}} has nothing newer for this device.": "{{date}}-এর রিলিজ তালিকায় এই ডিভাইসের জন্য নতুন কিছু নেই।",
+  "The version you are using was withdrawn. Please install this one.": "আপনার ব্যবহৃত সংস্করণটি প্রত্যাহার করা হয়েছে। অনুগ্রহ করে এটি ইনস্টল করুন।",
+  "The version you are using was withdrawn, and there is no other yet.": "আপনার ব্যবহৃত সংস্করণটি প্রত্যাহার করা হয়েছে, এবং এখনও অন্য কোনো সংস্করণ নেই।",
+  "This is an urgent update.": "এটি একটি জরুরি আপডেট।",
+  "From the release list of {{date}}": "{{date}}-এর রিলিজ তালিকা থেকে",
+  "Open the download page": "ডাউনলোড পৃষ্ঠা খুলুন"
 }

@@ -13,7 +13,11 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MAX_INDEX_BYTES, manifestAddress, parseReleaseIndex } from '@/novikku/updater';
+import {
+  MAX_INDEX_BYTES,
+  manifestAddress,
+  parseReleaseIndex,
+} from '@/novikku/updater/releaseIndex';
 
 const APP = join(import.meta.dirname, '../../..');
 const SCRIPT = join(APP, 'scripts/nvk-release-index.mjs');
