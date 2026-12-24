@@ -7,13 +7,17 @@
  * account to connect.
  */
 import type { OAuthClientConfig } from '@/services/sync/providers/oauth/oauthFlow';
+import { OAUTH_SCHEME_PREFIX } from '@/novikku/oauthClients';
 
 export const MICROSOFT_AUTH_ENDPOINT =
   'https://login.microsoftonline.com/common/oauth2/v2.0/authorize';
 export const MICROSOFT_TOKEN_ENDPOINT =
   'https://login.microsoftonline.com/common/oauth2/v2.0/token';
 export const ONEDRIVE_SCOPE = 'Files.ReadWrite.AppFolder offline_access User.Read';
-export const ONEDRIVE_REDIRECT_SCHEME = 'readest-onedrive';
+// NVK -->
+// export const ONEDRIVE_REDIRECT_SCHEME = 'readest-onedrive';
+export const ONEDRIVE_REDIRECT_SCHEME = `${OAUTH_SCHEME_PREFIX}-onedrive`;
+// NVK <--
 export const ONEDRIVE_REDIRECT_URI = `${ONEDRIVE_REDIRECT_SCHEME}://auth`;
 
 export const buildMicrosoftOAuthConfig = (clientId: string): OAuthClientConfig => ({

@@ -88,6 +88,7 @@ import type { FileSyncBackendKind } from '@/services/sync/file/providerRegistry'
 import { canBackendRun } from '@/services/sync/file/runLibrarySync';
 import { getConnectorHealth } from '@/services/sync/dataFlow/log';
 import { READEST_CLOUD_OFFERED, SIGN_IN_OFFERED } from '@/novikku/readestServices';
+import { isOAuthSyncOffered } from '@/novikku/oauthSync';
 import DataFlowPage from './integrations/DataFlowPage';
 import { useFlowConnectors, useFlowState } from './integrations/useFlowConnectors';
 import AIServices from './AIServices';
@@ -338,7 +339,10 @@ const IntegrationsPanel: React.FC = () => {
         )}
       </div>
     );
-  if (subPage === 'gdrive')
+  // NVK -->
+  // if (subPage === 'gdrive')
+  if (subPage === 'gdrive' && isOAuthSyncOffered('gdrive'))
+    // NVK <--
     return (
       <div className='my-4 w-full'>
         <SubPageHeader
@@ -418,7 +422,10 @@ const IntegrationsPanel: React.FC = () => {
         </div>
       </div>
     );
-  if (subPage === 'onedrive')
+  // NVK -->
+  // if (subPage === 'onedrive')
+  if (subPage === 'onedrive' && isOAuthSyncOffered('onedrive'))
+    // NVK <--
     return (
       <div className='my-4 w-full'>
         <SubPageHeader
@@ -486,7 +493,10 @@ const IntegrationsPanel: React.FC = () => {
         )}
       </div>
     );
-  if (subPage === 'dropbox')
+  // NVK -->
+  // if (subPage === 'dropbox')
+  if (subPage === 'dropbox' && isOAuthSyncOffered('dropbox'))
+    // NVK <--
     return (
       <div className='my-4 w-full'>
         <SubPageHeader
@@ -565,6 +575,10 @@ const IntegrationsPanel: React.FC = () => {
   const notionOffered = SIGN_IN_OFFERED || isTauriAppPlatform();
   const NotionRow = notionOffered ? IntegrationRow : Nothing;
   const SendRow = SIGN_IN_OFFERED ? IntegrationRow : Nothing;
+  // These three need an OAuth client of our own.
+  const GoogleDriveRow = isOAuthSyncOffered('gdrive') ? CloudProviderRow : Nothing;
+  const OneDriveRow = isOAuthSyncOffered('onedrive') ? CloudProviderRow : Nothing;
+  const DropboxRow = isOAuthSyncOffered('dropbox') ? CloudProviderRow : Nothing;
   // NVK <--
   // NVK -->
   // if (subPage === 'notion')
@@ -913,7 +927,10 @@ const IntegrationsPanel: React.FC = () => {
               appService?.isIOSApp ||
               // Web: only when a Web-type GIS client id is configured for this build.
               (isWebAppPlatform() && !!getGoogleWebClientId())) && (
-              <CloudProviderRow
+              // NVK -->
+              // <CloudProviderRow
+              <GoogleDriveRow
+                // NVK <--
                 icon={RiGoogleLine}
                 title={_('Google Drive')}
                 status={gdriveStatus}
@@ -964,7 +981,10 @@ const IntegrationsPanel: React.FC = () => {
               appService?.isIOSApp ||
               // Web: only when a Web-type Microsoft client id is configured for this build.
               (isWebAppPlatform() && !!getMicrosoftClientId())) && (
-              <CloudProviderRow
+              // NVK -->
+              // <CloudProviderRow
+              <OneDriveRow
+                // NVK <--
                 icon={RiMicrosoftLine}
                 title={_('OneDrive')}
                 status={onedriveStatus}
@@ -980,7 +1000,10 @@ const IntegrationsPanel: React.FC = () => {
                 toggleLabel={_('Sync with OneDrive')}
               />
             )}
-            <CloudProviderRow
+            {/* NVK --> */}
+            <DropboxRow
+              // <CloudProviderRow
+              // NVK <--
               icon={RiDropboxLine}
               title={_('Dropbox')}
               status={dropboxStatus}

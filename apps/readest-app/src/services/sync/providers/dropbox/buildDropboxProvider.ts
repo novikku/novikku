@@ -12,6 +12,9 @@ import { webDropboxTokenPersistence } from './webAuthCodeFlow';
 
 export const buildDropboxProvider = async (): Promise<FileSyncProvider | null> => {
   const clientId = getDropboxAppKey();
+  // NVK -->
+  if (!clientId) return null;
+  // NVK <--
   // Web: plain fetch, bound so it isn't called with the wrong receiver.
   // Native: the plugin fetch, which reads every body so no socket leaks (#8740).
   const web = isWebAppPlatform();
