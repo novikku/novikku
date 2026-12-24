@@ -1,8 +1,12 @@
 name: Build with Nix
 
 on:
-  push:
-    branches: [main]
+  # NVK -->
+  # Off in Novikku (D11). Manual only, so that the file stays valid.
+  # push:
+  #   branches: [main]
+  workflow_dispatch:
+  # NVK <--
 concurrency:
   group: nix-${{ github.ref }}
   cancel-in-progress: true
