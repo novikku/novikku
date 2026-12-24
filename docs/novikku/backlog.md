@@ -82,7 +82,7 @@ Who reviews and what is checked in the running app:
 | P0-02 | no | macOS debug build from the integration branch: launches, `novikku://` opens it, the built config has our updater endpoint |
 | P0-11 | no | Web and macOS: Settings > Integrations, book menu, reader menu, Book Details, Edit Metadata, translation popup, Language panel; `/auth` `/user` `/link` `/send` `/s` by address; light, dark, e-ink, RTL, phone width |
 | P0-13 | yes | macOS: restore our own fixture backup that carries a WebDAV address; the prompt names the server; declining keeps the device's settings and starts no sync |
-| P0-14 | no | macOS, fresh profile: nothing listens on TCP 53318 or UDP 53317 at first launch; turning it on in Settings starts it, turning it off stops it |
+| P0-14 | no | macOS, fresh profile: nothing listens on TCP 53318 to 53327 or UDP 53317 at first launch; turning it on in Settings starts it, turning it off stops it; the iOS simulator shows no Local Network prompt at first launch |
 | P0-05 | yes | `out/` built for the iOS channel and the GitHub channel: marker absent in one, present in the other; an unknown channel fails |
 | P0-04a | yes | none (pure code): unit and Rust tests |
 | P0-04b | yes | The written procedure against a local test index: 0.1.0 → 0.1.1 → 0.1.2, withdrawn skip, urgent jump, "no release" reads as up to date; macOS, then the Android emulator |
@@ -242,9 +242,9 @@ Written after P0-01, P0-03 and P0-08 were merged; line numbers were read from `0
 **Task P0-14 (S, Sonnet medium): Nearby BookDrop is off until the user turns it on.**
 - Goal: a fresh install opens no port and announces nothing on the local network.
 - Why: the Maintainer's decision of 2026-12-24. Today the app listens on TCP 53318 and UDP 53317 from first launch, shown as "Visible as Novikku"; on-by-default is upstream's behaviour (`src/services/localsend/devicePrefs.ts:37`, "the default (enabled) stands").
-- Do: make the default off with one marked change where `devicePrefs.ts` reads `readest-localsend-enabled`; a stored `true` or `false` is respected. Check every reader of that default (the settings row in `IntegrationsPanel.tsx`, "Send to Nearby Device" in `BookshelfItem.tsx:302`, the native start-up path) so nothing starts the listener while it is off, and sending either works or asks the user to turn BookDrop on. Record the changed default in `/docs/novikku/upstream-services.md`.
+- Do: make the default off as a D15 switch: a constant in `src/novikku/` read by one marked guard in `isLocalSendEnabled()` (`src/services/localsend/devicePrefs.ts:25`, which returns true unless the stored value is `'false'`, and true when storage throws). The unit and browser test setups turn the switch on, so upstream's tests keep upstream's default; a stored `true` or `false` is respected either way. Check every reader of that default (the settings row in `IntegrationsPanel.tsx`, "Send to Nearby Device" in `BookshelfItem.tsx:302`, the native start-up path in `src-tauri/src/localsend/`) so nothing starts the listener while it is off, and sending either works or asks the user to turn BookDrop on. Record the changed default in `/docs/novikku/upstream-services.md`.
 - Do not: remove the feature; rename the storage key; edit the files P0-02 marks.
-- Acceptance: a test that fails today (a profile with no stored value reports enabled); tests for stored on and stored off; the verifier's port check on a fresh profile.
+- Acceptance: a Novikku test that fails today (a profile with no stored value reports enabled) and one for turning it on in Settings; tests for stored on and stored off; on a first run the verifier finds nothing listening on TCP 53318 to 53327 or UDP 53317, and iOS shows no Local Network prompt at first launch.
 
 **Task P0-13 (S, Sonnet medium, security review): a restored backup asks before it connects to a server.**
 - Goal: restoring a backup never switches on or replaces a server connection without the user seeing which server.
