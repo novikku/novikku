@@ -28,5 +28,16 @@
   "{{count}} connections were not restored. This device kept its own settings._other": "有 {{count}} 个连接未恢复。本设备保留了自己的设置。",
   "Custom styles you did not tick were not restored.": "未勾选的自定义样式未恢复。",
   "Uses a different address on this server": "使用此服务器上的其他地址",
-  "Novikku does not open Readest's web site": "Novikku 不会打开 Readest 的网站"
+  "Novikku does not open Readest's web site": "Novikku 不会打开 Readest 的网站",
+  "app lock": "应用锁",
+  "automatic translation": "自动翻译",
+  "Discord presence": "Discord 状态",
+  "scripts in books": "书中脚本",
+  "note templates": "笔记模板",
+  "styles saved with a book": "随书保存的样式",
+  "pattern rules for proofreading": "校对的模式规则",
+  "connections this version does not offer": "本版本未提供的连接",
+  "sync and update choices": "同步和更新选项",
+  "files on network shares": "网络共享上的文件",
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "未从备份恢复：{{items}}。如果您用过这些，请重新设置。"
 }

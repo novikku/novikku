@@ -29,5 +29,16 @@
   "{{count}} connections were not restored. This device kept its own settings._other": "සම්බන්ධතා {{count}}ක් ප්‍රතිසාධනය නොකළේය. මෙම උපාංගය තමන්ගේම සැකසුම් තබා ගත්තේය.",
   "Custom styles you did not tick were not restored.": "ඔබ සලකුණු නොකළ අභිරුචි විලාස ප්‍රතිසාධනය නොකළේය.",
   "Uses a different address on this server": "මෙම සේවාදායකයේ වෙනත් ලිපිනයක් භාවිත කරයි",
-  "Novikku does not open Readest's web site": "Novikku, Readest හි වෙබ් අඩවිය විවෘත නොකරයි"
+  "Novikku does not open Readest's web site": "Novikku, Readest හි වෙබ් අඩවිය විවෘත නොකරයි",
+  "app lock": "යෙදුම් අගුල",
+  "automatic translation": "ස්වයංක්‍රීය පරිවර්තනය",
+  "Discord presence": "Discord තත්ත්වය",
+  "scripts in books": "පොත්වල ස්ක්‍රිප්ට්",
+  "note templates": "සටහන් සැකිලි",
+  "styles saved with a book": "පොතක් සමඟ සුරැකි විලාස",
+  "pattern rules for proofreading": "සෝදුපත් රටා නීති",
+  "connections this version does not offer": "මෙම අනුවාදය නොසපයන සම්බන්ධතා",
+  "sync and update choices": "සමමුහුර්ත හා යාවත්කාලීන තේරීම්",
+  "files on network shares": "ජාල බෙදාගැනීම්වල ගොනු",
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "උපස්ථයෙන් ප්‍රතිසාධනය නොකළ: {{items}}. ඔබ ඒවා භාවිත කළේ නම් නැවත සකසන්න."
 }

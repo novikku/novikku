@@ -28,5 +28,16 @@
   "{{count}} connections were not restored. This device kept its own settings._other": "ไม่ได้กู้คืนการเชื่อมต่อ {{count}} รายการ อุปกรณ์นี้ใช้การตั้งค่าเดิม",
   "Custom styles you did not tick were not restored.": "ไม่ได้กู้คืนสไตล์กำหนดเองที่คุณไม่ได้เลือก",
   "Uses a different address on this server": "ใช้ที่อยู่อื่นบนเซิร์ฟเวอร์นี้",
-  "Novikku does not open Readest's web site": "Novikku ไม่เปิดเว็บไซต์ของ Readest"
+  "Novikku does not open Readest's web site": "Novikku ไม่เปิดเว็บไซต์ของ Readest",
+  "app lock": "การล็อกแอป",
+  "automatic translation": "การแปลอัตโนมัติ",
+  "Discord presence": "สถานะบน Discord",
+  "scripts in books": "สคริปต์ในหนังสือ",
+  "note templates": "แม่แบบโน้ต",
+  "styles saved with a book": "สไตล์ที่บันทึกกับหนังสือ",
+  "pattern rules for proofreading": "กฎรูปแบบสำหรับตรวจแก้",
+  "connections this version does not offer": "การเชื่อมต่อที่เวอร์ชันนี้ไม่มีให้",
+  "sync and update choices": "ตัวเลือกการซิงก์และอัปเดต",
+  "files on network shares": "ไฟล์บนการแชร์ในเครือข่าย",
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "ไม่ได้กู้คืนจากข้อมูลสำรอง: {{items}} หากเคยใช้ให้ตั้งค่าอีกครั้ง"
 }

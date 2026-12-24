@@ -75,6 +75,7 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
     connectionsQuestion,
     skippedNotice,
     forgetSkipped,
+    noteLeftOut,
     isAsking,
     stillOpen,
   } = useConnectionsQuestion(isOpen);
@@ -200,7 +201,7 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
 
       // NVK -->
       // const { booksAdded, booksUpdated, libraryRestored, settingsRestored } =
-      const { booksAdded, booksUpdated, libraryRestored, settingsRestored, cancelled } =
+      const { booksAdded, booksUpdated, libraryRestored, settingsRestored, cancelled, leftOut } =
         // NVK <--
         await restoreFromBackupZip(
           appService,
@@ -214,6 +215,7 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
           // NVK <--
         );
       // NVK -->
+      noteLeftOut(leftOut);
       // Nothing else can have started meanwhile, so the view is this run's.
       if (cancelled) {
         setStatus('idle');

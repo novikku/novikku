@@ -29,5 +29,16 @@
   "{{count}} connections were not restored. This device kept its own settings._other": "{{count}} კავშირი არ აღდგა. მოწყობილობამ საკუთარი პარამეტრები შეინარჩუნა.",
   "Custom styles you did not tick were not restored.": "მოუნიშნავი მორგებული სტილები არ აღდგა.",
   "Uses a different address on this server": "იყენებს სხვა მისამართს ამ სერვერზე",
-  "Novikku does not open Readest's web site": "Novikku არ ხსნის Readest-ის ვებსაიტს"
+  "Novikku does not open Readest's web site": "Novikku არ ხსნის Readest-ის ვებსაიტს",
+  "app lock": "აპის საკეტი",
+  "automatic translation": "ავტომატური თარგმნა",
+  "Discord presence": "Discord-ის სტატუსი",
+  "scripts in books": "სკრიპტები წიგნებში",
+  "note templates": "ჩანაწერის შაბლონები",
+  "styles saved with a book": "წიგნთან შენახული სტილები",
+  "pattern rules for proofreading": "კორექტურის შაბლონური წესები",
+  "connections this version does not offer": "კავშირები, რომლებსაც ეს ვერსია არ გთავაზობთ",
+  "sync and update choices": "სინქრონიზაციისა და განახლების არჩევანი",
+  "files on network shares": "ფაილები ქსელურ საქაღალდეებში",
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "სარეზერვო ასლიდან არ აღდგა: {{items}}. თუ იყენებდით, ხელახლა დააყენეთ."
 }

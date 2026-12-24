@@ -29,5 +29,16 @@
   "{{count}} connections were not restored. This device kept its own settings._other": "{{count}} kết nối không được khôi phục. Thiết bị này giữ cài đặt của mình.",
   "Custom styles you did not tick were not restored.": "Các kiểu tùy chỉnh bạn không chọn đã không được khôi phục.",
   "Uses a different address on this server": "Dùng một địa chỉ khác trên máy chủ này",
-  "Novikku does not open Readest's web site": "Novikku không mở trang web của Readest"
+  "Novikku does not open Readest's web site": "Novikku không mở trang web của Readest",
+  "app lock": "khóa ứng dụng",
+  "automatic translation": "dịch tự động",
+  "Discord presence": "trạng thái Discord",
+  "scripts in books": "tập lệnh trong sách",
+  "note templates": "mẫu ghi chú",
+  "styles saved with a book": "kiểu lưu cùng sách",
+  "pattern rules for proofreading": "quy tắc mẫu để hiệu đính",
+  "connections this version does not offer": "kết nối mà phiên bản này không cung cấp",
+  "sync and update choices": "tùy chọn đồng bộ và cập nhật",
+  "files on network shares": "tệp trên thư mục chia sẻ mạng",
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "Không được khôi phục từ bản sao lưu: {{items}}. Hãy thiết lập lại nếu bạn đã dùng."
 }
