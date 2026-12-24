@@ -25,15 +25,26 @@ const contributor: Check = (value) => text(value) || (isObject(value) && localiz
 const contributors = either(contributor, list(contributor));
 const collection: Check = (value) => isObject(value) && text(value['name']);
 
-/** A tag `Intl` accepts, or none. */
-const language: Check = (value) => {
-  if (value === '') return true;
-  if (typeof value !== 'string') return false;
+/** The whole tag as `Intl` writes it, or undefined when it can't read it. */
+const canonicalTag = (value: unknown): string | undefined => {
+  if (value === '') return '';
+  if (typeof value !== 'string') return undefined;
   try {
-    return Intl.getCanonicalLocales(value.split(/[-_]/)[0]!).length === 1;
+    return Intl.getCanonicalLocales(value.replaceAll('_', '-'))[0];
   } catch {
-    return false;
+    return undefined;
   }
+};
+
+/** Puts the tag, or the tags, of `from[key]` in canonical form, or drops them. */
+const canonicalLanguage = (from: Loose, key: string) => {
+  const value = from[key];
+  if (value === undefined || value === null) return;
+  const tags = Array.isArray(value)
+    ? value.map(canonicalTag).filter((tag) => tag !== undefined)
+    : canonicalTag(value);
+  if (tags === undefined) delete from[key];
+  else from[key] = tags;
 };
 
 const FORMATS = [
@@ -68,7 +79,6 @@ const ROW: Record<string, Check> = {
   groupName: text,
   tags: list(text),
   coverHash: text,
-  primaryLanguage: language,
   readingStatus: oneOf('unread', 'reading', 'finished', 'abandoned'),
   absMediaType: oneOf('podcast', 'ebook'),
   hasNarration: (value) => typeof value === 'boolean',
@@ -105,7 +115,6 @@ const METADATA: Record<string, Check> = {
   publisher: localized,
   description: localized,
   subject: contributors,
-  language: either(language, list(language)),
   altIdentifier: either(text, list(text), isObject),
   belongsTo: (value) =>
     isObject(value) &&
@@ -164,6 +173,7 @@ export function cleanRow(book: Loose, own: Loose | undefined, leftOut: Set<LeftO
   const row: Loose = { ...book };
   if (!text(row['title']) || !FORMATS.includes(row['format'] as string)) return null;
   dropWrong(row, ROW);
+  canonicalLanguage(row, 'primaryLanguage');
   // The app reads these without looking, so a dropped one gets a blank.
   if (book['author'] !== undefined) row['author'] ??= '';
   if (book['createdAt'] !== undefined) row['createdAt'] ??= 0;
@@ -191,6 +201,14 @@ export function cleanRow(book: Loose, own: Loose | undefined, leftOut: Set<LeftO
     const metadata = { ...row['metadata'] };
     const mine = own && isObject(own['metadata']) ? own['metadata'] : undefined;
     dropWrong(metadata, METADATA);
+    canonicalLanguage(metadata, 'language');
+    // Refresh Metadata merges these back over the fields above.
+    for (const key of ['opds', 'original']) {
+      if (!isObject(metadata[key])) continue;
+      const nested = { ...metadata[key] };
+      canonicalLanguage(nested, 'language');
+      metadata[key] = nested;
+    }
     delete metadata['coverImageBlobUrl'];
     delete metadata['coverImageFile'];
     const cover = metadata['coverImageUrl'];

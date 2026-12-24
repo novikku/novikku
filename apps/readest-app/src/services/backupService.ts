@@ -891,7 +891,13 @@ async function restoreLibraryEntries(
 
   await extractEntries(appService, bulkEntries, source, (current, _bulkTotal, name) => {
     onProgress?.(configMerges.length + current, total, name);
+    // NVK -->
+    // });
+  }).catch(async (error) => {
+    await writeBookConfigs(false);
+    throw error;
   });
+  // NVK <--
   done = configMerges.length + bulkEntries.length;
   for (const { filename, json } of mergedConfigs) {
     await appService.writeFile(filename, 'Books', json);

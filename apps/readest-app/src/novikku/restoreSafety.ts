@@ -36,9 +36,10 @@ const staysInItsFolder = (entry: Loose, needed: string) => {
   const { bundleDir, files } = entry;
   const path = entry['path'];
   if (entry[needed] === undefined) return false;
-  // The folder, or a file without one, begins the path that is opened.
+  // A file without a folder begins the path that is opened.
   const readsAsAddress = (first: unknown) => /^\s*https?:/i.test(String(first));
-  if (bundleDir !== undefined && (!isPlainFileName(bundleDir) || readsAsAddress(bundleDir))) {
+  // A colon in a folder names a drive or a scheme.
+  if (bundleDir !== undefined && (!isPlainFileName(bundleDir) || String(bundleDir).includes(':'))) {
     return false;
   }
   if (path !== undefined) {
@@ -95,6 +96,7 @@ const DEVICE_ONLY: [path: string, kind: LeftOut][] = [
   ['globalViewSettings.translationEnabled', 'translation'],
   ['discordRichPresenceEnabled', 'discord'],
   ['globalViewSettings.translationProvider', 'sending'],
+  ['globalViewSettings.annotationQuickAction', 'sending'],
   ['globalReadSettings.translationProvider', 'sending'],
   ['globalViewSettings.noteExportConfig.includeCoverImage', 'sending'],
   ['dictionarySettings.xrayAutoUpdate', 'sending'],

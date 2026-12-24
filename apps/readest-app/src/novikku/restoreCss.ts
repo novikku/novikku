@@ -26,9 +26,11 @@ const MAX_NUMBER = 100_000;
 /** Names and labels are short; a restore takes none longer. */
 const MAX_NAME = 100;
 const MAX_THEMES = 50;
+const MAX_COLOUR = 100;
 
 const CHECKS: Record<Kind, (value: unknown) => boolean> = {
-  colour: (value) => typeof value === 'string' && COLOUR.test(value.trim()),
+  colour: (value) =>
+    typeof value === 'string' && value.length <= MAX_COLOUR && COLOUR.test(value.trim()),
   number: (value) => typeof value === 'number' && Math.abs(value) <= MAX_NUMBER,
   name: (value) => typeof value === 'string' && value.length <= MAX_NAME && !CSS_SYNTAX.test(value),
   // Given to `Intl`, which throws on what it can't read.
@@ -227,11 +229,22 @@ const BUILTIN_THEMES: ReadonlySet<unknown> = new Set(themes.map((theme) => theme
 const isPlainTheme = (theme: unknown) =>
   isObject(theme) &&
   isPlainName(theme['name']) &&
-  String(theme['label'] ?? '').length <= MAX_NAME &&
+  typeof theme['label'] === 'string' &&
+  theme['label'].length <= MAX_NAME &&
   ['light', 'dark'].every((scheme) => {
     const colors = isObject(theme['colors']) ? theme['colors'][scheme] : undefined;
     return isObject(colors) && COLOUR_KEYS.every((key) => isPlainColour(colors[key]));
   });
+
+/** A plain theme with only the fields the theme editor writes. */
+const rebuildTheme = (theme: unknown) => {
+  const { name, label, colors } = theme as { name: unknown; label: unknown; colors: Loose };
+  const scheme = (key: string) => {
+    const from = colors[key] as Loose;
+    return Object.fromEntries(COLOUR_KEYS.map((colour) => [colour, from[colour]]));
+  };
+  return { name, label, colors: { light: scheme('light'), dark: scheme('dark') } };
+};
 
 /** A theme that isn't plain is dropped; the device's theme of that name stays. */
 const checkThemes = (restored: unknown, own: unknown) => {
@@ -243,7 +256,7 @@ const checkThemes = (restored: unknown, own: unknown) => {
     if (unchanged.has(JSON.stringify(theme))) return [theme];
     // The built-in names are the built-in themes'.
     if (isObject(theme) && BUILTIN_THEMES.has(theme['name'])) return [];
-    if (isPlainTheme(theme)) return ++count <= MAX_THEMES ? [theme] : [];
+    if (isPlainTheme(theme)) return ++count <= MAX_THEMES ? [rebuildTheme(theme)] : [];
     return device.filter((mine) => isObject(theme) && mine['name'] === theme['name']);
   });
 };

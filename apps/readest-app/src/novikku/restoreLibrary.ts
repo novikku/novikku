@@ -84,6 +84,7 @@ const DEVICE_ONLY_VIEW: [key: string, kind: LeftOut][] = [
   ['userStylesheetsUpdatedAt', 'bookStyles'],
   ['translationEnabled', 'translation'],
   ['translationProvider', 'sending'],
+  ['annotationQuickAction', 'sending'],
 ];
 
 const cleanViewSettings = (
@@ -133,12 +134,17 @@ const cleanNotes = (notes: unknown) => {
   });
 };
 
+const isId = (id: unknown): id is string => typeof id === 'string' && /^[\w-]+$/.test(id);
+
 /** The one path a pairing that streams gives its files, built as the app does. */
 const streamedPath = (source: Loose) => {
-  if (source['kind'] === 'audiobookshelf') {
-    return makeAbsFilePath(String(source['serverId']), String(source['itemId']));
+  const { kind, serverId, itemId, bookId } = source;
+  if (kind === 'audiobookshelf' && isId(serverId) && isId(itemId)) {
+    return makeAbsFilePath(serverId, itemId);
   }
-  if (source['kind'] === 'bookorbit') return makeBookOrbitAudioFilePath(Number(source['bookId']));
+  if (kind === 'bookorbit' && Number.isInteger(bookId) && (bookId as number) >= 0) {
+    return makeBookOrbitAudioFilePath(bookId as number);
+  }
   return undefined;
 };
 
@@ -209,7 +215,7 @@ export async function prepareBookConfigs(
   /** Configs the merge writes itself. */
   merged: { filename: string }[],
   leftOut: Set<LeftOut>,
-): Promise<() => Promise<void>> {
+): Promise<(complete?: boolean) => Promise<void>> {
   const { Uint8ArrayWriter } = await import('@zip.js/zip.js');
   const configs = new Map<string, FileEntry>();
   const hashes = new Set<string>();
@@ -223,13 +229,18 @@ export async function prepareBookConfigs(
   });
   entries.splice(0, entries.length, ...keep);
 
-  const writes: { path: string; content: string | ArrayBuffer | null }[] = [];
+  type Write = { path: string; content: string | ArrayBuffer | null };
+  const writes: Write[] = [];
+  const unmerged: Write[] = [];
   for (const hash of hashes) {
     const path = `${hash}/config.json`;
-    if (merged.some((config) => config.filename === path)) continue;
     const before = (await appService.exists(path, 'Books'))
       ? ((await appService.readFile(path, 'Books', 'text')) as string)
       : null;
+    if (merged.some((config) => config.filename === path)) {
+      unmerged.push({ path, content: before });
+      continue;
+    }
     let content: string | ArrayBuffer | null = before;
     const entry = configs.get(hash);
     if (entry) {
@@ -246,8 +257,10 @@ export async function prepareBookConfigs(
     writes.push({ path, content });
   }
 
-  return async () => {
-    for (const { path, content } of writes) {
+  /** `complete` is false when the writers stopped part way. */
+  return async (complete = true) => {
+    // A config the merge would have written is put back when it never does.
+    for (const { path, content } of complete ? writes : [...writes, ...unmerged]) {
       if (content !== null) await appService.writeFile(path, 'Books', content);
       else if (await appService.exists(path, 'Books')) await appService.deleteFile(path, 'Books');
     }

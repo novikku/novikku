@@ -109,9 +109,18 @@ function isValidMatch(text: string, match: RegExpExecArray, rule: ProofreadRule)
   return true;
 }
 
+// NVK -->
+/** How much text one call of the transform may add, over all its rules. */
+const MAX_GROWTH = 1_000_000;
+type Budget = { left: number };
+// NVK <--
+
 function applyReplacementMulti(
   textNodes: Text[],
   rule: ProofreadRule & { normalizedPattern: NormalizedPattern },
+  // NVK -->
+  budget: Budget,
+  // NVK <--
 ): void {
   let regex: RegExp;
   try {
@@ -120,10 +129,19 @@ function applyReplacementMulti(
     return;
   }
 
+  // NVK -->
+  // The rule's matches are all found first, so that one which would add too much
+  // is skipped whole.
+  const found: { textNode: Text; matches: Array<{ index: number; length: number }> }[] = [];
+  let growth = 0;
+  // NVK <--
   for (const textNode of textNodes) {
     if (!textNode.textContent) continue;
 
-    let text = textNode.textContent;
+    // NVK -->
+    // let text = textNode.textContent;
+    const text = textNode.textContent;
+    // NVK <--
     const matches: Array<{ index: number; length: number }> = [];
     let match: RegExpExecArray | null;
 
@@ -141,18 +159,39 @@ function applyReplacementMulti(
 
     if (matches.length === 0) continue;
 
-    for (let i = matches.length - 1; i >= 0; i--) {
-      const m = matches[i]!;
-      text = text.slice(0, m.index) + rule.replacement + text.slice(m.index + m.length);
-    }
-
-    textNode.textContent = text;
+    // NVK -->
+    // for (let i = matches.length - 1; i >= 0; i--) {
+    //   const m = matches[i]!;
+    //   text = text.slice(0, m.index) + rule.replacement + text.slice(m.index + m.length);
+    // }
+    //
+    // textNode.textContent = text;
+    for (const m of matches) growth += rule.replacement.length - m.length;
+    if (growth > budget.left) return;
+    found.push({ textNode, matches });
+    // NVK <--
   }
+  // NVK -->
+  budget.left -= Math.max(0, growth);
+  for (const { textNode, matches } of found) {
+    const text = textNode.textContent!;
+    const parts: string[] = [];
+    let end = 0;
+    for (const m of matches) {
+      parts.push(text.slice(end, m.index), rule.replacement);
+      end = m.index + m.length;
+    }
+    textNode.textContent = parts.join('') + text.slice(end);
+  }
+  // NVK <--
 }
 
 function applyReplacementSingle(
   doc: Document,
   rule: ProofreadRule & { normalizedPattern: NormalizedPattern },
+  // NVK -->
+  budget: Budget,
+  // NVK <--
 ): void {
   let regex: RegExp;
   try {
@@ -188,6 +227,11 @@ function applyReplacementSingle(
           const matchStartInText = bufferStart + matchStartInBuffer;
           const matchEnd = matchStartInText + match[0].length;
 
+          // NVK -->
+          const growth = rule.replacement.length - match[0].length;
+          if (growth > budget.left) return;
+          budget.left -= Math.max(0, growth);
+          // NVK <--
           if (matchEnd >= startOffset - bufferSize && matchStartInText <= endOffset + bufferSize) {
             const newText =
               text.slice(0, matchStartInText) + rule.replacement + text.slice(matchEnd);
@@ -278,12 +322,21 @@ export const proofreadTransformer: Transformer = {
 
     const ordered = [...byScope.selection, ...byScope.book, ...byScope.library];
 
+    // NVK -->
+    const budget: Budget = { left: MAX_GROWTH };
+    // NVK <--
     for (const rule of ordered) {
       if (rule.scope === 'selection' && !inThisSection(rule, ctx)) continue;
       if (rule.scope === 'selection') {
-        applyReplacementSingle(doc, rule);
+        // NVK -->
+        // applyReplacementSingle(doc, rule);
+        applyReplacementSingle(doc, rule, budget);
+        // NVK <--
       } else {
-        applyReplacementMulti(textNodes, rule);
+        // NVK -->
+        // applyReplacementMulti(textNodes, rule);
+        applyReplacementMulti(textNodes, rule, budget);
+        // NVK <--
       }
     }
 

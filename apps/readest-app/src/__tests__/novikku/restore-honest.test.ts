@@ -80,7 +80,6 @@ const usedDevice = () => {
     ttsLocation: 'epubcfi(/6/4!/4/2[a;s=b],/1:0,/1:5)',
     proofreadRules: [{ id: '1', pattern: 'a{2};', replacement: '"b"', scope: 'library' }],
     ignorePublisherFonts: ['Times New Roman'],
-    annotationQuickAction: 'copy',
     noteExportConfig: { ...settings.globalViewSettings.noteExportConfig, includeDate: false },
   });
   Object.assign(settings.globalReadSettings, {
