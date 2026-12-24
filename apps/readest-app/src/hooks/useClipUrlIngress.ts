@@ -11,9 +11,14 @@ import { clipPageWithSignInFallback, isClipCancelled } from '@/services/send/cli
 import type { ConvertedBook } from '@/services/send/conversion/types';
 import { eventDispatcher } from '@/utils/event';
 import { createTextBookFile } from '@/utils/txt';
-import { parseAnnotationDeepLink, parseDeviceLinkDeepLink } from '@/utils/deeplink';
+import {
+  parseAnnotationDeepLink,
+  parseBookDeepLink,
+  parseDeviceLinkDeepLink,
+} from '@/utils/deeplink';
 import { parseShareDeepLink } from '@/utils/share';
 import { useTranslation } from './useTranslation';
+import { isReadestLink } from '@/novikku/readestHosts';
 import type { Book } from '@/types/book';
 
 interface ClipOptions {
@@ -143,6 +148,12 @@ export function useClipUrlIngress() {
   const clipAndImport = useCallback(
     async (url: string, options: ClipOptions = {}) => {
       if (!appService) return;
+      // NVK -->
+      if (isReadestLink(url)) {
+        showShareError(undefined);
+        return;
+      }
+      // NVK <--
       if (inflight.current.has(url)) return;
       inflight.current.add(url);
 
@@ -244,6 +255,10 @@ export function useClipUrlIngress() {
       // Reader sign-in links (https://web.readest.com/link?code=…) open the
       // /link page; useOpenDeviceLink owns that path.
       if (parseDeviceLinkDeepLink(url)) return;
+      // NVK -->
+      // A link to a book: useOpenLaunchLinks opens it.
+      if (parseBookDeepLink(url)) return;
+      // NVK <--
       void clipAndImport(url);
     };
 

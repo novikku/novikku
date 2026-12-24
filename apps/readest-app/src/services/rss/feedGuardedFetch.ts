@@ -2,6 +2,7 @@ import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
 import { isBlockedHost } from '@/utils/network';
 import { getProxiedURL, needsProxy } from '@/app/opds/utils/opdsReq';
 import { isTauriAppPlatform } from '@/services/environment';
+import { assertNotReadestLink } from '@/novikku/readestHosts';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const TIMEOUT_MS = 15_000;
@@ -16,6 +17,9 @@ export function assertFetchAllowed(url: string): void {
   if (u.protocol !== 'http:' && u.protocol !== 'https:')
     throw new Error(`Blocked scheme: ${u.protocol}`);
   if (isBlockedHost(u.hostname)) throw new Error(`Blocked host: ${u.hostname}`);
+  // NVK -->
+  assertNotReadestLink(url);
+  // NVK <--
 }
 
 export async function guardedFetchText(url: string): Promise<string> {

@@ -255,7 +255,7 @@ Most of this code was written by [Readest's contributors](https://github.com/rea
 <!-- NVK -->
 For help, [open an issue](https://github.com/novikku/novikku/issues).
 
-Novikku syncs through Readest's servers. If that is useful to you, consider supporting Readest at [donate.readest.com](https://donate.readest.com).
+Novikku uses none of Readest's servers: it syncs through storage of your own, such as WebDAV or S3. It is built on Readest's work, so if it is useful to you, consider supporting Readest at [donate.readest.com](https://donate.readest.com).
 
 <!-- Readest's sponsors.
 <p align="center">

@@ -1,5 +1,6 @@
 import { invoke, Channel } from '@tauri-apps/api/core';
 import { removeEntryWhenUnlocked } from './opfs';
+import { assertNotReadestLink } from '@/novikku/readestHosts';
 
 export type UploadMethod = 'POST' | 'PUT';
 
@@ -357,6 +358,10 @@ export const tauriDownload = async (
   singleThreaded?: boolean,
   skipSslVerification?: boolean,
 ): Promise<Record<string, string>> => {
+  // NVK -->
+  // The Rust downloader has no deny list of its own.
+  assertNotReadestLink(url);
+  // NVK <--
   const ids = new Uint32Array(1);
   window.crypto.getRandomValues(ids);
   const id = ids[0];

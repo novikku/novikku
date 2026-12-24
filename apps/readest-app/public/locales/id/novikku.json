@@ -27,5 +27,6 @@
   "This backup connects to servers or changes custom styles. Only what you tick is restored. For the rest, this device keeps its own settings.": "Cadangan ini terhubung ke server atau mengubah gaya khusus. Hanya yang Anda centang yang dipulihkan. Untuk selebihnya, perangkat ini mempertahankan pengaturannya sendiri.",
   "{{count}} connections were not restored. This device kept its own settings._other": "{{count}} koneksi tidak dipulihkan. Perangkat ini mempertahankan pengaturannya sendiri.",
   "Custom styles you did not tick were not restored.": "Gaya khusus yang tidak Anda centang tidak dipulihkan.",
-  "Uses a different address on this server": "Menggunakan alamat lain di server ini"
+  "Uses a different address on this server": "Menggunakan alamat lain di server ini",
+  "Novikku does not open Readest's web site": "Novikku tidak membuka situs web Readest"
 }

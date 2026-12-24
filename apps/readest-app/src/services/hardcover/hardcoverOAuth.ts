@@ -8,10 +8,14 @@ import {
   type FetchFn,
   type TokenSet,
 } from '@/services/sync/providers/oauth/tokenEndpoint';
+import { getOAuthClientId } from '@/novikku/oauthSync';
 
 // Public client (no secret): safe to ship. The app is registered on Readest's own
 // Hardcover account, @readestapp.
-export const HARDCOVER_OAUTH_CLIENT_ID = 'ce020ec5-1a79-433e-8d10-e8a0aeba0517';
+// NVK -->
+// export const HARDCOVER_OAUTH_CLIENT_ID = 'ce020ec5-1a79-433e-8d10-e8a0aeba0517';
+export const HARDCOVER_OAUTH_CLIENT_ID = getOAuthClientId('hardcover');
+// NVK <--
 const SCOPE = 'read:catalog read:library read:journal write:library read:me:content';
 
 const OAUTH_BASE = 'https://api.hardcover.app/oauth2';
@@ -46,6 +50,9 @@ export const platformFetch: FetchFn = (input, init) =>
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export const startDeviceAuth = async (): Promise<DeviceAuth> => {
+  // NVK -->
+  if (!HARDCOVER_OAUTH_CLIENT_ID) throw new HardcoverOAuthError('not_configured');
+  // NVK <--
   const res = await postForm(
     DEVICE_ENDPOINT,
     new URLSearchParams({ client_id: HARDCOVER_OAUTH_CLIENT_ID, scope: SCOPE }),
@@ -110,6 +117,9 @@ const refreshing = new Map<string, Promise<TokenSet>>();
 
 /** Refreshes, keeping the old refresh token when the server doesn't rotate it. */
 export const refreshHardcoverTokens = (tokens: TokenSet): Promise<TokenSet> => {
+  // NVK -->
+  if (!HARDCOVER_OAUTH_CLIENT_ID) return Promise.reject(new HardcoverOAuthError('not_configured'));
+  // NVK <--
   const { refreshToken } = tokens;
   if (!refreshToken) return Promise.reject(new HardcoverOAuthError('no_refresh_token'));
   let pending = refreshing.get(refreshToken);
@@ -127,6 +137,9 @@ export const refreshHardcoverTokens = (tokens: TokenSet): Promise<TokenSet> => {
 
 /** Best-effort: revoking the refresh token also revokes the access token. */
 export const revokeHardcoverTokens = async (tokens: TokenSet): Promise<void> => {
+  // NVK -->
+  if (!HARDCOVER_OAUTH_CLIENT_ID) return;
+  // NVK <--
   try {
     await postForm(
       REVOKE_ENDPOINT,
