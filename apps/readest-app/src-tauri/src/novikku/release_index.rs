@@ -76,6 +76,9 @@ mod tests {
     const LEGACY_SIGNATURE: &str = include_str!("fixtures/release-index/index.json.legacy.sig");
     const LEGACY_KEY: &str = include_str!("fixtures/release-index/legacy-test-key.pub");
 
+    const OTHER_KIND: &[u8] = include_bytes!("fixtures/release-index/other-kind.txt");
+    const OTHER_KIND_SIGNATURE: &str = include_str!("fixtures/release-index/other-kind.txt.sig");
+
     const REFUSED: Result<String, &str> = Err("the release index has no valid signature");
 
     fn check(index: &[u8], signature: &str, key: &str) -> Result<String, &'static str> {
@@ -160,6 +163,27 @@ mod tests {
         for key in ["", "aGVsbG8=", &KEY[..KEY.len() - 8]] {
             assert_eq!(check(INDEX, SIGNATURE, key), REFUSED, "{key}");
         }
+    }
+
+    #[test]
+    fn refuses_a_signed_file_of_another_kind() {
+        assert!(verify_signature_impl(OTHER_KIND, OTHER_KIND_SIGNATURE, KEY));
+        let refused = check(OTHER_KIND, OTHER_KIND_SIGNATURE, KEY);
+        assert!(refused == Err("the signed file is not a release index"));
+    }
+
+    #[test]
+    fn refuses_a_long_signature_before_reading_it() {
+        // A good signature: what follows the fourth line is not read.
+        let padded = |length: usize| {
+            let mut text = lines(SIGNATURE).join("\n") + "\n";
+            text.push_str(&" ".repeat(length / 4 * 3 - text.len()));
+            encode(text)
+        };
+        assert_eq!(padded(4096).len(), 4096);
+        assert!(check(INDEX, &padded(4096), KEY).is_ok());
+        let refused = check(INDEX, &padded(4100), KEY);
+        assert!(refused == Err("the release index's signature is too long"));
     }
 
     #[test]

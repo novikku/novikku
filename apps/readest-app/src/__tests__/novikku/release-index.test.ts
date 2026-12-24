@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checkSerial,
   MAX_INDEX_BYTES,
   manifestAddress,
   parseReleaseIndex,
@@ -12,6 +13,9 @@ import { isUpdateNewer } from '@/utils/version';
 
 const MAC = 'darwin-aarch64';
 const ANDROID = 'android-arm64';
+const HASH = '0123456789abcdef'.repeat(4);
+
+const build = (version: string) => ({ manifest: manifestAddress(version), sha256: HASH });
 
 const release = (
   version: string,
@@ -22,10 +26,12 @@ const release = (
   date: '2026-12-24',
   status,
   notes: [`Notes of ${version}`],
-  platforms: Object.fromEntries(platforms.map((key) => [key, manifestAddress(version)])),
+  platforms: Object.fromEntries(platforms.map((key) => [key, build(version)])),
 });
 const index = (...releases: ReturnType<typeof release>[]): ReleaseIndex => ({
+  kind: 'novikku-release-index',
   format: 1,
+  serial: 1_766_563_200,
   releases,
 });
 /** `step 0.1.1`, `urgent 0.1.4` or `up-to-date`. */
@@ -43,12 +49,17 @@ describe('selectNextRelease', () => {
     expect(offer('0.1.2', three)).toBe('up-to-date');
   });
 
-  it('returns the release with its notes and the address of its own manifest', () => {
+  it('returns the release with its notes, the address of its own manifest and the hash of its build', () => {
     expect(selectNextRelease('0.1.0', three, MAC)).toEqual({
       kind: 'step',
       release: three.releases[1],
       manifest: 'https://github.com/novikku/novikku/releases/download/v0.1.1/latest.json',
+      sha256: HASH,
     });
+    // The hash of the platform that was asked for.
+    three.releases[1]!.platforms[ANDROID]!.sha256 = 'f'.repeat(64);
+    expect(selectNextRelease('0.1.0', three, ANDROID)).toMatchObject({ sha256: 'f'.repeat(64) });
+    expect(selectNextRelease('0.1.0', three, MAC)).toMatchObject({ sha256: HASH });
   });
 
   it('skips a withdrawn release', () => {
@@ -145,7 +156,7 @@ describe('selectNextRelease', () => {
 describe('parseReleaseIndex', () => {
   const parse = (value: unknown) => parseReleaseIndex(JSON.stringify(value));
   const withRelease = (change: Record<string, unknown>) => ({
-    format: 1,
+    ...index(release('0.1.0')),
     releases: [release('0.1.0'), { ...release('0.1.1'), ...change }],
   });
 
@@ -161,9 +172,9 @@ describe('parseReleaseIndex', () => {
     ['a cut-off file', JSON.stringify(index(release('0.1.1'))).slice(0, -5)],
     ['null', 'null'],
     ['a list', '[]'],
-    ['no releases', '{"format":1}'],
-    ['releases that are no list', '{"format":1,"releases":{}}'],
-    ['a release that is null', '{"format":1,"releases":[null]}'],
+    ['no releases', JSON.stringify({ ...index(), releases: undefined })],
+    ['releases that are no list', JSON.stringify({ ...index(), releases: {} })],
+    ['a release that is null', JSON.stringify({ ...index(), releases: [null] })],
     ['more nesting than the parser takes', '['.repeat(500_000)],
   ])('fails on %s', (_, text) => {
     expect(() => parseReleaseIndex(text)).toThrow(ReleaseIndexError);
@@ -174,21 +185,12 @@ describe('parseReleaseIndex', () => {
     ['no format', undefined],
     ['a format that is text', '1'],
   ])('fails on %s, and says that this app cannot read it', (_, format) => {
-    expect(() => parse({ format, releases: [] })).toThrow(
+    expect(() => parse({ ...index(), format })).toThrow(
       expect.objectContaining({ reason: 'unsupported-format' }),
     );
   });
 
   it.each<[string, Record<string, unknown>]>([
-    ['a version that is no version', { version: 'latest' }],
-    ['a version with a v', { version: 'v0.1.1' }],
-    ['a version with spaces', { version: ' 0.1.1' }],
-    ['a version with build metadata', { version: '0.1.1+7' }],
-    ['a pre-release version', { version: '0.1.1-rc.1' }],
-    ['a nightly version', { version: '0.1.1-2026122406' }],
-    ['a version that is a number', { version: 1 }],
-    ['a version number too large to compare', { version: '0.1.99999999999999999999' }],
-    ['a version listed twice', { version: '0.1.0', platforms: release('0.1.0').platforms }],
     ['no date', { date: undefined }],
     ['a date that does not exist', { date: '2026-02-30' }],
     ['a date with a time', { date: '2026-12-24T00:00:00Z' }],
@@ -198,12 +200,83 @@ describe('parseReleaseIndex', () => {
     ['notes that are text', { notes: 'Fixes' }],
     ['a note that is no text', { notes: [1] }],
     ['no platforms', { platforms: {} }],
-    ['platforms that are a list', { platforms: [manifestAddress('0.1.1')] }],
-    ['a platform key with other characters', { platforms: { '../a-b': manifestAddress('0.1.1') } }],
+    ['platforms that are a list', { platforms: [build('0.1.1')] }],
+    ['a platform key with other characters', { platforms: { '../a-b': build('0.1.1') } }],
   ])('fails on %s', (_, change) => {
     expect(() => parse(withRelease(change))).toThrow(
       expect.objectContaining({ name: 'ReleaseIndexError', reason: 'malformed' }),
     );
+  });
+
+  // With the addresses of that version, so that only the rule on versions can fail.
+  it.each<[string, unknown]>([
+    ['no version', 'latest'],
+    ['a v', 'v0.1.1'],
+    ['spaces', ' 0.1.1'],
+    ['build metadata', '0.1.1+7'],
+    ['a pre-release', '0.1.1-rc.1'],
+    ['a nightly', '0.1.1-2026122406'],
+    ['a number', 1],
+    ['nothing', undefined],
+    ['a part of five digits', '0.10000.0'],
+    ['a part too large to compare', '0.1.99999999999999999999'],
+  ])('fails on a version with %s', (_, version) => {
+    expect(() => parse(withRelease({ ...release(version as string), version }))).toThrow(
+      'entry 2: version is not X.Y.Z',
+    );
+  });
+
+  it('takes version parts up to 9999', () => {
+    expect(offer('0.1.0', parse(index(release('9999.9999.9999'))))).toBe('step 9999.9999.9999');
+  });
+
+  it('fails on a version listed twice', () => {
+    expect(() => parse(index(release('0.1.0'), release('0.1.0')))).toThrow('listed twice');
+  });
+
+  it.each<[string, unknown]>([
+    ['none', undefined],
+    ['of a test', 'novikku-release-index-test'],
+    ['in capitals', 'Novikku-Release-Index'],
+    ['in a list', ['novikku-release-index']],
+  ])('fails on another kind of file: %s', (_, kind) => {
+    expect(() => parse({ ...index(release('0.1.1')), kind })).toThrow('kind');
+  });
+
+  it.each<[string, unknown]>([
+    ['none', undefined],
+    ['null', null],
+    ['text', '1766563200'],
+    ['a fraction', 1.5],
+    ['negative', -1],
+    ['too large to count with', 2 ** 53],
+  ])('fails on a serial that is %s', (_, serial) => {
+    expect(() => parse({ ...index(release('0.1.1')), serial })).toThrow('serial');
+  });
+
+  it('returns the serial', () => {
+    expect(parse(index()).serial).toBe(1_766_563_200);
+    expect(parse({ ...index(), serial: 0 }).serial).toBe(0);
+  });
+
+  it.each<[string, unknown]>([
+    ['none', undefined],
+    ['63 digits', HASH.slice(1)],
+    ['65 digits', `${HASH}0`],
+    ['capitals', HASH.toUpperCase()],
+    ['another letter', `g${HASH.slice(1)}`],
+    ['a line break', `${HASH}\n`],
+    ['a list', [HASH]],
+  ])('fails on a hash with %s', (_, sha256) => {
+    const platforms = { [MAC]: { ...build('0.1.1'), sha256 } };
+    expect(() => parse(withRelease({ platforms }))).toThrow('sha256');
+  });
+
+  it.each<[string, unknown]>([
+    ['null', null],
+    ['only an address', manifestAddress('0.1.1')],
+  ])('fails on a platform that is %s', (_, platform) => {
+    expect(() => parse(withRelease({ platforms: { [MAC]: platform } }))).toThrow('entry 2');
   });
 
   const right = manifestAddress('0.1.1');
@@ -217,8 +290,9 @@ describe('parseReleaseIndex', () => {
     ['the address of whatever is latest', right.replace('download/v0.1.1', 'latest/download')],
     ['a query', `${right}?a`],
     ['a number', 1],
-  ])('fails on an address with %s', (_, address) => {
-    expect(() => parse(withRelease({ platforms: { [MAC]: address } }))).toThrow('address');
+  ])('fails on an address with %s', (_, manifest) => {
+    const platforms = { [MAC]: { manifest, sha256: HASH } };
+    expect(() => parse(withRelease({ platforms }))).toThrow('address');
   });
 
   it('reads thousands of releases, and refuses a file over the limit', () => {
@@ -233,5 +307,25 @@ describe('parseReleaseIndex', () => {
     expect(() => parseReleaseIndex(long('a'.repeat(room + 1)))).toThrow('too large');
     // Counted in bytes, as the Rust side does.
     expect(() => parseReleaseIndex(long('あ'.repeat(room / 2)))).toThrow('too large');
+  });
+});
+
+describe('checkSerial', () => {
+  const given = index(release('0.1.1'));
+
+  it('accepts the same index again and a newer one, and tells an older one', () => {
+    expect(checkSerial(given.serial, given)).toBe('accept');
+    expect(checkSerial(given.serial - 1, given)).toBe('accept');
+    expect(checkSerial(0, given)).toBe('accept');
+    expect(checkSerial(given.serial + 1, given)).toBe('older');
+  });
+
+  // Every comparison with these is false, which would read as "not older".
+  it.each([Number.NaN, undefined, '', -1, 1.5])('fails without a last serial (%s)', (last) => {
+    expect(() => checkSerial(last as number, given)).toThrow('last accepted serial');
+  });
+
+  it('checks an index that was only cast to the type', () => {
+    expect(() => checkSerial(0, {} as ReleaseIndex)).toThrow(ReleaseIndexError);
   });
 });

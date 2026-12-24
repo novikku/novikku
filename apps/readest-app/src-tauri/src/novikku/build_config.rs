@@ -72,6 +72,10 @@ fn check(base: &str, merged: Option<&str>, overlay: &str) -> Result<(), String> 
     Ok(())
 }
 
+fn placeholder_warning(_key: &str) -> Option<&'static str> {
+    None
+}
+
 /// The strings under `key` (one, or an array of them) in the `updater` object.
 /// The build script has no JSON parser. None of these strings holds a quote or a
 /// bracket, and anything unexpected fails the build.
@@ -132,6 +136,39 @@ mod tests {
         assert_ne!(added, OVERLAY);
         let error = check(BASE, Some(&added), OVERLAY).unwrap_err();
         assert!(error.contains(theirs), "{error}");
+    }
+
+    fn with_key(key: &str) -> Result<(), String> {
+        let ours = &updater_strings(OVERLAY, "pubkey").unwrap()[0];
+        let overlay = OVERLAY.replace(ours, key);
+        check(BASE, Some(&overlay), &overlay)
+    }
+
+    #[test]
+    fn rejects_an_empty_key() {
+        for key in ["", "  "] {
+            assert!(with_key(key).is_err(), "{key:?}");
+        }
+        assert_eq!(with_key("bm90IGEga2V5"), Ok(()));
+    }
+
+    #[test]
+    fn rejects_the_keys_of_the_test_data() {
+        for key in [
+            include_str!("fixtures/release-index/throwaway-test-key.pub"),
+            include_str!("fixtures/release-index/other-test-key.pub"),
+            include_str!("fixtures/release-index/legacy-test-key.pub"),
+        ] {
+            let error = with_key(key).unwrap_err();
+            assert!(error.contains("test data"), "{error}");
+        }
+    }
+
+    #[test]
+    fn says_that_the_placeholder_cannot_update() {
+        let warning = placeholder_warning("REPLACE_WITH_NOVIKKU_UPDATER_PUBLIC_KEY").unwrap();
+        assert!(warning.contains("cannot work until the Maintainer's key"));
+        assert_eq!(placeholder_warning("bm90IGEga2V5"), None);
     }
 
     #[test]

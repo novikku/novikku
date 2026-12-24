@@ -10,15 +10,20 @@
  * The index is one UTF-8 JSON file:
  *
  *   {
+ *     "kind": "novikku-release-index",    // the first bytes, exactly as the script writes them
  *     "format": 1,
+ *     "serial": 1766563200,               // goes up with every change
  *     "releases": [
  *       {
- *         "version": "0.1.1",             // X.Y.Z, listed once
+ *         "version": "0.1.1",             // X.Y.Z, each part up to 9999, listed once
  *         "date": "2026-12-24",
  *         "status": "normal",             // or "withdrawn", "urgent"
  *         "notes": ["Plain text", "…"],   // may be empty
  *         "platforms": {                  // at least one; the keys of latest.json
- *           "darwin-aarch64": "https://github.com/novikku/novikku/releases/download/v0.1.1/latest.json"
+ *           "darwin-aarch64": {
+ *             "manifest": "https://github.com/novikku/novikku/releases/download/v0.1.1/latest.json",
+ *             "sha256": "<64 lower-case hex digits: the hash of this platform's update file>"
+ *           }
  *         }
  *       }
  *     ]
@@ -30,34 +35,67 @@
  *   can't read an index fails, so the old address must keep serving format 1.
  * - One bad release fails the whole index. Skipping it would hide it: a
  *   misspelt "withdrawn" or "urgent" would look like an ordinary "nothing new".
- * - An address must be exactly `manifestAddress(version)`. The check is here,
- *   not in the callers, so that no flow can miss it. It does not cover where
- *   that address redirects to, nor what the manifest says.
+ * - A manifest's address must be exactly `manifestAddress(version)`, so a release's
+ *   tag must be `v<version>`. The check is here, not in the callers, so that no
+ *   flow can miss it. It does not cover where that address redirects to.
  *
  * The signature is a separate minisign file over the exact bytes of the index
- * file. `src-tauri/src/novikku/release_index.rs` checks it. What a caller does:
+ * file. `src-tauri/src/novikku/release_index.rs` checks it. The same key signs the
+ * update files, and only `kind` tells the two apart: the Maintainer's key must
+ * never sign a test index.
+ *
+ * What a caller does:
  *
  * 1. Get the bytes and the signature, and have the Rust side verify them.
  * 2. Parse the text the Rust side returned, never the text it was given.
- * 3. Treat every error, from the request, the Rust side or this file, as a
- *    failed check: say so when a person asked, and otherwise log it and try
- *    again later. Never show or record it as "up to date". Whoever controls the
- *    network could then keep people on an old version by serving rubbish.
+ * 3. Ask `checkSerial` whether the index is older than the last accepted one, and
+ *    refuse it if so.
+ * 4. Treat every error, and an older index, as a failed check: say so when a
+ *    person asked, and otherwise log it and try again later. Never show or record
+ *    it as "up to date". Whoever controls the network could then keep people on
+ *    an old version. That holds for every failure of the request, a 404 included:
+ *    a signed empty index will exist before the first release.
+ * 5. Before a downloaded file is made executable, launched or handed to an
+ *    installer, check its bytes against `sha256` and against its signature.
+ *    latest.json is not signed, and a signature does not say which version a file
+ *    is. A replaced latest.json can name the new version and carry the address and
+ *    signature of an old build. Its version must equal the chosen one too, but
+ *    only the hash shows that the file is that version.
  *
- * The signature does not say that the index is the newest. An old index, signed
- * at the time, still passes.
+ * The serial stops an old index, which still has its good signature, from hiding
+ * newer releases or bringing back a withdrawn one. The rule, which the app is to
+ * keep (P0-04b):
+ *
+ * - Rust keeps the serial of the last accepted index in a file in the app's config
+ *   folder. It is not in localStorage, and it is left out of sync and backups. An
+ *   app that has none uses the lowest serial compiled into it.
+ * - It is raised only after the signature was verified and the whole index parsed,
+ *   and never lowered.
+ * - So an index can't be started over at the same address. A true reset needs a new
+ *   index address, in a release that people install by hand.
  */
 import semver from 'semver';
 
+const KIND = 'novikku-release-index';
 const FORMAT = 1;
 const STATUSES = ['normal', 'withdrawn', 'urgent'] as const;
 const RELEASES = 'https://github.com/novikku/novikku/releases/download';
 const PLATFORM_KEY = /^[a-z]\w*(-\w+)+$/;
+const SHA256 = /^[0-9a-f]{64}$/;
+/** A larger part is a slip, and no later release could be above it. */
+const MAX_VERSION_PART = 9999;
 
 /** The largest index that is read. `release_index.rs` has the same limit. */
 export const MAX_INDEX_BYTES = 1_048_576;
 
 export type ReleaseStatus = (typeof STATUSES)[number];
+
+export interface PlatformBuild {
+  /** The address of the release's own latest.json. */
+  manifest: string;
+  /** The SHA-256 of this platform's update file, in lower-case hex. */
+  sha256: string;
+}
 
 export interface Release {
   version: string;
@@ -65,18 +103,19 @@ export interface Release {
   status: ReleaseStatus;
   /** Plain text. Show it as text, never as HTML. */
   notes: string[];
-  /** The address of this release's own latest.json, by platform key. */
-  platforms: Record<string, string>;
+  platforms: Record<string, PlatformBuild>;
 }
 
 export interface ReleaseIndex {
+  kind: typeof KIND;
   format: typeof FORMAT;
+  serial: number;
   releases: Release[];
 }
 
 export type NextRelease =
   /** `step`: the next version. `urgent`: a jump, which may pass over others. */
-  { kind: 'step' | 'urgent'; release: Release; manifest: string } | { kind: 'up-to-date' };
+  ({ kind: 'step' | 'urgent'; release: Release } & PlatformBuild) | { kind: 'up-to-date' };
 
 /** The index can't be used. It never means that there is nothing new. */
 export class ReleaseIndexError extends Error {
@@ -98,7 +137,13 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 
 /** X.Y.Z and nothing else: an index is for everyone, so it lists no pre-release. */
 const isReleaseVersion = (value: unknown): value is string =>
-  typeof value === 'string' && semver.valid(value) === value && !semver.prerelease(value);
+  typeof value === 'string' &&
+  semver.valid(value) === value &&
+  !semver.prerelease(value) &&
+  value.split('.').every((part) => Number(part) <= MAX_VERSION_PART);
+
+const isSerial = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && Number(value) >= 0;
 
 const isDate = (value: unknown) => {
   if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(value)) return false;
@@ -112,7 +157,7 @@ function checkRelease(release: unknown, position: number): asserts release is Re
   };
   need(isObject(release), 'not an object');
   const { version, date, status, notes, platforms } = release as Record<string, unknown>;
-  need(isReleaseVersion(version), 'version is not X.Y.Z');
+  need(isReleaseVersion(version), `version is not X.Y.Z with parts up to ${MAX_VERSION_PART}`);
   need(isDate(date), 'date is not YYYY-MM-DD');
   need(STATUSES.includes(status as ReleaseStatus), `status is not one of ${STATUSES.join(', ')}`);
   need(
@@ -120,16 +165,26 @@ function checkRelease(release: unknown, position: number): asserts release is Re
     'notes are not a list of text',
   );
   need(isObject(platforms) && Object.keys(platforms).length > 0, 'no platforms');
-  for (const [key, address] of Object.entries(platforms as Record<string, unknown>)) {
+  for (const [key, build] of Object.entries(platforms as Record<string, unknown>)) {
     need(PLATFORM_KEY.test(key), 'a platform key has other characters or no hyphen');
-    need(address === manifestAddress(version as string), "an address is not this release's own");
+    need(isObject(build), 'a platform is not an object');
+    const { manifest, sha256 } = build as Record<string, unknown>;
+    need(manifest === manifestAddress(version as string), "an address is not this release's own");
+    need(
+      typeof sha256 === 'string' && SHA256.test(sha256),
+      'a sha256 is not 64 lower-case hex digits',
+    );
   }
 }
 
 function checkIndex(index: unknown): asserts index is ReleaseIndex {
   if (!isObject(index)) throw new ReleaseIndexError('Release index: not an object');
+  if (index['kind'] !== KIND) throw new ReleaseIndexError(`Release index: kind is not ${KIND}`);
   if (index['format'] !== FORMAT) {
     throw new ReleaseIndexError(`Release index: format is not ${FORMAT}`, 'unsupported-format');
+  }
+  if (!isSerial(index['serial'])) {
+    throw new ReleaseIndexError('Release index: serial is not a whole number');
   }
   const releases = index['releases'];
   if (!Array.isArray(releases)) throw new ReleaseIndexError('Release index: no list of releases');
@@ -137,7 +192,7 @@ function checkIndex(index: unknown): asserts index is ReleaseIndex {
   releases.forEach((release: unknown, i) => {
     checkRelease(release, i + 1);
     if (seen.has(release.version)) {
-      throw new ReleaseIndexError(`Release index: ${release.version} is listed twice`);
+      throw new ReleaseIndexError(`Release index: entry ${i + 1}: version is listed twice`);
     }
     seen.add(release.version);
   });
@@ -157,6 +212,19 @@ export const parseReleaseIndex = (text: string): ReleaseIndex => {
   }
   checkIndex(index);
   return index;
+};
+
+/**
+ * Whether an index may be used, given the serial of the last accepted one: `older`
+ * is a replay. The same serial is the same index fetched again.
+ */
+export const checkSerial = (lastAccepted: number, index: ReleaseIndex): 'accept' | 'older' => {
+  checkIndex(index);
+  // Compared with NaN or undefined, no index would be older.
+  if (!isSerial(lastAccepted)) {
+    throw new Error('Release index: the last accepted serial is not a serial');
+  }
+  return index.serial < lastAccepted ? 'older' : 'accept';
 };
 
 /**
@@ -191,6 +259,6 @@ export const selectNextRelease = (
   const urgent = candidates.filter(({ status }) => status === 'urgent').pop();
   const release = urgent ?? candidates[0];
   if (!release) return { kind: 'up-to-date' };
-  const manifest = release.platforms[platformKey]!;
-  return { kind: urgent ? 'urgent' : 'step', release, manifest };
+  const { manifest, sha256 } = release.platforms[platformKey]!;
+  return { kind: urgent ? 'urgent' : 'step', release, manifest, sha256 };
 };

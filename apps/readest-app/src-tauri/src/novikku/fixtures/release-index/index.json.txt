@@ -1,5 +1,7 @@
 {
+  "kind": "novikku-release-index",
   "format": 1,
+  "serial": 1766563200,
   "releases": [
     {
       "version": "0.1.0",
@@ -9,8 +11,14 @@
         "First release"
       ],
       "platforms": {
-        "android-arm64": "https://github.com/novikku/novikku/releases/download/v0.1.0/latest.json",
-        "darwin-aarch64": "https://github.com/novikku/novikku/releases/download/v0.1.0/latest.json"
+        "android-arm64": {
+          "manifest": "https://github.com/novikku/novikku/releases/download/v0.1.0/latest.json",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        },
+        "darwin-aarch64": {
+          "manifest": "https://github.com/novikku/novikku/releases/download/v0.1.0/latest.json",
+          "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
       }
     },
     {
@@ -21,8 +29,14 @@
         "Withdrawn: thử nghiệm"
       ],
       "platforms": {
-        "android-arm64": "https://github.com/novikku/novikku/releases/download/v0.1.1/latest.json",
-        "darwin-aarch64": "https://github.com/novikku/novikku/releases/download/v0.1.1/latest.json"
+        "android-arm64": {
+          "manifest": "https://github.com/novikku/novikku/releases/download/v0.1.1/latest.json",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        },
+        "darwin-aarch64": {
+          "manifest": "https://github.com/novikku/novikku/releases/download/v0.1.1/latest.json",
+          "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
       }
     },
     {
@@ -33,8 +47,14 @@
         "Third release"
       ],
       "platforms": {
-        "android-arm64": "https://github.com/novikku/novikku/releases/download/v0.1.2/latest.json",
-        "darwin-aarch64": "https://github.com/novikku/novikku/releases/download/v0.1.2/latest.json"
+        "android-arm64": {
+          "manifest": "https://github.com/novikku/novikku/releases/download/v0.1.2/latest.json",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        },
+        "darwin-aarch64": {
+          "manifest": "https://github.com/novikku/novikku/releases/download/v0.1.2/latest.json",
+          "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
       }
     }
   ]
