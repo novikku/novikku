@@ -179,6 +179,10 @@ Every flag is set explicitly in every build by one script (`scripts/nvk-build-en
 | iOS TestFlight | off | off | full | on | off | off |
 | iOS App Store | off | off | off | on | off | later |
 
+The variables are `NEXT_PUBLIC_NVK_` plus `CHANNEL`, `PLUGIN_RUNTIME`, `CF_SOLVER`, `IOS_USER_SOURCES` (`full`, `off`), `IOS_WEB_IMPORT`, `UPDATER` (`on`, `notice`, `off`) and `PURCHASE`; a "–" above is `off`. The channels are `github`, `foss`, `ios-ipa`, `ios-testflight`, `ios-appstore` and `web`, which leaves everything out (a browser has no sources or updater). The table itself is in `scripts/nvk-channels.mjs`, and `src/novikku/flags.ts` is the only reader in the app.
+
+`next build` fails unless every variable is its channel's and the channel fits the target: `node scripts/nvk-build-env.mjs <channel> -- <command>`, for example `-- pnpm tauri android build`. `pnpm build-web` does this itself for `web`; every other build needs the channel named. `next dev` with no variable set takes the channel of its platform. After a build, `scripts/nvk-check-absent.mjs <channel> out` and `scripts/nvk-check-built.mjs out [unpacked app]` check the result.
+
 A disabled feature's module is replaced by a stub at build time (alias in both bundler configs, as upstream does for turso), and a check on the built app proves its marker strings are absent.
 
 ## 3.9 Server boundaries
