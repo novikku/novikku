@@ -149,6 +149,9 @@ Add each to the brief of the task named, when that task starts.
 | P0-05 security review | Every build, iOS included, already ships `out/vendor/pdfjs/quickjs-eval.wasm`, a QuickJS interpreter that `scripts/setup-pdfjs.mjs:11` copies from pdf.js for PDF scripting; no `enableScripting` was found in `src/libs` or `src/utils`. It matters if anyone argues that the iOS app holds no JavaScript interpreter | App Store phase; the Maintainer and the lawyer (A2 question 5) |
 | P0-05 security review | The target guard cannot tell the iOS channels apart: an `ios-ipa` build (solver on, user sources full) would pass for an App Store upload. `scripts/release-ios-appstore.sh:8` names no channel, so today it fails closed; it must name `ios-appstore` itself | App Store phase |
 | P0-05 reviews | `pnpm build-web:vinext` bypasses the flag check and the stubs (vinext always loads the config in the dev phase and ignores the webpack hook). The script is experimental and no workflow uses it | Phase 6 (the web build); never ship a vinext build before then |
+| P0-11 web check | In the built-in browser, Read Aloud with the default voice (Edge TTS "Aria") made no sound: every WebSocket to `api.msedgeservices.com` failed, the player still showed as playing and turned pages, no toast appeared, and a chapter download stayed at "Downloading 0/130". Not shown to be caused by P0-11, and not tried in Chrome, on `main` or in a native build | The macOS check on the integration branch (start Read Aloud with the default voice and listen); its own task if it fails there |
+| P0-11 web check | The web build has no book context menu, so "Share Book" there, "Send" and "Send to Nearby Device" were not seen | The macOS check on the integration branch |
+| P0-11 web check | With no sync provider set up, the reader menu's "Never synced" row does nothing when clicked. Upstream's behaviour | Maintainer, with the silent pull-to-refresh above |
 
 ## Phase 1: Spikes
 
