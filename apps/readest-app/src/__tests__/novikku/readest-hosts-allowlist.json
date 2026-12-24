@@ -175,6 +175,18 @@
   },
   {
     "file": "src-tauri/capabilities/default.json",
+    "found": ".readest.com",
+    "count": 2,
+    "reason": "The same with a dot at the end of the host, also on the deny list."
+  },
+  {
+    "file": "src-tauri/capabilities/default.json",
+    "found": "readest.com",
+    "count": 2,
+    "reason": "The same with a dot at the end of the host, also on the deny list."
+  },
+  {
+    "file": "src-tauri/capabilities/default.json",
     "found": ".readest.com:",
     "count": 2,
     "reason": "On the native HTTP client's deny list: requests to these addresses are refused."

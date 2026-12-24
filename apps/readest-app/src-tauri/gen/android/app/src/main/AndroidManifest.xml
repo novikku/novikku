@@ -201,7 +201,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
             <!-- NVK -->
-            <!-- Around the whole block: a build rewrites what is between the two plugin comments. -->
+            <!-- To the end of the activity: a build takes both generated blocks out and writes them again just before it. -->
             <!-- Not registered, each in a filter like the one below: Readest's app link, link scheme and OAuth redirects. -->
             <!-- <intent-filter android:autoVerify="true" > -->
             <!-- <data android:scheme="https" /> -->
@@ -225,7 +225,6 @@
                 
             </intent-filter>
             <!-- DEEP LINK PLUGIN. AUTO-GENERATED. DO NOT REMOVE. -->
-            <!-- /NVK -->
             <!-- tauri-file-associations. AUTO-GENERATED. DO NOT REMOVE. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -320,6 +319,7 @@
             
             <!-- tauri-file-associations. AUTO-GENERATED. DO NOT REMOVE. -->
         </activity>
+        <!-- /NVK -->
 
         <receiver
             android:name="androidx.media.session.MediaButtonReceiver"

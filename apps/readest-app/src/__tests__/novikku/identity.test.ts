@@ -98,6 +98,63 @@ describe('the links Novikku opens', () => {
     expect(verified).toEqual([]);
   });
 
+  // An Android build takes each generated block out of the manifest and writes it
+  // again just before `</activity>`. A port of `insert_into_xml` in
+  // packages/tauri/crates/tauri-utils/src/build.rs and of `intent_filter` in the
+  // deep-link plugin's build.rs, so that a build changes nothing we committed:
+  // neither what it registers nor where our markers are.
+  it('stay as they are committed when an Android build writes the manifest again', () => {
+    const committed = read('gen/android/app/src/main/AndroidManifest.xml');
+    const comment = (id: string) => `<!-- ${id}. AUTO-GENERATED. DO NOT REMOVE. -->`;
+    const insert = (text: string, id: string, contents: string) => {
+      const written: string[] = [];
+      let inBlock = false;
+      for (const line of text.split('\n')) {
+        if (line.includes(comment(id))) {
+          inBlock = !inBlock;
+          continue;
+        }
+        if (inBlock) continue;
+        const at = line.indexOf('</activity>');
+        if (at >= 0) {
+          const block = [comment(id), ...contents.split('\n'), comment(id)];
+          written.push(...block.map((content) => ' '.repeat(at + 4) + content));
+        }
+        written.push(line);
+      }
+      return written.join('\n');
+    };
+    const filters = config(...OVERLAY).plugins['deep-link'].mobile.map(
+      ({ scheme, host, appLink }) =>
+        [
+          `<intent-filter ${appLink ? 'android:autoVerify="true" ' : ''}>`,
+          '    <action android:name="android.intent.action.VIEW" />',
+          '    <!-- ChromeOS ARC++ uses a different action for deep links -->',
+          '    <action android:name="org.chromium.arc.intent.action.VIEW" />',
+          '    <category android:name="android.intent.category.DEFAULT" />',
+          '    <category android:name="android.intent.category.BROWSABLE" />',
+          ...scheme.map((name) => `    <data android:scheme="${name}" />`),
+          `    ${host ? `<data android:host="${host}" />` : ''}`,
+          // No path, pattern, prefix or suffix.
+          ...Array.from({ length: 4 }, () => '    '),
+          '</intent-filter>',
+        ].join('\n'),
+    );
+    const files = 'tauri-file-associations';
+    const associations = committed
+      .split(comment(files))[1]!
+      .split('\n')
+      .slice(1, -1)
+      .map((line) => line.slice(12));
+
+    let built = insert(committed, 'DEEP LINK PLUGIN', filters.join('\n'));
+    built = insert(built, files, associations.join('\n'));
+    expect(built).toBe(committed);
+
+    const ours = built.slice(built.lastIndexOf('<!-- NVK -->'), built.lastIndexOf('<!-- /NVK -->'));
+    expect(ours).toContain('android:scheme="novikku"');
+  });
+
   it.each(['Info-ios.plist', 'gen/apple/Readest_iOS/Info.plist'])('are its own in %s', (file) => {
     const types = [...(plist(file)['CFBundleURLTypes']?.children ?? [])];
     expect(types.map((type) => strings(type.querySelector('array')!))).toEqual([['novikku']]);
@@ -126,8 +183,11 @@ describe('the Apple identity', () => {
   // The Tauri CLI writes APPLE_DEVELOPMENT_TEAM into the app's own target, so the
   // project sets nothing there. The extensions read a variable it passes on.
   it.each([
-    ['gen/apple/project.yml', /^\s*DEVELOPMENT_TEAM: (.*)$/],
-    ['gen/apple/Readest.xcodeproj/project.pbxproj', /^\s*DEVELOPMENT_TEAM = (.*);$/],
+    ['gen/apple/project.yml', /^\s*["']?DEVELOPMENT_TEAM(?:\[.*?\])?["']?\s*: (.*)$/],
+    [
+      'gen/apple/Readest.xcodeproj/project.pbxproj',
+      /^\s*"?DEVELOPMENT_TEAM(?:\[.*?\])?"?\s*= (.*);$/,
+    ],
   ])('takes the team of the extensions from the environment in %s', (file, setting) => {
     const lines = read(file)
       .split('\n')
@@ -152,16 +212,24 @@ describe('the Apple identity', () => {
 
 describe('the native HTTP client', () => {
   it('is refused every address of Readest', () => {
-    const { permissions } = JSON.parse(read('capabilities/default.json')) as {
+    const { permissions, platforms } = JSON.parse(read('capabilities/default.json')) as {
       permissions: (string | { identifier: string; allow?: unknown; deny?: { url: string }[] })[];
+      platforms?: string[];
     };
+    // A capability without the key holds on every platform.
+    expect(platforms).toBeUndefined();
     const http = permissions.find((p) => typeof p === 'object' && p.identifier === 'http:default');
     const deny = (typeof http === 'object' ? http.deny : undefined) ?? [];
     const isDenied = (url: string) => deny.some((entry) => new URLPattern(entry.url).test(url));
-    expect(isDenied('https://web.readest.com/o/book/abc?cfi=x')).toBe(true);
-    expect(isDenied('http://web.readest.com:8080/')).toBe(true);
-    expect(isDenied('https://readest.com/')).toBe(true);
+    // A final dot is the same host by its full name.
+    for (const scheme of ['https', 'http'])
+      for (const host of ['readest.com', 'web.readest.com', 'a.b.readest.com'])
+        for (const rest of ['/', '/o/book/abc?cfi=x', ':8080/', './', './feed', '.:8080/']) {
+          const url = `${scheme}://${host}${rest}`;
+          expect([url, isDenied(url)]).toEqual([url, true]);
+        }
     expect(isDenied('https://notreadest.com/')).toBe(false);
+    expect(isDenied('https://readest.com.example.com/')).toBe(false);
     expect(isDenied('https://example.com/readest.com')).toBe(false);
     expect(JSON.stringify(http)).not.toMatch(/"allow":.*readest\.com.*"deny"/);
   });

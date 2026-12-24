@@ -130,6 +130,18 @@
         },
         {
           "url": "http://readest.com:*"
+        },
+        {
+          "url": "https://*.readest.com.:*"
+        },
+        {
+          "url": "http://*.readest.com.:*"
+        },
+        {
+          "url": "https://readest.com.:*"
+        },
+        {
+          "url": "http://readest.com.:*"
         }
       ]
     },
