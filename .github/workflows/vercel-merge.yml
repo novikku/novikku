@@ -11,6 +11,10 @@ permissions:
   contents: read
 jobs:
   build_and_deploy:
+    # NVK -->
+    # Never in Novikku: it deploys to production.
+    if: false
+    # NVK <--
     runs-on: ubuntu-latest
     permissions:
       contents: read

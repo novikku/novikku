@@ -27,6 +27,10 @@ concurrency:
 
 jobs:
   compute-version:
+    # NVK -->
+    # Never in Novikku: nightly builds are published to Readest's storage.
+    if: false
+    # NVK <--
     runs-on: ubuntu-latest
     outputs:
       nightly_version: ${{ steps.v.outputs.nightly_version }}
@@ -42,6 +46,10 @@ jobs:
           echo "nightly_version=${BASE}-${STAMP}" >> "$GITHUB_OUTPUT"
 
   build:
+    # NVK -->
+    # Never in Novikku: nightly builds are published to Readest's storage.
+    if: false
+    # NVK <--
     needs: compute-version
     permissions:
       contents: read
@@ -295,8 +303,8 @@ jobs:
           access_key_id = $RELEASE_R2_ACCESS_KEY_ID
           secret_access_key = $RELEASE_R2_SECRET_ACCESS_KEY
           endpoint = https://${RELEASE_R2_ACCOUNT_ID}.r2.cloudflarestorage.com
-          # NVK <--
           EOF
+          # NVK <--
 
       # ──────────────────────────── ANDROID ────────────────────────────
       # `pnpm tauri android init` + `git checkout .` reverts tracked files
@@ -321,6 +329,13 @@ jobs:
           ANDROID_KEY_BASE64: ${{ secrets.ANDROID_KEY_BASE64 }}
           # NVK <--
         run: |
+          # NVK -->
+          # Kept in shell variables, which no command of the build inherits.
+          key_alias=$ANDROID_KEY_ALIAS
+          key_password=$ANDROID_KEY_PASSWORD
+          key_base64=$ANDROID_KEY_BASE64
+          unset ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ANDROID_KEY_BASE64
+          # NVK <--
           version="${{ needs.compute-version.outputs.nightly_version }}"
           cd apps/readest-app/
           rm -rf src-tauri/gen/android
@@ -338,11 +353,9 @@ jobs:
           # echo "keyAlias=<secret>" > keystore.properties
           # echo "password=<secret>" >> keystore.properties
           # base64 -d <<< "<secret>" > $RUNNER_TEMP/keystore.jks
-          echo "keyAlias=$ANDROID_KEY_ALIAS" > keystore.properties
-          echo "password=$ANDROID_KEY_PASSWORD" >> keystore.properties
-          base64 -d <<< "$ANDROID_KEY_BASE64" > $RUNNER_TEMP/keystore.jks
-          # The build that follows reads the files, not these.
-          unset ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ANDROID_KEY_BASE64
+          echo "keyAlias=$key_alias" > keystore.properties
+          echo "password=$key_password" >> keystore.properties
+          base64 -d <<< "$key_base64" > $RUNNER_TEMP/keystore.jks
           # NVK <--
           echo "storeFile=$RUNNER_TEMP/keystore.jks" >> keystore.properties
           popd
@@ -669,8 +682,8 @@ jobs:
           access_key_id = $RELEASE_R2_ACCESS_KEY_ID
           secret_access_key = $RELEASE_R2_SECRET_ACCESS_KEY
           endpoint = https://${RELEASE_R2_ACCOUNT_ID}.r2.cloudflarestorage.com
-          # NVK <--
           EOF
+          # NVK <--
 
       - name: upload plugin zip to R2
         run: |
@@ -683,7 +696,11 @@ jobs:
 
   assemble-manifest:
     needs: [compute-version, build]
-    if: ${{ always() && needs.build.result != 'cancelled' }}
+    # NVK -->
+    # Never in Novikku: nightly builds are published to Readest's storage.
+    # if: ${{ always() && needs.build.result != 'cancelled' }}
+    if: false
+    # NVK <--
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -710,8 +727,8 @@ jobs:
           access_key_id = $RELEASE_R2_ACCESS_KEY_ID
           secret_access_key = $RELEASE_R2_SECRET_ACCESS_KEY
           endpoint = https://${RELEASE_R2_ACCOUNT_ID}.r2.cloudflarestorage.com
-          # NVK <--
           EOF
+          # NVK <--
 
       - name: assemble + atomically promote latest.json
         run: |

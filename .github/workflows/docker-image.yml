@@ -3,14 +3,15 @@ name: Publish Docker image
 on:
   workflow_dispatch:
   # NVK -->
-  # Off in Novikku (D11): no image is pushed on every commit.
+  # Off in Novikku (D11): no image is pushed on a commit or a published release
+  # until the server phase. Manual only.
   # push:
   #   branches:
   #     - main
+  # release:
+  #   types:
+  #     - published
   # NVK <--
-  release:
-    types:
-      - published
 
 concurrency:
   group: publish-docker-image-${{ github.event.release.tag_name || github.ref }}
