@@ -7,7 +7,10 @@
 /// **Important**: Thumbnails and previews are only shown when Novikku.exe is the default
 /// application for the file type.
 ///
+// NVK -->
+// /// ## CLSID: {A1B2C3D4-E5F6-7890-ABCD-EF1234567890}
 /// ## CLSID: {77572C0B-4754-47C2-8BC1-B1F030037FC6}
+// NVK <--
 use std::cell::UnsafeCell;
 use std::ffi::c_void;
 use std::path::PathBuf;
@@ -51,8 +54,12 @@ use crate::preview::{create_preview_window, destroy_preview_window};
 // CLSID for Readest Thumbnail Provider
 // ─────────────────────────────────────────────────────────────────────────────
 
+// NVK -->
+// /// CLSID: {A1B2C3D4-E5F6-7890-ABCD-EF1234567890}
+// pub const CLSID_READEST_THUMBNAIL: GUID = GUID::from_u128(0xA1B2C3D4_E5F6_7890_ABCD_EF1234567890);
 /// CLSID: {77572C0B-4754-47C2-8BC1-B1F030037FC6}
 pub const CLSID_READEST_THUMBNAIL: GUID = GUID::from_u128(0x77572C0B_4754_47C2_8BC1_B1F030037FC6);
+// NVK <--
 
 /// Supported file extensions
 pub const SUPPORTED_EXTENSIONS: &[&str] = &[
@@ -699,11 +706,17 @@ mod tests {
 
     #[test]
     fn claims_only_free_or_own_slots() {
+        // NVK -->
+        // let ours = "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}";
         let ours = "{77572C0B-4754-47C2-8BC1-B1F030037FC6}";
+        // NVK <--
         assert!(may_claim_slot(None, ours));
         assert!(may_claim_slot(Some(""), ours));
         assert!(may_claim_slot(
+            // NVK -->
+            // Some("{a1b2c3d4-e5f6-7890-abcd-ef1234567890}"),
             Some("{77572c0b-4754-47c2-8bc1-b1f030037fc6}"),
+            // NVK <--
             ours
         ));
         // Edge's PDF previewer

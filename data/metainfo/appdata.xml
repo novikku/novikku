@@ -7,7 +7,10 @@
 
   <description>
     <p>Novikku is a modern, feature-rich ebook reader designed for avid readers offering seamless cross-platform access, powerful tools, and an intuitive interface to elevate your reading experience.</p>
+    <!-- NVK -->
+    <!-- <p>Built as a modern rewrite of Foliate, Readest leverages Next.js 15 and Tauri v2 to deliver a smooth, cross-platform experience across macOS, Windows, Linux, Android, iOS, and the Web.</p> -->
     <p>A fork of Readest, itself a modern rewrite of Foliate, Novikku leverages Next.js 15 and Tauri v2 to deliver a smooth, cross-platform experience across macOS, Windows, Linux, Android, iOS, and the Web.</p>
+    <!-- /NVK -->
     <p>Whether you're analyzing complex texts, immersing yourself in stories, or exploring new ideas, Novikku adapts to your needs with powerful features for deep, thoughtful reading.</p>
     <p>Key features include:</p>
     <ul>
@@ -51,9 +54,13 @@
     <keyword>sync</keyword>
   </keywords>
 
+  <!-- NVK -->
+  <!-- <url type="help">https://github.com/readest/readest/wiki</url> -->
+  <!-- <url type="donation">https://github.com/sponsors/readest</url> -->
   <url type="homepage">https://github.com/novikku/novikku</url>
   <url type="bugtracker">https://github.com/novikku/novikku/issues</url>
   <url type="vcs-browser">https://github.com/novikku/novikku</url>
+  <!-- /NVK -->
 
   <launchable type="desktop-id">app.novikku.desktop</launchable>
 

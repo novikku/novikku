@@ -60,6 +60,13 @@ mod macos;
 mod media_proxy;
 mod mobi_parser;
 mod nightly_update;
+// NVK -->
+// Used by build.rs; here for its tests.
+#[cfg(test)]
+#[allow(dead_code)]
+#[path = "novikku/build_config.rs"]
+mod nvk_build_config;
+// NVK <--
 mod parser_common;
 mod pdf_parser;
 mod range_file;

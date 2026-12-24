@@ -226,7 +226,9 @@
 		<dict>
 			<key>CFBundleURLSchemes</key>
 			<array>
+				<!-- NVK -->
 				<string>novikku</string>
+				<!-- /NVK -->
 				<string>readest</string>
 			</array>
 			<key>CFBundleURLName</key>

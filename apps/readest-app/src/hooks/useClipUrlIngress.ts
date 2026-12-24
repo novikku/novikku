@@ -212,7 +212,11 @@ export function useClipUrlIngress() {
       //   - Custom URL scheme (fallback):
       //       novikku://clip?url=<encoded>
       const isClipUrl =
+        // NVK -->
+        // url.startsWith('readest://clip?') ||
+        // url.startsWith('readest://clip/') ||
         /^(?:novikku|readest):\/\/clip[?/]/.test(url) ||
+        // NVK <--
         /^https:\/\/web\.readest\.com\/clip(?:[/?].*)?$/i.test(url);
       if (isClipUrl) {
         try {

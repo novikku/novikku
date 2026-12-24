@@ -1049,8 +1049,10 @@ export const CJK_FONTS_PATTENS = new RegExp(
 
 export const BOOK_IDS_SEPARATOR = '+';
 
-// 'https://readest.com?utm_source=readest_web'
+// NVK -->
+// export const DOWNLOAD_READEST_URL = 'https://readest.com?utm_source=readest_web';
 export const DOWNLOAD_READEST_URL = 'https://github.com/novikku/novikku/releases/latest';
+// NVK <--
 
 // NVK -->
 // Novikku runs no server and never contacts Readest's. `.invalid` never resolves
@@ -1083,16 +1085,25 @@ export const SHARE_TOKEN_LENGTH = 22;
 export const SHARE_PRESIGN_TTL_SECONDS = 300;
 export const SHARE_CFI_MAX_LENGTH = 512;
 
+// NVK -->
+// const LATEST_DOWNLOAD_BASE_URL = 'https://download.readest.com/releases';
 const LATEST_DOWNLOAD_BASE_URL = 'https://github.com/novikku/novikku/releases/latest/download';
+// NVK <--
 
 export const READEST_UPDATER_FILE = `${LATEST_DOWNLOAD_BASE_URL}/latest.json`;
 
+// NVK -->
+// export const READEST_CHANGELOG_FILE = `${LATEST_DOWNLOAD_BASE_URL}/release-notes.json`;
 // Not the release asset: GitHub sends no CORS header for those, and the web app reads this too.
 export const READEST_CHANGELOG_FILE =
   'https://raw.githubusercontent.com/novikku/novikku/main/apps/readest-app/release-notes.json';
+// NVK <--
 
+// NVK -->
+// export const READEST_NIGHTLY_UPDATER_FILE = 'https://download.readest.com/nightly/latest.json';
 export const READEST_NIGHTLY_UPDATER_FILE =
   'https://github.com/novikku/novikku/releases/download/nightly/latest.json';
+// NVK <--
 
 // Public (verification) key, identical to src-tauri/tauri.conf.json `updater.pubkey`.
 // Used to verify nightly artifacts in the custom install flows (portable /
