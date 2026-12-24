@@ -13,8 +13,11 @@ Paths are relative to `apps/readest-app/` unless they start with `/`. `F/` is `p
 | 2026-12-24 | Keep all five OPDS catalogues Readest suggests (Project Gutenberg, Standard Ebooks, ManyBooks, Unglue.it, Fireside Folio), unchanged. | D13, P0-10 |
 | 2026-12-24 | Android developer verification is the Maintainer's choice, not a requirement of the plan. Not decided yet. | §0 item 10, risk 12 |
 | 2026-12-24 | Plan approved. | All |
+| 2026-12-24 | D14 approved with two choices: F-Droid builds are reproducible, so the F-Droid copy carries our signature; IzzyOnDroid is skipped, and no request is sent to it. | D14, Phases 2 and 4, risk 10 |
+| 2026-12-24 | D15 confirmed: upstream behaviour that Novikku switches off stays live behind a marked guard that reads a switch, where upstream's tests cover it. Addresses and keys are still commented out. | D15, every task that switches off upstream behaviour |
+| 2026-12-24 | Nearby BookDrop is opt-in in Novikku: off until the user turns it on in Settings, so a first launch opens no listener on the local network and announces nothing. Upstream Readest has it on by default. | P0-11 |
 
-Still open, with a recommendation in this file: D11 (workflows), D12 (markers on existing rebrand changes), D14 (store order). The full list is in [plan.md](plan.md) §8, "Waiting on the Maintainer".
+Still open, with a recommendation in this file: D11 (workflows), D12 (markers on existing rebrand changes). The full list is in [plan.md](plan.md) §8, "Waiting on the Maintainer".
 
 ## How to record a decision
 
@@ -130,9 +133,13 @@ Disabling means commenting out the trigger inside `# NVK` markers, as was done f
 - **Decided by the Maintainer: keep all five catalogues Readest suggests** (Project Gutenberg, Standard Ebooks, ManyBooks, Unglue.it, Fireside Folio). `CatalogManager.tsx:62-98` stays as upstream has it, which also means no fork edit there. They remain suggestions the user adds, hidden on App Store builds as upstream already does.
 - Notes to keep in the reviewed list, for later decisions only: Standard Ebooks' full feed needs the user's own patron login; ManyBooks' terms could not be read (bot check); Unglue.it's terms limit its service to personal, non-commercial use, which matters only if a paid App Store version shows it; Fireside Folio aggregates works with mixed rights.
 
-**D14. FOSS and store order (A2 question 9).** GitHub APK from Phase 0, with an Obtainium entry in the README. F-Droid submission after Phase 4, built reproducibly so our signature is used, decided before first inclusion. IzzyOnDroid: ask once with full disclosure; expect no. Flathub: after Phase 4, with a manifest and submission written by the Maintainer. Moving between GitHub and store builds: same signature if reproducible, otherwise backup and restore.
+**D14. FOSS and store order (A2 question 9).** Approved by the Maintainer on 2026-12-24.
+- GitHub APK from Phase 0, with an Obtainium entry in the README.
+- F-Droid submission after Phase 4, built reproducibly so our signature is used. The Maintainer chose reproducible builds, so GitHub and F-Droid builds share one signature and a user can move between them without backup and restore.
+- IzzyOnDroid: skipped by the Maintainer's decision. No request is sent. The recommendation had been to ask once with full disclosure and expect no.
+- Flathub: after Phase 4, if the Maintainer wants it, with a manifest and submission written by the Maintainer.
 
-**D15. Switching off upstream behaviour: a switch, not a commented-out block, where upstream's tests cover it (2026-12-24, proposed by the orchestrator; the Maintainer can reverse it).**
+**D15. Switching off upstream behaviour: a switch, not a commented-out block, where upstream's tests cover it (2026-12-24, proposed by the orchestrator; confirmed by the Maintainer the same day).**
 - Context: prompt 3.6 says to comment out upstream code that we switch off. P0-01 did that for Readest Cloud's default and for sign-in. Upstream's tests assert that behaviour, so 30 upstream test files needed 48 marked edits, 19 more tests failed in the CI browser lane, and several test names ended up contradicting their assertions. Every one of those edits is a future merge conflict.
 - Options: (A) comment the code out and edit every upstream test that covered it; (B) leave upstream's code as it is and put one marked guard in front of it, reading a switch in `src/novikku/readestServices.ts`. The unit and browser test setups mock the switches on, so upstream's tests run untouched against upstream's behaviour, and Novikku's own tests under `src/__tests__/novikku/` cover what we ship, with the switches off.
 - Choice: **B** where upstream's tests cover the behaviour. **A** stays the rule for data and addresses (hosts, keys, `.env`, workflow lines), where a switch would leave a live Readest address in the code.
