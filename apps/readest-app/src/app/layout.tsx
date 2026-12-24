@@ -15,8 +15,11 @@ const title = 'Novikku Web — Free Online EPUB Reader';
 const description =
   'Read EPUB, PDF and other ebooks in your browser with Novikku: free, no install, ' +
   'with highlights, notes and read aloud. Syncs with the Novikku apps.';
+// NVK -->
+// const previewImage = 'https://cdn.readest.com/images/open_graph_preview_read_now.png';
 const previewImage =
   'https://raw.githubusercontent.com/novikku/novikku/main/data/novikku-social-preview.png';
+// NVK <--
 
 export const metadata: Metadata = {
   metadataBase: new URL(url),
@@ -35,7 +38,10 @@ export const metadata: Metadata = {
     },
   ],
   icons: {
+    // NVK -->
+    // icon: [{ url: '/icon.png' }, { url: '/favicon.ico' }],
     icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }, { url: '/favicon.ico' }],
+    // NVK <--
     apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
   },
   appleWebApp: {

@@ -74,7 +74,9 @@
         <string>app.novikku</string>
         <key>CFBundleURLSchemes</key>
         <array>
+          <!-- NVK -->
           <string>novikku</string>
+          <!-- /NVK -->
           <string>readest</string>
         </array>
       </dict>

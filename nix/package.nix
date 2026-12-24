@@ -150,7 +150,12 @@ rustPlatform.buildRustPackage (finalAttrs: {
         '"beforeBuildCommand": "pnpm build"' \
       --replace-fail '"createUpdaterArtifacts": true' '"createUpdaterArtifacts": false' \
       --replace-fail '"productName": "Novikku"' '"productName": "novikku"'
-    jq 'del(.plugins."deep-link")' src-tauri/tauri.conf.json | sponge src-tauri/tauri.conf.json
+    # NVK -->
+    # jq 'del(.plugins."deep-link")' src-tauri/tauri.conf.json | sponge src-tauri/tauri.conf.json
+    # The hook runs the Tauri CLI itself, so Novikku's overlay is merged here.
+    jq --slurp '.[0] * .[1] | del(.plugins."deep-link")' \
+      src-tauri/tauri.conf.json src-tauri/tauri.novikku.conf.json | sponge src-tauri/tauri.conf.json
+    # NVK <--
     substituteInPlace src/services/constants.ts \
       --replace-fail "autoCheckUpdates: true" "autoCheckUpdates: false" \
       --replace-fail "telemetryEnabled: true" "telemetryEnabled: false"

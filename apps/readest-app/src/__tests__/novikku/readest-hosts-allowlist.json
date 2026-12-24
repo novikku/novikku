@@ -189,6 +189,18 @@
     "file": "src-tauri/tauri.conf.json",
     "found": "web.readest.com",
     "count": 1,
+    "reason": "App link host in Readest's own list. src-tauri/tauri.novikku.conf.json replaces the list in every build."
+  },
+  {
+    "file": "src-tauri/tauri.conf.json",
+    "found": "download.readest.com/releases/latest.json",
+    "count": 1,
+    "reason": "Readest's updater address. src-tauri/tauri.novikku.conf.json replaces it, and src-tauri/build.rs refuses to build without that."
+  },
+  {
+    "file": "src-tauri/tauri.novikku.conf.json",
+    "found": "web.readest.com",
+    "count": 1,
     "reason": "App link host that Tauri registers in native builds. P0-07 removes it."
   },
   {

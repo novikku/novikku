@@ -196,6 +196,14 @@ jobs:
         run: |
           pnpm format:check || (pnpm format && git diff && exit 1)
 
+      # NVK -->
+      # `pnpm lint` compares Readest's files with the commit we are based on.
+      # The checkout has one commit only.
+      - name: fetch the Readest commit we are based on
+        working-directory: apps/readest-app
+        run: git fetch --no-tags --depth=1 origin "$(node -p "require('./src/novikku/upstream.json').commit")"
+      # NVK <--
+
       # pnpm lint here is web-only (tsc + biome). The koplugin syntax check
       # (lint:lua) runs in the test_extensions job, which installs LuaJIT only
       # when the koplugin sources changed.
