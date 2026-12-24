@@ -79,14 +79,16 @@ pnpm --filter @readest/readest-app setup-vendors
 
 ### 4. Build for Development
 
+<!-- NVK -->
 ```bash
 # Start development for the Tauri app
 pnpm tauri dev
 # or start development for the Web app
 pnpm dev-web
 # preview with OpenNext build for the Web app
-pnpm preview
+node apps/readest-app/scripts/nvk-build-env.mjs web -- pnpm --filter @readest/readest-app preview
 ```
+<!-- /NVK -->
 
 #### Android
 
@@ -122,11 +124,15 @@ pnpm tauri ios dev --host
 
 ### 5. Build for Production
 
+<!-- NVK -->
+Every build names its channel (`docs/novikku/architecture.md` §3.8):
+
 ```bash
-pnpm tauri build
-pnpm tauri android build
-pnpm tauri ios build
+node apps/readest-app/scripts/nvk-build-env.mjs github -- pnpm tauri build
+node apps/readest-app/scripts/nvk-build-env.mjs github -- pnpm tauri android build
+node apps/readest-app/scripts/nvk-build-env.mjs ios-ipa -- pnpm tauri ios build
 ```
+<!-- /NVK -->
 
 Please refer to our release script if you experience any issues:
 https://github.com/novikku/novikku/blob/main/.github/workflows/release.yml
@@ -166,9 +172,12 @@ The only extension needed is [biome-zed](https://github.com/biomejs/biome-zed), 
 
 Check that your code follows the project's style guidelines by running:
 
+<!-- NVK -->
 ```bash
-pnpm build
+# from apps/readest-app
+node scripts/nvk-build-env.mjs github -- pnpm build
 ```
+<!-- /NVK -->
 
 Please also make a manual, functional test of your changes. When all that's done, it's time to file a pull request to upstream and fill out the title and body appropriately.
 

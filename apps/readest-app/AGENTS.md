@@ -17,13 +17,14 @@ Merge Readest with the `merge-upstream` skill. After a merge, `src/__tests__/i18
 
 ## Common Commands
 
+<!-- NVK -->
 ```bash
 # Development
 pnpm dev-web               # Web-only dev server (no Rust compilation needed)
 pnpm tauri dev             # Desktop dev with Tauri (compiles Rust backend); on Linux this is the CEF runtime (needs Rust >= 1.95)
 
 # Building
-pnpm build                 # Build Next.js for Tauri
+node scripts/nvk-build-env.mjs <channel> -- pnpm build  # Build Next.js for Tauri; native builds (pnpm tauri build) need the same prefix
 pnpm build-web             # Build Next.js for web deployment
 
 # Testing (see [docs/testing.md](docs/testing.md) for full details)
@@ -46,6 +47,7 @@ pnpm clippy:check          # Lint Rust code (src-tauri)
 # Dictionary tooling
 pnpm dictionary:yomitan:convert <input.zip> [output.rdict]  # Build a portable Yomitan dictionary
 ```
+<!-- /NVK -->
 
 ### Source Layout
 
