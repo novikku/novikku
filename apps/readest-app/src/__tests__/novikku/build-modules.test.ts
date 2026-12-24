@@ -156,6 +156,44 @@ describe('one door into a module folder', () => {
   }, 60_000);
 });
 
+/** The `paths` keys of a tsconfig through which a file in src/novikku can be named. */
+const aliasesInto = (paths: Record<string, string[]>) =>
+  Object.entries(paths)
+    .filter(([, targets]) =>
+      targets.some((target) => {
+        const [start = ''] = target.replace(/^\.\//, '').split('*');
+        const folder = 'src/novikku/';
+        return folder.startsWith(start) || start.startsWith(folder);
+      }),
+    )
+    .map(([key]) => key);
+
+// The door test reads `@/…` and relative paths. Another alias would be a way in
+// that it does not see.
+describe('the names that lead into src/novikku', () => {
+  const json = (file: string) => JSON.parse(readFileSync(join(APP_ROOT, file), 'utf8'));
+
+  it.each([
+    ['./src/*'],
+    ['./*'],
+    ['src/novikku/*'],
+    ['./src/nov*'],
+    ['./src/novikku/source/sandbox'],
+  ])('include an alias to %s', (target) => {
+    expect(aliasesInto({ '#a': [target] })).toEqual(['#a']);
+  });
+
+  it('are only `@/*` in tsconfig.json', () => {
+    const { compilerOptions } = json('tsconfig.json');
+    expect(compilerOptions.baseUrl).toBeUndefined();
+    expect(aliasesInto(compilerOptions.paths)).toEqual(['@/*']);
+  });
+
+  it('include no `imports` of package.json', () => {
+    expect(json('package.json').imports).toBeUndefined();
+  });
+});
+
 /** Whether a top-level statement assigns the marker to a property of globalThis. */
 const hasLiveMarker = async (code: string, file: string, marker: string) =>
   parseAst(await toJs(code, file)).body.some((statement) => {
@@ -175,7 +213,11 @@ const unmarked = async (folder: string, marker: string): Promise<string[]> => {
   for (const file of filesBelow(folder)) {
     const name = relative(folder, file);
     if (!CODE.test(file)) problems.push(`${name}: not code, so it cannot carry the marker`);
-    else if (!(await hasLiveMarker(readFileSync(file, 'utf8'), file, marker))) {
+    // The bytes too: a bundler may copy a file into the output as it stands, and
+    // nvk-check-absent.mjs then searches it for the marker's text.
+    else if (!readFileSync(file, 'utf8').includes(marker)) {
+      problems.push(`${name}: the marker is not written out in one piece, unescaped`);
+    } else if (!(await hasLiveMarker(readFileSync(file, 'utf8'), file, marker))) {
       problems.push(`${name}: no top-level statement sets the marker`);
     }
   }

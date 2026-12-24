@@ -38,7 +38,8 @@ const TABLE = {
  *    created inside the folder.
  * 2. Every code file in the folder sets the marker in a top-level statement,
  *    `(globalThis as …).__name = '<marker>';`, which no bundler may drop while
- *    it keeps other code of the file.
+ *    it keeps other code of the file. Write the marker out in one piece and
+ *    unescaped: a file can be copied into the output as it stands.
  * 3. Nothing but code. A JSON, CSS or wasm file cannot carry the marker: one
  *    needs an entry here with its own way of being left out, or stays out.
  */

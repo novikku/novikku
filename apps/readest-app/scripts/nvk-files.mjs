@@ -31,6 +31,14 @@ export const filesAt = (path, { linksInside = false } = {}) => {
   return walk(path);
 };
 
+/** As searchFile, for bytes already in memory. */
+export const searchBytes = (bytes, search) => {
+  for (let start = 0; ; start += PIECE - OVERLAP) {
+    search(bytes.toString('latin1', start, start + PIECE), start === 0);
+    if (start + PIECE >= bytes.length) return;
+  }
+};
+
 /**
  * Calls `search` with a file's bytes as text, one character a byte, so binaries
  * can be searched. A large file comes in pieces that overlap, so that a match
@@ -68,10 +76,12 @@ export const recordsIn = (text) =>
   );
 
 /**
- * A line of a failed check. It starts with `NVK:` and has no line break, so
- * that nothing read from a build is a command to the CI log.
+ * A line of a failed check. It starts with `NVK:` and has no line break or other
+ * control character, so that nothing read from a build is a command to the CI
+ * log or the terminal.
  */
 export const problemLine = (text) =>
   `NVK: ${String(text)
     .replace(/[\r\n]+/g, ' ')
+    .replace(/\p{Cc}/gu, '')
     .replaceAll('##[', '## [')}`;

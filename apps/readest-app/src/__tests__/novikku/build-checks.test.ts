@@ -172,6 +172,145 @@ describe('scripts/nvk-check-absent.mjs', () => {
   });
 });
 
+// The scripts in a tree of their own, so that the source they compare the
+// output with is fixture too.
+describe('scripts/nvk-check-absent.mjs: copies of the source', () => {
+  const FOLDER = 'src/novikku/source/sandbox';
+  const ios = record({ channel: 'ios-ipa' });
+  const SOURCE = 'export const run = () => 1;\n';
+  const RULES = '{"rule":true}';
+  const scripts = Object.fromEntries(
+    ['nvk-check-absent.mjs', 'nvk-channels.mjs', 'nvk-files.mjs'].map((name) => [
+      `scripts/${name}`,
+      readFileSync(join(APP_ROOT, 'scripts', name)),
+    ]),
+  );
+
+  const check = (files: Record<string, string>, source: Record<string, string>) => {
+    const dir = tree({
+      ...scripts,
+      ...source,
+      ...Object.fromEntries(Object.entries(files).map(([f, text]) => [`out/${f}`, text])),
+    });
+    return spawnSync(
+      process.execPath,
+      [join(dir, 'scripts/nvk-check-absent.mjs'), 'ios-ipa', join(dir, 'out')],
+      { encoding: 'utf8' },
+    );
+  };
+  const source = {
+    [`${FOLDER}/deep/evaluator.ts`]: SOURCE,
+    [`${FOLDER}/rules.json`]: RULES,
+    [`${FOLDER}/empty.ts`]: '',
+  };
+
+  it.each([
+    ['an unmarked file', '_next/static/media/a.1x2y.ts', SOURCE, 'deep/evaluator.ts'],
+    ['a JSON file', '_next/static/media/b.json', RULES, 'rules.json'],
+  ])('fails on %s copied into the output, under any name', (_, file, content, from) => {
+    const result = check({ [CHUNK]: bundle(ios), [file]: content }, source);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain(file);
+    expect(result.stderr).toContain(`${FOLDER}/${from}`);
+  });
+
+  it('passes other files, raw workers and empty files among them', () => {
+    const result = check(
+      {
+        [CHUNK]: bundle(ios),
+        '_next/static/media/worker.1.ts': 'self.onmessage = null;',
+        // Same size as the source, other bytes.
+        '_next/static/media/other.ts': SOURCE.replace('1', '2'),
+        '_next/static/media/nothing.ts': '',
+      },
+      source,
+    );
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+    expect(result.stdout).not.toContain('copy check did not run');
+  });
+
+  it('says that it did not compare when there is no source tree', () => {
+    const result = check({ [CHUNK]: bundle(ios) }, {});
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('no source tree, so the copy check did not run');
+  });
+
+  it('fails when the source tree has no folder for a module', () => {
+    const result = check({ [CHUNK]: bundle(ios) }, { 'src/a.ts': '' });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain(FOLDER);
+  });
+});
+
+describe('scripts/nvk-check-absent.mjs: source maps and links', () => {
+  const FOLDER = 'src/novikku/source/sandbox';
+  const ios = record({ channel: 'ios-ipa' });
+  const check = (files: Record<string, string>) =>
+    run('nvk-check-absent.mjs', ['ios-ipa', tree({ [CHUNK]: bundle(ios), ...files })]);
+  const json = (map: unknown) => JSON.stringify(map);
+  const inline = (map: unknown) => Buffer.from(json(map)).toString('base64');
+  const inside = { version: 3, sources: [`${FOLDER}/a.ts`] };
+
+  it.each([
+    ['a source root with no slash', 'a.js.map', json({ sourceRoot: FOLDER, sources: ['a.ts'] })],
+    ['backslashes', 'a.js.map', json({ sources: ['src\\novikku\\source\\sandbox\\a.ts'] })],
+    ['the folder itself', 'a.js.map', json({ sources: [`../${FOLDER}`] })],
+    ['names below src/', 'a.js.map', json({ sources: ['novikku/source/sandbox/a.ts'] })],
+    ['another kind of name', 'a.map', json(inside)],
+    [
+      'an inline map',
+      'b.js',
+      `x();\n//# sourceMappingURL=data:application/json;base64,${inline(inside)}`,
+    ],
+    [
+      'an inline map with a charset',
+      'b.css',
+      `a{}\n/*# sourceMappingURL=data:application/json;charset=utf-8;base64,${inline(inside)} */`,
+    ],
+    [
+      'an inline map that is not base64',
+      'b.js',
+      `//# sourceMappingURL=data:application/json,${encodeURIComponent(json(inside))}`,
+    ],
+  ])('finds the folder through %s', (_, file, content) => {
+    const result = check({ [`x/${file}`]: content });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('source map');
+    expect(result.stderr).toContain(`x/${file}`);
+  });
+
+  it.each([
+    '{}',
+    '[]',
+    'null',
+    '{"sections":[{}]}',
+  ])('fails on the map %s, with no sources', (map) => {
+    const result = check({ 'x/a.js.map': map });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('x/a.js.map');
+  });
+
+  it('passes code that only builds an inline map comment', () => {
+    const code = 'a="//# sourceMappingURL=data:application/json;base64,"+btoa(m)';
+    expect(check({ 'x/a.js': code }).status).toBe(0);
+  });
+
+  it('fails on a link that stays inside the export', () => {
+    const dir = tree({ [`out/${CHUNK}`]: bundle(ios) });
+    symlinkSync('_next', join(dir, 'out/linked'));
+    const result = run('nvk-check-absent.mjs', ['ios-ipa', join(dir, 'out')]);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('out/linked');
+  });
+
+  it('keeps control characters of a file name off the terminal', () => {
+    const result = check({ 'x/\x1b[2Ja\x07.js': `"${MARKER}"` });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).not.toMatch(/[\x00-\x09\x0b-\x1f\x7f]/);
+  });
+});
+
 describe('scripts/nvk-check-built.mjs', () => {
   const check = (files: Record<string, string | Buffer>, ...extra: string[]) => {
     const dir = tree(files);
@@ -267,6 +406,69 @@ describe('scripts/nvk-check-built.mjs', () => {
     const result = check({ ...clean, 'app/large.so': content }, 'app');
     expect(result.stderr).toContain('Sentry DSN');
     expect(result.stderr).toContain('large.so');
+  });
+
+  const endRecord = `PK\x05\x06${'\x00'.repeat(18)}`;
+
+  it.each([
+    ['an NSIS installer', `MZ${'x'.repeat(100)}\xef\xbe\xad\xdeNullsoftInst${'z'.repeat(99)}`],
+    ['a zip after a program stub', `MZ${'x'.repeat(100)}PK\x03\x04data${endRecord}`],
+    ['a zip with a long comment', `MZ${endRecord}${'c'.repeat(65535)}`],
+    ['a split zip', 'PK\x07\x08data'],
+  ])('refuses %s', (_, content) => {
+    const result = check({ ...clean, 'app/setup.exe': magic(content) }, 'app');
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('unpack');
+    expect(result.stderr).toContain('app/setup.exe');
+  });
+
+  const tar = Buffer.alloc(1536);
+  tar.write('a.zip', 0);
+  tar.write('ustar', 257);
+  tar.write('PK\x03\x04', 512);
+
+  it.each([
+    ['a tar', tar],
+    ['a zip after a stub', magic(`MZ PK\x03\x04data${endRecord}`)],
+    ['an installer', magic(`MZ\xef\xbe\xad\xdeNullsoftInst`)],
+  ])('refuses %s inside gzip', (_, content) => {
+    const result = check({ ...clean, 'app/a.gz': gzipSync(content) }, 'app');
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('unpack');
+    expect(result.stderr).toContain('app/a.gz');
+  });
+
+  it('stops at 512 MB of a gzip file, and names it', () => {
+    // Gzip members one after another: 600 MB in under 1 MB of file.
+    const member = gzipSync(Buffer.alloc(1024 * 1024));
+    const bomb = Buffer.concat(Array.from({ length: 600 }, () => member));
+    const result = check({ ...clean, 'app/bomb.gz': bomb }, 'app');
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('app/bomb.gz');
+    expect(result.stderr).toContain('512 MB');
+  }, 30_000);
+
+  it('does not take the export for the app', () => {
+    const out = join(tree({ ...clean, 'out/sub/a': 'x' }), 'out');
+    for (const app of [out, `${out}/`, join(out, 'sub')]) {
+      const result = run('nvk-check-built.mjs', [out, app]);
+      expect(result.status, app).not.toBe(0);
+      expect(result.stderr).toContain('not the app');
+    }
+  });
+
+  it('prints an address without its query', () => {
+    const result = check({ [OUT]: bundle(record({ web: 'https://a.example.com/x?token=abc' })) });
+    expect(result.stderr).toContain('https://a.example.com/x');
+    expect(result.stderr).not.toContain('token');
+  });
+
+  it('fails on a link that stays inside the export', () => {
+    const dir = tree(clean);
+    symlinkSync('_next', join(dir, 'out/linked'));
+    const result = run('nvk-check-built.mjs', [join(dir, 'out'), '--web-only']);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('out/linked');
   });
 
   it('names a file it cannot read', () => {
