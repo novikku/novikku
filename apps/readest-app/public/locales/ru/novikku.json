@@ -1,3 +1,7 @@
 {
-  "Based on Readest {{version}}": "Основано на Readest {{version}}"
+  "Based on Readest {{version}}": "Основано на Readest {{version}}",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "Забыть этот бакет S3? Его конечная точка и ключи будут удалены с этого устройства. Файлы в бакете не затрагиваются.",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "Забыть этот сервер WebDAV? Его адрес и данные для входа будут удалены с этого устройства. Файлы на сервере не затрагиваются.",
+  "In the cloud": "В облаке",
+  "This voice is not available here. Choose another voice.": "Этот голос здесь недоступен. Выберите другой голос."
 }

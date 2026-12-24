@@ -11,6 +11,9 @@ import { useProofreadStore } from '@/store/proofreadStore';
 import { TransformContext } from '@/services/transformers/types';
 import { proofreadTransformer } from '@/services/transformers/proofread';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useNvkTranslation } from '@/novikku/i18n';
+import { SIGN_IN_OFFERED } from '@/novikku/readestServices';
+import { VOICE_UNAVAILABLE } from '@/novikku/voiceLabel';
 import {
   ensureSharedAudioContext,
   TTSController,
@@ -78,6 +81,9 @@ const isTypingNote = () => !!document.activeElement?.hasAttribute('data-note-edi
 
 export const useTTSControl = ({ bookKey, onRequestHidePanel }: UseTTSControlProps) => {
   const _ = useTranslation();
+  // NVK -->
+  const _nvk = useNvkTranslation();
+  // NVK <--
   const { appService, envConfig } = useEnv();
   const { user } = useAuth();
   const { isDarkMode, themeCode } = useThemeStore();
@@ -463,7 +469,11 @@ export const useTTSControl = ({ bookKey, onRequestHidePanel }: UseTTSControlProp
     }
     const handleNeedAuth = () => {
       eventDispatcher.dispatch('toast', {
-        message: _('Please log in to use advanced TTS features'),
+        // NVK -->
+        message: SIGN_IN_OFFERED
+          ? _('Please log in to use advanced TTS features')
+          : _nvk(VOICE_UNAVAILABLE),
+        // NVK <--
         type: 'error',
         timeout: 5000,
       });

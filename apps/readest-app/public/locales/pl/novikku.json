@@ -1,3 +1,7 @@
 {
-  "Based on Readest {{version}}": "Na podstawie Readest {{version}}"
+  "Based on Readest {{version}}": "Na podstawie Readest {{version}}",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "Zapomnieć ten zasobnik S3? Jego punkt końcowy i klucze zostaną usunięte z tego urządzenia. Pliki w zasobniku pozostaną nietknięte.",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "Zapomnieć ten serwer WebDAV? Jego adres i dane logowania zostaną usunięte z tego urządzenia. Pliki na serwerze pozostaną nietknięte.",
+  "In the cloud": "W chmurze",
+  "This voice is not available here. Choose another voice.": "Ten głos nie jest tutaj dostępny. Wybierz inny głos."
 }

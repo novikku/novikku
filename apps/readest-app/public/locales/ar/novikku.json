@@ -1,3 +1,7 @@
 {
-  "Based on Readest {{version}}": "مبني على Readest {{version}}"
+  "Based on Readest {{version}}": "مبني على Readest {{version}}",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "هل تريد نسيان حاوية S3 هذه؟ ستتم إزالة نقطة النهاية والمفاتيح من هذا الجهاز. لن تتأثر الملفات الموجودة في الحاوية.",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "هل تريد نسيان خادم WebDAV هذا؟ ستتم إزالة عنوانه وبيانات تسجيل الدخول من هذا الجهاز. لن تتأثر الملفات الموجودة على الخادم.",
+  "In the cloud": "في السحابة",
+  "This voice is not available here. Choose another voice.": "هذا الصوت غير متاح هنا. اختر صوتًا آخر."
 }

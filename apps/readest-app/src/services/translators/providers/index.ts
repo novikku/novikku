@@ -1,4 +1,5 @@
 import { useCustomTranslatorStore } from '@/store/customTranslatorStore';
+import { SIGN_IN_OFFERED } from '@/novikku/readestServices';
 import { TranslationProvider } from '../types';
 import { createCustomTranslator } from '../custom';
 import { deeplProvider } from './deepl';
@@ -40,7 +41,11 @@ export const getTranslators = (): TranslationProvider[] => {
     .getState()
     .getAvailableTranslators()
     .map(createCustomTranslator);
-  return [...availableTranslators, ...custom];
+  // NVK -->
+  // One that needs a Readest sign-in is not listed. The user's own services are.
+  const offered = availableTranslators.filter((t) => SIGN_IN_OFFERED || !t.authRequired);
+  return [...offered, ...custom];
+  // NVK <--
 };
 
 export const getTranslator = (name: TranslatorName): TranslationProvider | undefined => {

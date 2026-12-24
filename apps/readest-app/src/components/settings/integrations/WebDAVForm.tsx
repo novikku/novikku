@@ -3,6 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { MdVisibility, MdVisibilityOff } from 'react-icons/md';
 import { useEnv } from '@/context/EnvContext';
 import { useTranslation, type TranslationFunc } from '@/hooks/useTranslation';
+import { useNvkTranslation } from '@/novikku/i18n';
+import { READEST_CLOUD_OFFERED } from '@/novikku/readestServices';
 import { useSettingsStore } from '@/store/settingsStore';
 import { eventDispatcher } from '@/utils/event';
 import {
@@ -49,6 +51,9 @@ const formatConnectError = (_: TranslationFunc, result: WebDAVConnectResult): st
  */
 const WebDAVForm: React.FC = () => {
   const _ = useTranslation();
+  // NVK -->
+  const _nvk = useNvkTranslation();
+  // NVK <--
   const { settings, setSettings, saveSettings } = useSettingsStore();
   const { envConfig, appService } = useEnv();
 
@@ -116,9 +121,15 @@ const WebDAVForm: React.FC = () => {
 
   const handleForget = async () => {
     const confirmed = await appService?.ask(
-      _(
-        'Forget this WebDAV server? Its address and login are removed from this device, from Readest Cloud and from your other devices that are not connected to it. Files on the server are not touched.',
-      ),
+      // NVK -->
+      !READEST_CLOUD_OFFERED
+        ? _nvk(
+            'Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.',
+          )
+        : // NVK <--
+          _(
+            'Forget this WebDAV server? Its address and login are removed from this device, from Readest Cloud and from your other devices that are not connected to it. Files on the server are not touched.',
+          ),
     );
     if (!confirmed) return;
     // Connect waits: a server saved before the Forget's upload went out would race it.

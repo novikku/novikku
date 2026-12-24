@@ -1,3 +1,7 @@
 {
-  "Based on Readest {{version}}": "Readest {{version}} をベースにしています"
+  "Based on Readest {{version}}": "Readest {{version}} をベースにしています",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "このS3バケットの登録を削除しますか？エンドポイントとキーがこのデバイスから削除されます。バケット内のファイルには影響しません。",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "このWebDAVサーバーの登録を削除しますか？アドレスとサインイン情報がこのデバイスから削除されます。サーバー上のファイルには影響しません。",
+  "In the cloud": "クラウド内",
+  "This voice is not available here. Choose another voice.": "この音声はここでは利用できません。別の音声を選択してください。"
 }

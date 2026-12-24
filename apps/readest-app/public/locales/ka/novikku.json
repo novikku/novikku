@@ -1,3 +1,7 @@
 {
-  "Based on Readest {{version}}": "დაფუძნებულია Readest {{version}}-ზე"
+  "Based on Readest {{version}}": "დაფუძნებულია Readest {{version}}-ზე",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "დავივიწყოთ ეს S3 bucket? მისი endpoint და გასაღებები წაიშლება ამ მოწყობილობიდან. bucket-ში არსებულ ფაილებს არაფერი მოუვა.",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "დავივიწყოთ ეს WebDAV სერვერი? მისი მისამართი და შესვლის მონაცემები წაიშლება ამ მოწყობილობიდან. სერვერზე არსებულ ფაილებს არაფერი მოუვა.",
+  "In the cloud": "ღრუბელში",
+  "This voice is not available here. Choose another voice.": "ეს ხმა აქ მიუწვდომელია. აირჩიეთ სხვა ხმა."
 }
