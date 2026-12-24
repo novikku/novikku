@@ -16,6 +16,7 @@ vi.mock('./src/novikku/oauthClients', () => ({
     googleWeb: 'test-web.apps.googleusercontent.com',
     microsoft: '00000000-0000-0000-0000-000000000000',
     dropbox: 'test',
+    hardcover: 'test',
   },
   OAUTH_SCHEME_PREFIX: 'readest',
 }));

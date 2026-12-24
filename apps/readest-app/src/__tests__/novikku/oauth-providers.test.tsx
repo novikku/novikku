@@ -45,6 +45,7 @@ vi.mock('next/navigation', () => {
   const router = { replace };
   return { useRouter: () => router };
 });
+vi.mock('@/app/reader/hooks/useBooksManager', () => ({ default: () => ({}) }));
 vi.mock('@/app/opds/components/CatalogManager', () => ({ CatalogManager: () => null }));
 vi.mock('@/components/settings/integrations/GoogleDriveForm', () => ({
   default: () => <div>sync page</div>,
@@ -52,20 +53,27 @@ vi.mock('@/components/settings/integrations/GoogleDriveForm', () => ({
 vi.mock('@/components/settings/integrations/OneDriveForm', () => ({
   default: () => <div>sync page</div>,
 }));
+vi.mock('@/components/settings/integrations/HardcoverForm', () => ({
+  default: () => <div>hardcover page</div>,
+}));
 vi.mock('@/components/settings/integrations/DropboxForm', () => ({
   default: () => <div>sync page</div>,
 }));
 
 import DropboxCallback from '@/app/dropbox-callback/layout';
 import GDriveCallback from '@/app/gdrive-callback/layout';
+import HardcoverConnect from '@/app/hardcover/connect/layout';
 import OneDriveCallback from '@/app/onedrive-callback/layout';
+import BookMenu from '@/app/reader/components/sidebar/BookMenu';
 import IntegrationsPanel from '@/components/settings/IntegrationsPanel';
 import { isOAuthSyncOffered } from '@/novikku/oauthSync';
+import { isHardcoverConnected } from '@/services/hardcover';
 import {
   getActiveFileSyncBackends,
   getCloudSyncProviders,
   getEnabledFileSyncBackends,
 } from '@/services/sync/cloudSyncProvider';
+import { DEFAULT_SYSTEM_SETTINGS } from '@/services/constants';
 import { getFlowConnectors } from '@/services/sync/dataFlow/connectors';
 import {
   createFileSyncProvider,
@@ -76,7 +84,9 @@ import { buildDropboxOAuthConfig } from '@/services/sync/providers/dropbox/dropb
 import { runGoogleDriveConnect } from '@/services/sync/providers/gdrive/googleDriveConnect';
 import { buildMicrosoftOAuthConfig } from '@/services/sync/providers/onedrive/microsoftOAuthConfig';
 import { runOneDriveConnect } from '@/services/sync/providers/onedrive/onedriveConnect';
+import { useReaderStore } from '@/store/readerStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { useSidebarStore } from '@/store/sidebarStore';
 import type { SystemSettings } from '@/types/settings';
 
 type Kind = 'gdrive' | 'onedrive' | 'dropbox';
@@ -113,7 +123,10 @@ const PROVIDERS = [
   connect: () => Promise<unknown>;
   Callback: React.FC<{ children: React.ReactNode }>;
 }[];
-const VARIABLES = [...new Set(PROVIDERS.flatMap(({ native, web }) => [native, web]))];
+const VARIABLES = [
+  ...new Set(PROVIDERS.flatMap(({ native, web }) => [native, web])),
+  'NEXT_PUBLIC_HARDCOVER_CLIENT_ID',
+];
 
 // Every provider switched on and connected, as a backup or another window may say.
 const on = { enabled: true, accountLabel: 'reader@example.com', syncBooks: true };
@@ -125,6 +138,12 @@ const settings = {
   googleDrive: on,
   onedrive: on,
   dropbox: on,
+  hardcover: {
+    enabled: true,
+    autoSync: true,
+    accessToken: '',
+    oauth: { accessToken: 'a', refreshToken: 'r', expiresAt: 0 },
+  },
 } as unknown as SystemSettings;
 
 beforeEach(() => {
@@ -235,6 +254,95 @@ describe.each(PROVIDERS)('with a client of our own, $name', (provider) => {
     );
     expect(screen.getByText('callback')).toBeTruthy();
     expect(replace).not.toHaveBeenCalled();
+  });
+});
+
+// Hardcover isn't storage, but it signs in with an OAuth client too.
+describe('Hardcover', () => {
+  // The client ID is read when the module loads.
+  const loadOAuth = async () => {
+    vi.resetModules();
+    return import('@/services/hardcover/hardcoverOAuth');
+  };
+  const tokens = { accessToken: 'a', refreshToken: 'r', expiresAt: 0 };
+  let request: ReturnType<typeof vi.fn<(url: string, init: RequestInit) => Promise<Response>>>;
+  beforeEach(() => {
+    platform.tauri = false;
+    request = vi.fn(async () => Response.json({ access_token: 'new', device_code: 'd' }));
+    vi.stubGlobal('fetch', request);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('has no row, page or connector without a client of our own', async () => {
+    render(<IntegrationsPanel />);
+    expect(screen.getByText('Readwise')).toBeTruthy();
+    expect(screen.queryByText('Hardcover')).toBeNull();
+    cleanup();
+    openSubPage('hardcover');
+    expect(screen.queryByText('hardcover page')).toBeNull();
+    expect(connectorIds()).not.toContain('hardcover');
+    cleanup();
+    render(
+      <HardcoverConnect>
+        <div>connect</div>
+      </HardcoverConnect>,
+    );
+    expect(screen.queryByText('connect')).toBeNull();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/library'));
+  });
+
+  it('takes a stored connection for none without a client of our own', () => {
+    // Every sync, the link dialog and the sync status ask this before a request.
+    expect(isHardcoverConnected(settings.hardcover)).toBe(false);
+    // A token pasted into an older version is no exception.
+    expect(isHardcoverConnected({ ...settings.hardcover, accessToken: 'pasted' })).toBe(false);
+  });
+
+  it.each(['', 'ours'])('is in the menu of a book only with a client of our own (%j)', (client) => {
+    vi.stubEnv('NEXT_PUBLIC_HARDCOVER_CLIENT_ID', client);
+    useSettingsStore.setState({
+      settings: {
+        ...DEFAULT_SYSTEM_SETTINGS,
+        readwise: { enabled: true },
+        hardcover: settings.hardcover,
+      } as unknown as SystemSettings,
+    });
+    useSidebarStore.setState({ sideBarBookKey: 'book1' });
+    useReaderStore.setState({
+      bookKeys: ['book1'],
+      viewStates: { book1: { viewSettings: {} } },
+    } as unknown as Partial<ReturnType<typeof useReaderStore.getState>>);
+    render(<BookMenu />);
+    expect(screen.getByText('Readwise Sync')).toBeTruthy();
+    expect(!!screen.queryByText('Hardcover Sync')).toBe(!!client);
+  });
+
+  it('sends no sign-in, renewal or sign-out without a client of our own', async () => {
+    const oauth = await loadOAuth();
+    await expect(oauth.startDeviceAuth()).rejects.toThrow('not_configured');
+    await expect(oauth.refreshHardcoverTokens(tokens)).rejects.toThrow('not_configured');
+    await oauth.revokeHardcoverTokens(tokens);
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('is offered with a client of our own, and signs in with it', async () => {
+    vi.stubEnv('NEXT_PUBLIC_HARDCOVER_CLIENT_ID', 'ours');
+    expect(isHardcoverConnected(settings.hardcover)).toBe(true);
+    expect(connectorIds()).toContain('hardcover');
+    render(<IntegrationsPanel />);
+    expect(screen.getByText('Hardcover')).toBeTruthy();
+    cleanup();
+    openSubPage('hardcover');
+    expect(screen.getByText('hardcover page')).toBeTruthy();
+
+    const oauth = await loadOAuth();
+    await oauth.startDeviceAuth();
+    await oauth.refreshHardcoverTokens(tokens);
+    await oauth.revokeHardcoverTokens(tokens);
+    const clients = request.mock.calls.map(([, { body }]) =>
+      new URLSearchParams(String(body)).get('client_id'),
+    );
+    expect(clients).toEqual(['ours', 'ours', 'ours']);
   });
 });
 

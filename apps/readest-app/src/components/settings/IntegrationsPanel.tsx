@@ -552,7 +552,10 @@ const IntegrationsPanel: React.FC = () => {
         <ReadwiseForm onBack={() => setSubPage(null)} />
       </div>
     );
-  if (subPage === 'hardcover')
+  // NVK -->
+  // if (subPage === 'hardcover')
+  if (subPage === 'hardcover' && isOAuthSyncOffered('hardcover'))
+    // NVK <--
     return (
       <div className='my-4 w-full'>
         <HardcoverForm onBack={() => setSubPage(null)} />
@@ -575,7 +578,8 @@ const IntegrationsPanel: React.FC = () => {
   const notionOffered = SIGN_IN_OFFERED || isTauriAppPlatform();
   const NotionRow = notionOffered ? IntegrationRow : Nothing;
   const SendRow = SIGN_IN_OFFERED ? IntegrationRow : Nothing;
-  // These three need an OAuth client of our own.
+  // These need an OAuth client of our own.
+  const HardcoverRow = isOAuthSyncOffered('hardcover') ? IntegrationRow : Nothing;
   const GoogleDriveRow = isOAuthSyncOffered('gdrive') ? CloudProviderRow : Nothing;
   const OneDriveRow = isOAuthSyncOffered('onedrive') ? CloudProviderRow : Nothing;
   const DropboxRow = isOAuthSyncOffered('dropbox') ? CloudProviderRow : Nothing;
@@ -854,7 +858,10 @@ const IntegrationsPanel: React.FC = () => {
               status={readwiseStatus}
               onClick={() => setSubPage('readwise')}
             />
-            <IntegrationRow
+            {/* NVK --> */}
+            <HardcoverRow
+              // <IntegrationRow
+              // NVK <--
               icon={RiBook3Line}
               title={_('Hardcover')}
               status={hardcoverStatus}
