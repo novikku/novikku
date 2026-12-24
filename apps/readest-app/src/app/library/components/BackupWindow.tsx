@@ -20,6 +20,7 @@ import { flushSettingsPublish } from '@/services/sync/replicaSettingsSync';
 import { broadcastGlobalSettings } from '@/utils/settingsSync';
 import { getDirFromLanguage } from '@/utils/rtl';
 import Dialog from '@/components/Dialog';
+import { useConnectionsQuestion } from '@/novikku/ConnectionsQuestion';
 
 export const setBackupDialogVisible = (visible: boolean) => {
   const dialog = document.getElementById('backup_window');
@@ -67,6 +68,10 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
   const [includeLibrary, setIncludeLibrary] = useState(true);
   const [includeSettings, setIncludeSettings] = useState(true);
   const [includeCredentials, setIncludeCredentials] = useState(false);
+  // NVK -->
+  const { confirmConnections, connectionsQuestion, skippedNotice, forgetSkipped } =
+    useConnectionsQuestion(isOpen, () => setStatus('idle'));
+  // NVK <--
 
   const isProcessing = status === 'backing-up' || status === 'restoring';
   // Keep the screen on while a backup or restore runs, otherwise Android
@@ -81,6 +86,9 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
     setIncludeLibrary(true);
     setIncludeSettings(true);
     setIncludeCredentials(false);
+    // NVK -->
+    forgetSkipped();
+    // NVK <--
   };
 
   useEffect(() => {
@@ -159,7 +167,10 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
         ? result.files[0].file
         : await appService.openFile(result.files[0]!.path!, 'None');
 
-      const { booksAdded, booksUpdated, libraryRestored, settingsRestored } =
+      // NVK -->
+      // const { booksAdded, booksUpdated, libraryRestored, settingsRestored } =
+      const { booksAdded, booksUpdated, libraryRestored, settingsRestored, cancelled } =
+        // NVK <--
         await restoreFromBackupZip(
           appService,
           zipFile,
@@ -167,7 +178,14 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
             setProgress({ current, total, currentFile });
           },
           result.files[0]?.path,
+          // NVK -->
+          confirmConnections,
+          // NVK <--
         );
+      // NVK -->
+      // Whatever cancelled it has set the window up already.
+      if (cancelled) return;
+      // NVK <--
 
       // The restore wrote settings.json; load it so the next save doesn't
       // write the old in-memory settings back over it.
@@ -304,7 +322,11 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
           )}
 
           {/* Progress */}
-          {isProcessing && (
+          {/* NVK --> */}
+          {connectionsQuestion}
+          {/* {isProcessing && ( */}
+          {isProcessing && !connectionsQuestion && (
+            /* NVK <-- */
             <div className='space-y-3'>
               <div className='flex items-center gap-2'>
                 <RiLoader2Line className='text-primary h-4 w-4 animate-spin' />
@@ -369,6 +391,9 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
                       ]
                         .filter(Boolean)
                         .join(' ')}
+                  {/* NVK --> */}
+                  {result.type === 'restore' && skippedNotice}
+                  {/* NVK <-- */}
                 </p>
               </div>
             </div>
