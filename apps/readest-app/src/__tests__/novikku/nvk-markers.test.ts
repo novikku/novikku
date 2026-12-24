@@ -604,6 +604,17 @@ describe('the commit that nvk:markers compares with', () => {
     expect(status).toBe(1);
   });
 
+  it('is never one of ours from before the record existed', () => {
+    git('checkout', '--quiet', '--force', '-B', 'early', base);
+    write('apps/readest-app/src-tauri/tauri.conf.json', '{ "identifier": "app.novikku" }\n');
+    git('add', '--all');
+    const early = commitIn(repo, 'rebrand');
+    upstreamAt(base);
+    const { status, stderr } = record(early);
+    expect(stderr).toContain(`${early} is not a commit of Readest`);
+    expect(status).toBe(1);
+  });
+
   it('is not one that upstream/main does not know', () => {
     upstreamAt(next);
     const { status, stderr } = record(merged);
