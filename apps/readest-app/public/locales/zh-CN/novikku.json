@@ -1,5 +1,9 @@
 {
   "Based on Readest {{version}}": "基于 Readest {{version}}",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "忘记此 S3 存储桶？其端点和密钥将从此设备上移除。存储桶中的文件不受影响。",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "忘记此 WebDAV 服务器？其地址和登录信息将从此设备上移除。服务器上的文件不受影响。",
+  "In the cloud": "在云端",
+  "This voice is not available here. Choose another voice.": "此语音在这里不可用。请选择其他语音。",
   "OPDS catalog": "OPDS 书库",
   "Translation service": "翻译服务",
   "Speech service": "语音服务",

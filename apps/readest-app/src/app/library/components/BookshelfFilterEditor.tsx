@@ -3,6 +3,8 @@ import * as Tooltip from '@radix-ui/react-tooltip';
 import { IoMdCloseCircleOutline } from 'react-icons/io';
 import { MdInfoOutline } from 'react-icons/md';
 import { useTranslation } from '@/hooks/useTranslation';
+import { IN_THE_CLOUD } from '@/novikku/cloudLabel';
+import { useNvkTranslation } from '@/novikku/i18n';
 import type { BookshelfFilterGroup, BookshelfRule, BookshelfOperator } from '@/types/bookshelf';
 import {
   bookshelfFieldOperators,
@@ -23,6 +25,10 @@ export default function BookshelfFilterEditor({
   depth?: number;
 }) {
   const _ = useTranslation();
+  // NVK -->
+  const _nvk = useNvkTranslation();
+  const label = (text: string) => (text === IN_THE_CLOUD ? _nvk(IN_THE_CLOUD) : _(text));
+  // NVK <--
   const [showHelp, setShowHelp] = useState(false);
   const helpButtonRef = useRef<HTMLButtonElement>(null);
   const addRuleRef = useRef<HTMLButtonElement>(null);
@@ -136,7 +142,10 @@ export default function BookshelfFilterEditor({
                     )}
                     {builtInFields.map((field) => (
                       <option key={field.id} value={field.id}>
-                        {_(field.label)}
+                        {/* NVK --> */}
+                        {/* {_(field.label)} */}
+                        {label(field.label)}
+                        {/* NVK <-- */}
                       </option>
                     ))}
                     {calibreFields.length > 0 && (
@@ -215,7 +224,10 @@ export default function BookshelfFilterEditor({
                       >
                         {getBookshelfField(child.field, child.kind)!.choices!.map((choice) => (
                           <option key={choice.value} value={choice.value}>
-                            {_(choice.label)}
+                            {/* NVK --> */}
+                            {/* {_(choice.label)} */}
+                            {label(choice.label)}
+                            {/* NVK <-- */}
                           </option>
                         ))}
                       </select>

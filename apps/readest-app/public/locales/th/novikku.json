@@ -1,5 +1,9 @@
 {
   "Based on Readest {{version}}": "พัฒนาจาก Readest {{version}}",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "ลืมบักเก็ต S3 นี้หรือไม่? เอนด์พอยต์และคีย์จะถูกลบออกจากอุปกรณ์นี้ ไฟล์ในบักเก็ตจะไม่ถูกแตะต้อง",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "ลืมเซิร์ฟเวอร์ WebDAV นี้หรือไม่? ที่อยู่และข้อมูลเข้าสู่ระบบจะถูกลบออกจากอุปกรณ์นี้ ไฟล์บนเซิร์ฟเวอร์จะไม่ถูกแตะต้อง",
+  "In the cloud": "ในคลาวด์",
+  "This voice is not available here. Choose another voice.": "เสียงนี้ใช้ไม่ได้ที่นี่ โปรดเลือกเสียงอื่น",
   "OPDS catalog": "แคตตาล็อก OPDS",
   "Translation service": "บริการแปลภาษา",
   "Speech service": "บริการเสียงพูด",

@@ -1,5 +1,9 @@
 {
   "Based on Readest {{version}}": "Readest {{version}} གཞིར་བཟུང་བ།",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "S3 སྣོད་འདི་བརྗེད་དགོས་སམ། དེའི་མཐའ་ཚེག་དང་ལྡེ་མིག་སྒྲིག་ཆས་འདི་ནས་སུབ་རྒྱུ་ཡིན། སྣོད་ནང་གི་ཡིག་ཆར་ཐེ་གཏོགས་མི་བྱེད།",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "WebDAV ཞབས་ཞུ་འཕྲུལ་ཆས་འདི་བརྗེད་དགོས་སམ། དེའི་ཁ་བྱང་དང་ནང་འཛུལ་ཆ་འཕྲིན་སྒྲིག་ཆས་འདི་ནས་སུབ་རྒྱུ་ཡིན། ཞབས་ཞུ་འཕྲུལ་ཆས་ཐོག་གི་ཡིག་ཆར་ཐེ་གཏོགས་མི་བྱེད།",
+  "In the cloud": "སྤྲིན་ནང་།",
+  "This voice is not available here. Choose another voice.": "སྐད་འདི་འདིར་བེད་སྤྱོད་བྱེད་མི་ཐུབ། སྐད་གཞན་ཞིག་འདེམས་རོགས།",
   "OPDS catalog": "OPDS དཀར་ཆག",
   "Translation service": "ཡིག་སྒྱུར་ཞབས་ཞུ།",
   "Speech service": "སྐད་སྒྲའི་ཞབས་ཞུ།",

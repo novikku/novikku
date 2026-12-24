@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useNvkTranslation } from '@/novikku/i18n';
+import { SIGN_IN_OFFERED } from '@/novikku/readestServices';
+import { VOICE_UNAVAILABLE } from '@/novikku/voiceLabel';
 import { getEnabledCustomTTSServices } from '@/store/customTTSStore';
 import type { TTSVoice, TTSVoicesGroup } from '@/services/tts/types';
 import {
@@ -27,6 +30,9 @@ export const useVoicePreview = (
   onLeave?: () => void,
 ) => {
   const _ = useTranslation();
+  // NVK -->
+  const _nvk = useNvkTranslation();
+  // NVK <--
   const router = useAppRouter();
   const { user } = useAuth();
   const [active, setActive] = useState<{ key: string; status: VoicePreviewStatus } | null>(null);
@@ -77,8 +83,12 @@ export const useVoicePreview = (
             code === 'DAILY_QUOTA_EXCEEDED'
               ? _("You have used today's voice previews. Try again tomorrow")
               : code === 'NOT_AUTHENTICATED'
-                ? _('Please log in to use advanced TTS features')
-                : code === 'BUSY'
+                ? // NVK -->
+                  SIGN_IN_OFFERED
+                  ? _('Please log in to use advanced TTS features')
+                  : _nvk(VOICE_UNAVAILABLE)
+                : // NVK <--
+                  code === 'BUSY'
                   ? _('Voices are busy right now. Try again in a moment')
                   : _("Couldn't play this voice"),
         });

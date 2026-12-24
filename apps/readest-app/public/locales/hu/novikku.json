@@ -1,5 +1,9 @@
 {
   "Based on Readest {{version}}": "A Readest {{version}} alapján",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "Elfelejti ezt az S3-tárolót? A végpontja és a kulcsai törlődnek erről az eszközről. A tárolóban lévő fájlok érintetlenek maradnak.",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "Elfelejti ezt a WebDAV-kiszolgálót? A címe és a bejelentkezési adatai törlődnek erről az eszközről. A kiszolgálón lévő fájlok érintetlenek maradnak.",
+  "In the cloud": "A felhőben",
+  "This voice is not available here. Choose another voice.": "Ez a hang itt nem érhető el. Válasszon másik hangot.",
   "OPDS catalog": "OPDS-katalógus",
   "Translation service": "Fordítószolgáltatás",
   "Speech service": "Beszédszolgáltatás",

@@ -1,5 +1,9 @@
 {
   "Based on Readest {{version}}": "Readest {{version}} මත පදනම්ව",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "මෙම S3 බාල්දිය අමතක කරන්නද? එහි අන්ත ලක්ෂ්‍යය සහ යතුරු මෙම උපාංගයෙන් ඉවත් කෙරේ. බාල්දියේ ගොනු වෙනස් නොවේ.",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "මෙම WebDAV සේවාදායකය අමතක කරන්නද? එහි ලිපිනය සහ පිවිසුම් තොරතුරු මෙම උපාංගයෙන් ඉවත් කෙරේ. සේවාදායකයේ ගොනු වෙනස් නොවේ.",
+  "In the cloud": "ක්ලවුඩ් තුළ",
+  "This voice is not available here. Choose another voice.": "මෙම හඬ මෙහි නොමැත. වෙනත් හඬක් තෝරන්න.",
   "OPDS catalog": "OPDS නාමාවලිය",
   "Translation service": "පරිවර්තන සේවාව",
   "Speech service": "කථන සේවාව",

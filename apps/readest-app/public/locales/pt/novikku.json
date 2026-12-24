@@ -1,5 +1,9 @@
 {
   "Based on Readest {{version}}": "Baseado no Readest {{version}}",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "Esquecer este bucket S3? O endpoint e as chaves serão removidos deste dispositivo. Os ficheiros no bucket não são afetados.",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "Esquecer este servidor WebDAV? O endereço e as credenciais serão removidos deste dispositivo. Os ficheiros no servidor não são afetados.",
+  "In the cloud": "Na nuvem",
+  "This voice is not available here. Choose another voice.": "Esta voz não está disponível aqui. Escolha outra voz.",
   "OPDS catalog": "Catálogo OPDS",
   "Translation service": "Serviço de tradução",
   "Speech service": "Serviço de voz",

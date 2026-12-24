@@ -1,5 +1,9 @@
 {
   "Based on Readest {{version}}": "Bazat pe Readest {{version}}",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "Uitați acest bucket S3? Endpointul și cheile vor fi eliminate de pe acest dispozitiv. Fișierele din bucket nu sunt afectate.",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "Uitați acest server WebDAV? Adresa și datele de autentificare vor fi eliminate de pe acest dispozitiv. Fișierele de pe server nu sunt afectate.",
+  "In the cloud": "În cloud",
+  "This voice is not available here. Choose another voice.": "Această voce nu este disponibilă aici. Alegeți altă voce.",
   "OPDS catalog": "Catalog OPDS",
   "Translation service": "Serviciu de traducere",
   "Speech service": "Serviciu de voce",

@@ -1,5 +1,9 @@
 {
   "Based on Readest {{version}}": "Βασισμένο στο Readest {{version}}",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "Να διαγραφούν τα στοιχεία αυτού του κάδου S3; Το τελικό σημείο και τα κλειδιά θα αφαιρεθούν από αυτή τη συσκευή. Τα αρχεία στον κάδο δεν επηρεάζονται.",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "Να διαγραφούν τα στοιχεία αυτού του διακομιστή WebDAV; Η διεύθυνση και τα στοιχεία σύνδεσης θα αφαιρεθούν από αυτή τη συσκευή. Τα αρχεία στον διακομιστή δεν επηρεάζονται.",
+  "In the cloud": "Στο cloud",
+  "This voice is not available here. Choose another voice.": "Αυτή η φωνή δεν είναι διαθέσιμη εδώ. Επιλέξτε άλλη φωνή.",
   "OPDS catalog": "Κατάλογος OPDS",
   "Translation service": "Υπηρεσία μετάφρασης",
   "Speech service": "Υπηρεσία ομιλίας",

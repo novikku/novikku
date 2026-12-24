@@ -1,5 +1,9 @@
 {
   "Based on Readest {{version}}": "Temelji na Readest {{version}}",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "Želite pozabiti to vedro S3? Njegova končna točka in ključi bodo odstranjeni s te naprave. Datoteke v vedru ostanejo nedotaknjene.",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "Želite pozabiti ta strežnik WebDAV? Njegov naslov in prijavni podatki bodo odstranjeni s te naprave. Datoteke na strežniku ostanejo nedotaknjene.",
+  "In the cloud": "V oblaku",
+  "This voice is not available here. Choose another voice.": "Ta glas tukaj ni na voljo. Izberite drug glas.",
   "OPDS catalog": "Katalog OPDS",
   "Translation service": "Prevajalska storitev",
   "Speech service": "Govorna storitev",
