@@ -224,7 +224,7 @@ describe('closing the restore window while a restore or backup runs', () => {
   it('starts no second restore from a second file picker', async () => {
     await prepare();
     const picked = await mocks.selectFiles();
-    let choose: (() => void)[] = [];
+    const choose: (() => void)[] = [];
     mocks.selectFiles.mockImplementation(
       () => new Promise((resolve) => choose.push(() => resolve(picked))),
     );

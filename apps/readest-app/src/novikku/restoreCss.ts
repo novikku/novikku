@@ -111,6 +111,9 @@ const FREE_VIEW = new Set([
   'userStylesheetsUpdatedAt',
   'noteExportConfig',
   'proofreadRules',
+  // A read-aloud position and voice name may hold `;`.
+  'ttsLocation',
+  'ttsVoice',
 ]);
 
 /** The reading settings that reach one. `[]` is each item of a list, `*` any key. */

@@ -962,9 +962,9 @@ export async function restoreFromBackupZip(
   // const fileEntries = entries.filter((e) => !e.directory);
   // A refused name is left out here, so neither writer sees it. Offline audio is
   // never part of a backup.
-  const fileEntries = entries.filter(
-    (e) => !e.directory && isSafeEntryName(e.filename) && !isAbsOfflineEntry(e.filename),
-  );
+  const fileEntries = entries
+    .filter((e) => !e.directory)
+    .filter((e) => isSafeEntryName(e.filename) && !isAbsOfflineEntry(e.filename));
   // NVK <--
 
   // NVK -->
