@@ -1,10 +1,12 @@
-//! The program's own folder is in the file scope only for the Windows portable app,
-//! and there only as far as that app keeps its data beside the program.
+//! The program is closed to the page: forbidden in the file and the asset scope, which
+//! wins over whatever allows it. Only the Windows portable app may use its folder, and
+//! there only the data that it keeps beside the program.
 //!
-//! Readest allows the whole folder on every desktop system, and the persisted-scope
-//! plugin saves what is allowed and restores it at the next start. Novikku drops the
-//! folder from what was saved, before that plugin reads it. A scope can't take a grant
-//! back once it has it.
+//! Readest allows the whole folder on every desktop system. The persisted-scope plugin
+//! saves both what is allowed and what is forbidden, and restores it at the next start,
+//! for every build that uses the same app data. A scope can't take an entry back once it
+//! has it, so what no longer holds is dropped from the saved file before that plugin
+//! reads it.
 
 use std::path::{Path, PathBuf};
 
@@ -29,31 +31,77 @@ const FILES: [&str; 4] = [
 const SAVED: [&str; 2] = [".persisted-scope", ".persisted-scope-asset"];
 
 /// Has to be registered after the fs plugin, which has the scope, and before the
-/// persisted-scope plugin.
+/// persisted-scope plugin. Plugins are set up before the app is, and so before any
+/// window or the updater, which closes its own folder in `updater::setup`.
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
-    // Set by build.rs from what makes the page a portable one.
-    let portable = is_portable(std::env::consts::OS, env!("NVK_PORTABLE_APP"));
-    plugin(std::env::current_exe().ok(), portable)
+    plugin(std::env::current_exe().ok(), portable())
+}
+
+/// Whether this is the Windows portable app. That is decided when the app is built, for
+/// the page and here alike: portable_flag.rs. A file beside the program doesn't count.
+pub fn portable() -> bool {
+    is_portable(std::env::consts::OS, env!("NVK_PORTABLE_APP"))
+}
+
+fn is_portable(os: &str, flag: &str) -> bool {
+    os == "windows" && flag == "true"
 }
 
 fn plugin<R: Runtime>(program: Option<PathBuf>, portable: bool) -> TauriPlugin<R> {
     Builder::new("nvk-program-folder")
         .setup(move |app, _api| {
-            if let Some(program) = program.filter(|_| cfg!(desktop)) {
-                forget_saved(app, &program, portable);
-                if portable {
-                    allow_data(app, &program);
-                }
+            if !cfg!(desktop) {
+                return Ok(());
             }
+            let Some(program) = program else {
+                log::error!("The program can't be closed to the page: where is it?");
+                return Ok(());
+            };
+            clean_saved(app, &program, portable);
+            if portable {
+                allow_data(app, &program);
+            }
+            close(app, &program, portable);
             Ok(())
         })
         .build()
 }
 
-/// Decided when the app is built. A file beside the program doesn't count. As for the
-/// page, any value but an empty one turns the flag on.
-fn is_portable(os: &str, flag: &str) -> bool {
-    os == "windows" && !flag.is_empty()
+fn close<R: Runtime>(app: &AppHandle<R>, program: &Path, portable: bool) {
+    for scope in [app.fs_scope(), app.asset_protocol_scope()] {
+        let mut closed = vec![match portable {
+            // One file is all of the portable app: it ships no library of its own.
+            true => scope.forbid_file(program),
+            false => scope.forbid_directory(root(program), true),
+        }];
+        // A mounted AppImage runs from a folder of its own. The program is this file.
+        #[cfg(target_os = "linux")]
+        if let Some(image) = std::env::var_os("APPIMAGE") {
+            closed.push(scope.forbid_file(PathBuf::from(image)));
+        }
+        for error in closed.drain(..).filter_map(Result::err) {
+            log::error!("Failed to close the program to the page: {error}");
+        }
+    }
+}
+
+/// All that belongs to an installed program: the `.app` on macOS, the whole tree of an
+/// AppImage, mounted or unpacked, and else the folder that the program is in. For a deb
+/// or an rpm that is a system folder, from which the page reads nothing.
+fn root(program: &Path) -> &Path {
+    let folder = program.parent().unwrap_or(program);
+    let top = folder.parent().and_then(Path::parent);
+    let bundle = top.filter(|top| {
+        let app = top
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("app"));
+        app && folder.ends_with("Contents/MacOS")
+    });
+    let image = || {
+        let mut above = folder.ancestors();
+        above.find(|above| cfg!(any(target_os = "linux", test)) && above.join("AppRun").is_file())
+    };
+    bundle.or_else(image).unwrap_or(folder)
 }
 
 fn allow_data<R: Runtime>(app: &AppHandle<R>, program: &Path) {
@@ -74,53 +122,75 @@ fn allow_data<R: Runtime>(app: &AppHandle<R>, program: &Path) {
     }
 }
 
-fn forget_saved<R: Runtime>(app: &AppHandle<R>, program: &Path, portable: bool) {
+fn clean_saved<R: Runtime>(app: &AppHandle<R>, program: &Path, portable: bool) {
     let Ok(app_data) = app.path().app_data_dir() else {
         return;
     };
+    let storage: Vec<PathBuf> = [Ok(app_data.clone()), app.path().app_config_dir()]
+        .into_iter()
+        .flatten()
+        .map(|folder| resolve(&folder))
+        .collect();
     let program = resolve(program);
-    let Some(folder) = program.parent() else {
-        return;
+    let root = root(&program);
+    let grant = |entry: &str| {
+        let path = resolve(&saved_path(entry));
+        match portable {
+            // The rest in the folder is data, or was picked by the user.
+            true => Some(&*path) == program.parent() || path == program,
+            false => path.starts_with(root),
+        }
     };
-    let forget = |path: &Path| match portable {
-        // The rest in the folder is data, or was picked by the user.
-        true => path == folder || path == program,
-        false => path.starts_with(folder),
+    // Every start forbids again what it has to. What another build or an older place of
+    // the program left here could cover this one's data. The app's own storage is where
+    // the updater's folder is: that one stays closed even if the updater is off.
+    let forbid = |entry: &str| {
+        let path = resolve(&saved_path(entry));
+        !storage.iter().any(|folder| path.starts_with(folder))
     };
     for file in SAVED.map(|name| app_data.join(name)) {
         let Ok(saved) = std::fs::read(&file) else {
             continue;
         };
-        let Some(kept) = without(&saved, |entry| forget(&resolve(&granted_path(entry)))) else {
+        let Some(clean) = without(&saved, [&grant, &forbid]) else {
             continue;
         };
-        if let Err(error) = std::fs::write(&file, kept) {
-            log::error!("Failed to drop the program's folder from the saved scope: {error}");
+        if let Err(error) = std::fs::write(&file, clean) {
+            log::error!("Failed to clean the saved scope, so it goes: {error}");
             let _ = std::fs::remove_file(&file);
         }
     }
 }
 
-/// `saved` without the allowed entries that `forget` names, or None if it has none.
+/// `saved` without the entries to forget, or None if there are none. The first of
+/// `forget` is asked for the allowed ones, the second for the forbidden ones.
 ///
 /// The file is bincode's: the allowed entries, then the forbidden ones, each list with
 /// its length first and each entry with its own, as little-endian 64-bit numbers. One
-/// that can't be read like that can't be read by the plugin either, and grants nothing.
-fn without(saved: &[u8], forget: impl Fn(&str) -> bool) -> Option<Vec<u8>> {
-    let (count, mut rest) = split_length(saved)?;
-    let mut kept = Vec::new();
-    let mut kept_count = 0u64;
-    for _ in 0..count {
-        let entry_start = rest;
-        let (length, text) = split_length(rest)?;
-        let (text, after) = text.split_at_checked(length)?;
-        rest = after;
-        if !forget(std::str::from_utf8(text).ok()?) {
-            kept_count += 1;
-            kept.extend_from_slice(&entry_start[..entry_start.len() - rest.len()]);
+/// that can't be read like that can't be read by the plugin either, and restores nothing.
+fn without(saved: &[u8], forget: [&dyn Fn(&str) -> bool; 2]) -> Option<Vec<u8>> {
+    let mut rest = saved;
+    let mut clean = Vec::new();
+    for forget in forget {
+        let (count, entries) = split_length(rest)?;
+        rest = entries;
+        let mut kept = Vec::new();
+        let mut kept_count = 0u64;
+        for _ in 0..count {
+            let entry = rest;
+            let (length, text) = split_length(entry)?;
+            let (text, after) = text.split_at_checked(length)?;
+            rest = after;
+            if !forget(std::str::from_utf8(text).ok()?) {
+                kept_count += 1;
+                kept.extend_from_slice(&entry[..entry.len() - rest.len()]);
+            }
         }
+        clean.extend(kept_count.to_le_bytes());
+        clean.extend(kept);
     }
-    (kept_count != count as u64).then(|| [&kept_count.to_le_bytes()[..], &kept, rest].concat())
+    clean.extend(rest);
+    (clean != saved).then_some(clean)
 }
 
 fn split_length(bytes: &[u8]) -> Option<(usize, &[u8])> {
@@ -128,9 +198,9 @@ fn split_length(bytes: &[u8]) -> Option<(usize, &[u8])> {
     Some((u64::from_le_bytes(*length).try_into().ok()?, rest))
 }
 
-/// The path that the plugin allows for a saved entry: it takes the escapes of a glob
+/// The path that the plugin restores for a saved entry: it takes the escapes of a glob
 /// pattern out, over and over, and the `*` or `**` that stands for a folder's contents.
-fn granted_path(entry: &str) -> PathBuf {
+fn saved_path(entry: &str) -> PathBuf {
     // `PATTERNS` and `REPLACE_WITH` in tauri-plugin-persisted-scope.
     const ESCAPES: [(&str, &str); 7] = [
         ("[[]", "["),
@@ -167,18 +237,25 @@ mod tests {
     use super::*;
     use tauri::{
         test::{mock_builder, mock_context, noop_assets, MockRuntime},
+        utils::config::FsScope,
         App,
     };
 
-    /// A program in a folder of its own, a book elsewhere, and the app's own storage.
+    /// A program in a folder of its own, one in a macOS bundle, a book elsewhere, and
+    /// the app's own storage.
     struct Computer(PathBuf);
     impl Computer {
         fn new() -> Self {
             let root = std::env::temp_dir().join(format!("nvk-program-{}", uuid::Uuid::new_v4()));
-            for folder in ["program/Readest/Books", "picked"] {
-                std::fs::create_dir_all(root.join(folder)).unwrap();
-            }
-            for file in ["program/app", "program/library", "picked/book.epub"] {
+            for file in [
+                PROGRAM,
+                "program/library",
+                "picked/book.epub",
+                BUNDLED,
+                PLIST,
+                SIBLING,
+            ] {
+                std::fs::create_dir_all(root.join(file).parent().unwrap()).unwrap();
                 std::fs::write(root.join(file), "").unwrap();
             }
             Self(root)
@@ -192,8 +269,12 @@ mod tests {
         /// build from before this file.
         fn start(&self, ours: Option<TauriPlugin<MockRuntime>>) -> App<MockRuntime> {
             let mut context = mock_context(noop_assets());
+            let config = context.config_mut();
             // An absolute one replaces the user's data folder.
-            context.config_mut().identifier = self.path("storage").to_string_lossy().into_owned();
+            config.identifier = self.path("storage").to_string_lossy().into_owned();
+            let patterns = ["**/Readest/**/*", "**/last-book-cover.png"];
+            config.app.security.asset_protocol.scope =
+                FsScope::AllowedPaths(patterns.map(PathBuf::from).to_vec());
             let mut builder = mock_builder().plugin(tauri_plugin_fs::init());
             if let Some(ours) = ours {
                 builder = builder.plugin(ours);
@@ -204,24 +285,33 @@ mod tests {
                 .unwrap()
         }
 
-        fn start_new(&self, portable: bool) -> App<MockRuntime> {
-            self.start(Some(plugin(Some(self.path("program/app")), portable)))
+        fn start_new(&self, program: &str, portable: bool) -> App<MockRuntime> {
+            self.start(Some(plugin(Some(self.path(program)), portable)))
         }
 
-        /// A run of an older build, in which the user also picked a folder.
-        fn run_older_build(&self) {
+        /// A run of an older build, with these folders allowed. They are restored as
+        /// they are, or the tests would prove nothing.
+        fn run_older_build(&self, folders: &[&str]) {
             let app = self.start(None);
-            for folder in ["program", "picked"] {
+            for folder in folders {
                 crate::allow_dir_in_scopes(app.handle(), &self.path(folder));
             }
-            // Restored as it is, so that the tests below prove something.
-            assert_eq!(self.allowed(&self.start(None)), ALL);
+            let restored = self.start(None);
+            for folder in folders {
+                assert!(restored.fs_scope().is_allowed(self.path(folder)));
+            }
         }
 
         fn allowed(&self, app: &App<MockRuntime>) -> Vec<&'static str> {
             let scope = app.fs_scope();
             let allowed = |name: &&str| scope.is_allowed(self.path(name));
             ALL.into_iter().filter(allowed).collect()
+        }
+
+        fn is_saved(&self, file: &str, path: &str) -> bool {
+            let saved = std::fs::read(self.path("storage").join(file)).unwrap();
+            let path = self.path(path).to_string_lossy().into_owned();
+            String::from_utf8_lossy(&saved).contains(&path)
         }
     }
     impl Drop for Computer {
@@ -230,9 +320,13 @@ mod tests {
         }
     }
 
+    const PROGRAM: &str = "program/app";
+    const BUNDLED: &str = "apps/Prog.app/Contents/MacOS/app";
+    const PLIST: &str = "apps/Prog.app/Contents/Info.plist";
+    const SIBLING: &str = "apps/other/book.epub";
     const ALL: [&str; 8] = [
         "program",
-        "program/app",
+        PROGRAM,
         "program/library",
         "program/new",
         "program/settings.json",
@@ -246,7 +340,9 @@ mod tests {
     #[test]
     fn only_a_windows_build_with_the_flag_is_portable() {
         assert!(is_portable("windows", "true"));
-        assert!(!is_portable("windows", ""));
+        for flag in ["", "false", "0"] {
+            assert!(!is_portable("windows", flag), "{flag}");
+        }
         for os in ["macos", "linux", "ios", "android"] {
             assert!(!is_portable(os, "true"), "{os}");
         }
@@ -255,49 +351,186 @@ mod tests {
     #[test]
     fn the_program_folder_is_not_in_the_scope() {
         let computer = Computer::new();
-        assert!(computer.allowed(&computer.start_new(false)).is_empty());
+        let app = computer.start_new(PROGRAM, false);
+        assert!(computer.allowed(&app).is_empty());
     }
 
     #[test]
     fn a_saved_grant_of_the_program_folder_is_not_restored() {
         let computer = Computer::new();
-        computer.run_older_build();
-        assert_eq!(computer.allowed(&computer.start_new(false)), PICKED);
+        computer.run_older_build(&["program", "picked"]);
+        let app = computer.start_new(PROGRAM, false);
+        assert_eq!(computer.allowed(&app), PICKED);
         // Nor by what the plugin saved in that run.
         assert_eq!(computer.allowed(&computer.start(None)), PICKED);
     }
 
     #[test]
+    fn a_grant_above_the_program_does_not_allow_it() {
+        // Of what is above it, of the bundle, and of its Contents.
+        for granted in ["apps", "apps/Prog.app", "apps/Prog.app/Contents"] {
+            let computer = Computer::new();
+            computer.run_older_build(&[granted]);
+            let app = computer.start_new(BUNDLED, false);
+            // Picked again in this run.
+            crate::allow_dir_in_scopes(app.handle(), &computer.path(granted));
+            for scope in [app.fs_scope(), app.asset_protocol_scope()] {
+                for closed in [
+                    BUNDLED,
+                    PLIST,
+                    "apps/Prog.app",
+                    "apps/Prog.app/Contents/new",
+                ] {
+                    let path = computer.path(closed);
+                    assert!(!scope.is_allowed(&path), "{closed} by {granted}");
+                    assert!(scope.is_forbidden(&path), "{closed} by {granted}");
+                }
+                assert_eq!(scope.is_allowed(computer.path(SIBLING)), granted == "apps");
+            }
+        }
+    }
+
+    #[test]
+    fn a_pattern_that_matches_in_the_program_does_not_allow_it() {
+        let computer = Computer::new();
+        let allowed = |app: &App<MockRuntime>, path: &str| {
+            let path = computer.path(path);
+            let command =
+                crate::transfer_file::ensure_path_allowed(app.handle(), &path.to_string_lossy());
+            [
+                app.asset_protocol_scope().is_allowed(&path),
+                command.is_ok(),
+            ]
+        };
+        let old = computer.start(None);
+        let new = computer.start_new(BUNDLED, false);
+        let inside = "apps/Prog.app/Contents/Readest/a/b";
+        assert_eq!(allowed(&old, inside), [true, true]);
+        assert_eq!(allowed(&new, inside), [false, false]);
+        assert_eq!(allowed(&new, "apps/Readest/a/b"), [true, true]);
+        let cover = "apps/Prog.app/last-book-cover.png";
+        assert_eq!(allowed(&old, cover), [true, false]);
+        assert_eq!(allowed(&new, cover), [false, false]);
+    }
+
+    #[test]
+    fn closes_all_that_belongs_to_the_program() {
+        let computer = Computer::new();
+        let of = |program: &str| root(&computer.path(program)).to_path_buf();
+        assert_eq!(of(PROGRAM), computer.path("program"));
+        assert_eq!(of(BUNDLED), computer.path("apps/Prog.app"));
+        assert_eq!(of("apps/x.app/app"), computer.path("apps/x.app"));
+        assert_eq!(
+            of("apps/x/Contents/MacOS/app"),
+            computer.path("apps/x/Contents/MacOS")
+        );
+        assert_eq!(root(Path::new("/usr/bin/novikku")), Path::new("/usr/bin"));
+        let image = computer.path(".mount_x");
+        for folder in ["usr/bin", "usr/lib/novikku"] {
+            std::fs::create_dir_all(image.join(folder)).unwrap();
+            std::fs::write(image.join("AppRun"), "").unwrap();
+            assert_eq!(root(&image.join(folder).join("app")), image);
+        }
+    }
+
+    #[test]
     fn the_portable_app_gets_its_data_and_not_the_program() {
         let computer = Computer::new();
-        let app = computer.start_new(true);
+        let app = computer.start_new(PROGRAM, true);
         assert_eq!(computer.allowed(&app), DATA);
         let assets = app.asset_protocol_scope();
         assert!(assets.is_allowed(computer.path("program/Readest/Books/a/cover.png")));
-        assert!(!assets.is_allowed(computer.path("program/app")));
         assert!(!assets.is_allowed(computer.path("program/settings.json")));
+        // Not either when the user picks the folder. The rest of it is then theirs.
+        crate::allow_dir_in_scopes(app.handle(), &computer.path("program"));
+        for scope in [app.fs_scope(), app.asset_protocol_scope()] {
+            assert!(scope.is_forbidden(computer.path(PROGRAM)));
+            assert!(scope.is_allowed(computer.path("program/library")));
+        }
     }
 
     #[test]
     fn a_saved_grant_does_not_give_the_portable_app_more() {
         let computer = Computer::new();
-        computer.run_older_build();
+        computer.run_older_build(&["program", "picked"]);
         let expected = [&DATA[..], &PICKED].concat();
-        assert_eq!(computer.allowed(&computer.start_new(true)), expected);
+        let app = computer.start_new(PROGRAM, true);
+        assert_eq!(computer.allowed(&app), expected);
     }
 
     #[test]
-    fn a_single_file_of_the_program_is_forgotten_too() {
+    fn the_portable_app_is_not_kept_out_by_an_installed_one() {
+        let computer = Computer::new();
+        // The same folder, and one above it.
+        for installed in [PROGRAM, "app"] {
+            let app = computer.start_new(installed, false);
+            // Saved, as the plugin does when something is allowed.
+            app.fs_scope()
+                .allow_directory(computer.path("storage/x"), true)
+                .unwrap();
+            assert!(computer
+                .start(None)
+                .fs_scope()
+                .is_forbidden(computer.path(DATA[0])));
+            assert_eq!(computer.allowed(&computer.start_new(PROGRAM, true)), DATA);
+        }
+    }
+
+    #[test]
+    fn what_the_updater_closed_stays_closed() {
+        let computer = Computer::new();
+        let updater = computer.path("storage/novikku-updater");
+        std::fs::create_dir_all(&updater).unwrap();
+        let app = computer.start(None);
+        app.fs_scope().forbid_directory(&updater, true).unwrap();
+        app.fs_scope()
+            .allow_directory(computer.path("picked"), true)
+            .unwrap();
         for portable in [false, true] {
+            let app = computer.start_new(PROGRAM, portable);
+            assert!(app.fs_scope().is_forbidden(updater.join("a")));
+        }
+    }
+
+    #[test]
+    fn forgets_every_saved_entry_of_the_program_and_no_other() {
+        let grants = [PROGRAM, "program/library", "picked/book.epub"];
+        for (portable, kept) in [(false, &grants[2..]), (true, &grants[1..])] {
             let computer = Computer::new();
             let old = computer.start(None);
-            old.fs_scope()
-                .allow_file(computer.path("program/app"))
-                .unwrap();
-            assert_eq!(computer.allowed(&computer.start(None)), ["program/app"]);
-            let app = computer.start_new(portable);
-            assert!(!app.fs_scope().is_allowed(computer.path("program/app")));
+            for file in grants {
+                old.fs_scope().allow_file(computer.path(file)).unwrap();
+            }
+            // The plugin writes the second file only with a feature that is off.
+            let files = SAVED.map(|name| computer.path("storage").join(name));
+            std::fs::copy(&files[0], &files[1]).unwrap();
+            computer.start_new("program/app", portable);
+            let app = computer.start(None);
+            let allowed = app.fs_scope().allowed_patterns();
+            for file in grants {
+                let path = computer.path(file).to_string_lossy().into_owned();
+                let restored = allowed.iter().any(|pattern| pattern.as_str() == path);
+                assert_eq!(restored, kept.contains(&file), "{file}, {portable}");
+                assert_eq!(
+                    computer.is_saved(SAVED[1], file),
+                    kept.contains(&file),
+                    "{file}"
+                );
+            }
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_saved_scope_that_cannot_be_cleaned_is_removed() {
+        use std::os::unix::fs::PermissionsExt;
+        let computer = Computer::new();
+        computer.run_older_build(&["program", "picked"]);
+        let file = computer.path("storage").join(SAVED[0]);
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o444)).unwrap();
+        let app = computer.start_new(PROGRAM, false);
+        let allowed = app.fs_scope().allowed_patterns();
+        assert!(allowed.is_empty(), "{allowed:?}");
     }
 
     #[test]
@@ -310,13 +543,14 @@ mod tests {
             }
             bytes
         };
-        let file = |allowed: &[&str]| [list(allowed), list(&["/x"])].concat();
-        let saved = file(&["/a", "/x", "/\u{e9}/**"]);
-        let forget = |entry: &str| entry == "/x";
-        assert_eq!(without(&saved, forget), Some(file(&["/a", "/\u{e9}/**"])));
-        assert_eq!(without(&file(&["/a"]), forget), None);
-        for broken in [&saved[..20], &[0xff; 24], b""] {
-            assert_eq!(without(broken, |_| true), None);
+        let file = |allowed: &[&str], forbidden: &[&str]| [list(allowed), list(forbidden)].concat();
+        let saved = file(&["/a", "/x", "/\u{e9}/**"], &["/x", "/y", "/b"]);
+        let (x, y) = (|entry: &str| entry == "/x", |entry: &str| entry == "/y");
+        let clean = file(&["/a", "/\u{e9}/**"], &["/x", "/b"]);
+        assert_eq!(without(&saved, [&x, &y]), Some(clean.clone()));
+        assert_eq!(without(&clean, [&x, &y]), None);
+        for broken in [&saved[..20], &saved[..saved.len() - 1], &[0xff; 24], b""] {
+            assert_eq!(without(broken, [&x, &y]), None);
         }
     }
 
@@ -331,12 +565,31 @@ mod tests {
             (r"\\[[]?[]]\C:\a", r"\\?\C:\a"),
             (r"\\?\\\?\C:\a", r"\\?\C:\a"),
         ] {
-            assert_eq!(granted_path(entry), Path::new(path), "{entry}");
+            assert_eq!(saved_path(entry), Path::new(path), "{entry}");
         }
     }
 
     #[test]
-    fn lib_rs_grants_nothing_itself_and_registers_the_plugin_in_time() {
+    fn a_path_through_a_parent_folder_adds_nothing_to_the_scopes() {
+        let computer = Computer::new();
+        let app = computer.start_new(PROGRAM, false);
+        crate::allow_dir_in_scopes(app.handle(), &computer.path("picked"));
+        let ask = |path: &str| {
+            let path = computer.path(path).to_string_lossy().into_owned();
+            crate::allow_paths_in_scopes(app.handle().clone(), vec![path], true);
+        };
+        let before = app.asset_protocol_scope().allowed_patterns();
+        // The scope allows the first: it is there, and is `picked`.
+        for path in ["program/../picked", "picked/missing/../../elsewhere"] {
+            ask(path);
+            assert_eq!(app.asset_protocol_scope().allowed_patterns(), before);
+        }
+        ask("picked/folder");
+        assert_ne!(app.asset_protocol_scope().allowed_patterns(), before);
+    }
+
+    #[test]
+    fn lib_rs_registers_the_plugin_in_time_and_grants_no_folder_of_its_own() {
         let lines: Vec<&str> = include_str!("../lib.rs").lines().map(str::trim).collect();
         let at = |line: &str| lines.iter().position(|found| *found == line);
         let ours = at(".plugin(novikku::program_folder::init())");
@@ -344,9 +597,16 @@ mod tests {
         assert!(at(".plugin(tauri_plugin_fs::init())") < ours);
         assert!(ours < at(".plugin(tauri_plugin_persisted_scope::init())"));
         let live = lines.iter().filter(|line| !line.starts_with("//"));
-        let grants: Vec<_> = live
-            .filter(|line| line.contains("get_executable_dir()") && !line.starts_with("fn "))
-            .collect();
-        assert!(grants.is_empty(), "{grants:?}");
+        let grants: Vec<_> = live.filter(|line| line.contains("allow_dir")).collect();
+        let known = [
+            "fn allow_dir_in_scopes<R: tauri::Runtime>(app: &AppHandle<R>, dir: &PathBuf) {",
+            "if let Err(e) = fs_scope.allow_directory(dir, true) {",
+            "if let Err(e) = asset_protocol_scope.allow_directory(dir, true) {",
+            // What the page picked, on desktop and on iOS, and Android's picker.
+            "allow_dir_in_scopes(&_app, &path);",
+            "allow_dir_in_scopes(&_app, &path);",
+            "allow_dir_in_scopes(app, path);",
+        ];
+        assert_eq!(grants, known.iter().collect::<Vec<_>>());
     }
 }

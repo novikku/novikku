@@ -186,7 +186,14 @@ fn allow_paths_in_scopes<R: tauri::Runtime>(
                 continue;
             }
             let path = PathBuf::from(&raw);
-            if !fs_scope.is_allowed(&path) {
+            // NVK -->
+            // As transfer_file.rs does: the scope compares the text of a path.
+            // if !fs_scope.is_allowed(&path) {
+            let through_parent = path
+                .components()
+                .any(|c| c == std::path::Component::ParentDir);
+            if through_parent || !fs_scope.is_allowed(&path) {
+                // NVK <--
                 log::warn!("allow_paths_in_scopes refused (path not in fs_scope): {path:?}");
                 continue;
             }
