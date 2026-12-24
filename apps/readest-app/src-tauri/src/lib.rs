@@ -61,6 +61,7 @@ mod media_proxy;
 mod mobi_parser;
 mod nightly_update;
 // NVK -->
+mod novikku;
 // Used by build.rs; here for its tests.
 #[cfg(test)]
 #[allow(dead_code)]
