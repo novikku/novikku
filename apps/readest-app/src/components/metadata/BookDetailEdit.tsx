@@ -15,6 +15,7 @@ import CoverSearchDialog from './CoverSearchDialog';
 import BoxedList from '@/components/settings/primitives/BoxedList';
 import { browserFetch } from '@/services/webBrowser/browserFetch';
 import { useDefaultBookshelfCovers } from '@/hooks/useDefaultBookshelfCovers';
+import { SIGN_IN_OFFERED } from '@/novikku/readestServices';
 
 interface BookDetailEditProps {
   book: Book;
@@ -42,6 +43,12 @@ const coverButtonStyles = clsx(
   'focus-visible:ring-base-content/15 focus-visible:outline-hidden focus-visible:ring-2',
   'disabled:cursor-not-allowed disabled:opacity-50',
 );
+// NVK -->
+// Auto-Retrieve searches on a Readest server and needs a sign-in.
+const AutoRetrieveButton: React.ElementType = SIGN_IN_OFFERED ? 'button' : () => null;
+const DIVIDER = 'border-base-300 border-s ps-2';
+// NVK <--
+
 const toolButtonStyles = clsx(
   'hover:bg-base-200 flex h-10 items-center gap-1.5 rounded-md px-3 transition-colors duration-150',
   'focus-visible:ring-base-content/15 focus-visible:outline-hidden focus-visible:ring-2',
@@ -358,7 +365,9 @@ const BookDetailEdit: React.FC<BookDetailEditProps> = ({
       </BoxedList>
 
       <div className='mt-2 flex flex-wrap items-center gap-2'>
-        <button
+        {/* NVK --> */}
+        <AutoRetrieveButton
+          // NVK <--
           onClick={onAutoRetrieve}
           disabled={searchLoading}
           className={clsx(coverButtonStyles, 'h-10 gap-2 px-4')}
@@ -371,8 +380,13 @@ const BookDetailEdit: React.FC<BookDetailEditProps> = ({
           )}
           <span className='sm:hidden'>{_('Auto')}</span>
           <span className='hidden sm:inline'>{_('Auto-Retrieve')}</span>
-        </button>
-        <div className='border-base-300 flex items-center gap-1 border-s ps-2'>
+          {/* NVK --> */}
+        </AutoRetrieveButton>
+        {/* NVK <-- */}
+        {/* NVK --> */}
+        {/* No divider without a button before it. */}
+        <div className={clsx('flex items-center gap-1', SIGN_IN_OFFERED && DIVIDER)}>
+          {/* NVK <-- */}
           <button
             onClick={onUnlockAll}
             disabled={!hasLockedFields}
