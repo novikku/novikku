@@ -232,10 +232,12 @@ impl<'a> IndexStore<'a> {
     }
 
     /// Verifies and reads an index, refuses one that is older than the last, and
-    /// remembers it. The same serial is the same index fetched again.
-    pub fn accept(&self, index: Vec<u8>, signature: &str) -> Result<Index> {
+    /// remembers it. The same serial is the same index fetched again. `seen` is the
+    /// serial of the last one in memory, which counts where nothing can be stored. The
+    /// caller holds a lock: two at once would each compare with what was there before.
+    pub fn accept(&self, index: Vec<u8>, signature: &str, seen: u64) -> Result<Index> {
         let accepted = self.read(index.clone(), signature)?;
-        let last = self.last();
+        let last = self.last().max(seen);
         if accepted.serial < last {
             return Err("the release index is older than one already seen");
         }
@@ -427,7 +429,7 @@ pub mod tests {
 
     fn accept(store: &IndexStore, index: &str, signature: &str) -> Result<u64> {
         store
-            .accept(index.as_bytes().to_vec(), signature)
+            .accept(index.as_bytes().to_vec(), signature, 0)
             .map(|index| index.serial)
     }
 

@@ -10,10 +10,36 @@
     "fs:allow-open",
     "fs:allow-write",
     "fs:allow-read",
-    "fs:allow-rename",
+    {
+      "identifier": "fs:allow-rename",
+      "deny": [
+        {
+          "path": "$APPCONFIG"
+        },
+        {
+          "path": "$APPDATA"
+        },
+        {
+          "path": "$APPCACHE"
+        }
+      ]
+    },
     "fs:allow-copy-file",
     "fs:allow-mkdir",
-    "fs:allow-remove",
+    {
+      "identifier": "fs:allow-remove",
+      "deny": [
+        {
+          "path": "$APPCONFIG"
+        },
+        {
+          "path": "$APPDATA"
+        },
+        {
+          "path": "$APPCACHE"
+        }
+      ]
+    },
     "fs:allow-stat",
     "fs:allow-fstat",
     "fs:allow-lstat",

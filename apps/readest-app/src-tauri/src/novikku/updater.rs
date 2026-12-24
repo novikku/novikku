@@ -1,7 +1,10 @@
 //! What the page may ask of the updater. It hands over an index and its signature,
 //! and later names a version. It can name no key, address, file or serial.
 
-use std::{path::PathBuf, sync::Mutex};
+use std::{
+    path::{Path, PathBuf},
+    sync::Mutex,
+};
 
 use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_fs::FsExt;
@@ -22,10 +25,34 @@ pub fn accepted() -> Option<Index> {
 /// Where the updater keeps its serial. On Android it is below the folder that the
 /// system leaves out of its backups.
 fn config_folder<R: Runtime>(app: &impl Manager<R>) -> tauri::Result<PathBuf> {
-    let config = app.path().app_config_dir()?;
-    #[cfg(target_os = "android")]
-    let config = config.join("no_backup");
-    Ok(config.join("novikku-updater"))
+    Ok(Kept::below(app.path().app_config_dir()?, ANDROID).folder)
+}
+
+const ANDROID: bool = cfg!(target_os = "android");
+
+/// The updater's folder, and what the page is kept out of for it.
+struct Kept {
+    folder: PathBuf,
+    closed: PathBuf,
+}
+
+impl Kept {
+    fn below(config: PathBuf, android: bool) -> Self {
+        let parent = match android {
+            true => config.join("no_backup"),
+            false => config,
+        };
+        let folder = parent.join("novikku-updater");
+        Self {
+            // Nothing of the page's is in `no_backup`. Left open, the page could remove
+            // it and put a file in its place.
+            closed: match android {
+                true => parent,
+                false => folder.clone(),
+            },
+            folder,
+        }
+    }
 }
 
 /// Where a verified update waits for Android's installer, which reads it later. The
@@ -33,7 +60,7 @@ fn config_folder<R: Runtime>(app: &impl Manager<R>) -> tauri::Result<PathBuf> {
 #[cfg(target_os = "android")]
 pub fn download_folder<R: Runtime>(app: &impl Manager<R>) -> tauri::Result<PathBuf> {
     let folder = app.path().app_cache_dir()?.join("novikku-updater");
-    std::fs::create_dir_all(&folder)?;
+    make_folder(&folder)?;
     Ok(folder)
 }
 
@@ -47,17 +74,32 @@ pub fn setup<R: Runtime>(app: &tauri::App<R>) -> tauri::Result<()> {
 /// The page may write in the folders above these. A forbidden folder wins over that,
 /// for the file plugin and for the app's own commands (transfer_file.rs).
 fn keep_page_out<R: Runtime>(app: &tauri::App<R>) -> tauri::Result<()> {
-    let folders = [
-        config_folder(app)?,
-        #[cfg(target_os = "android")]
-        download_folder(app)?,
-    ];
-    for folder in folders {
-        // It has to be there for the scope to see through links above it.
-        std::fs::create_dir_all(&folder)?;
-        app.fs_scope().forbid_directory(&folder, true)?;
+    let kept = Kept::below(app.path().app_config_dir()?, ANDROID);
+    close(app, &kept)?;
+    #[cfg(target_os = "android")]
+    {
+        let folder = download_folder(app)?;
+        let closed = folder.clone();
+        close(app, &Kept { folder, closed })?;
     }
     Ok(())
+}
+
+fn close<R: Runtime>(app: &tauri::App<R>, kept: &Kept) -> tauri::Result<()> {
+    // It has to be there for the scope to see through links above it.
+    make_folder(&kept.folder)?;
+    app.fs_scope().forbid_directory(&kept.closed, true)
+}
+
+/// Makes the updater's folder. A file in its place, or in that of the folder above it,
+/// goes: it would switch the updater off for good. A link to a folder stays.
+fn make_folder(folder: &Path) -> std::io::Result<()> {
+    for path in folder.parent().into_iter().chain([folder]) {
+        if std::fs::metadata(path).is_ok_and(|entry| !entry.is_dir()) {
+            std::fs::remove_file(path)?;
+        }
+    }
+    std::fs::create_dir_all(folder)
 }
 
 #[derive(serde::Serialize)]
@@ -78,12 +120,26 @@ pub async fn accept_release_index<R: Runtime>(
     signature: String,
 ) -> Result<Accepted, String> {
     let folder = config_folder(&app).map_err(|error| error.to_string())?;
-    let index = IndexStore::new(folder).accept(index, &signature)?;
-    *ACCEPTED.lock().map_err(|error| error.to_string())? = Some(index);
+    accept_into(&ACCEPTED, &IndexStore::new(folder), index, &signature)?;
     Ok(Accepted {
         platform: platform::key(),
         can_install: can_install(),
     })
+}
+
+/// Accepts an index if it is not older than the last one: in memory, or on the disk.
+/// The lock is held from the comparison until both have it, or else the older of two
+/// that arrive together could be the one that stays.
+fn accept_into(
+    accepted: &Mutex<Option<Index>>,
+    store: &IndexStore,
+    index: Vec<u8>,
+    signature: &str,
+) -> Result<(), String> {
+    let mut accepted = accepted.lock().map_err(|error| error.to_string())?;
+    let seen = accepted.as_ref().map_or(0, |index| index.serial);
+    *accepted = Some(store.accept(index, signature, seen)?);
+    Ok(())
 }
 
 /// Whether the app may replace itself: not where a package manager does it, nor
@@ -137,10 +193,104 @@ pub mod tests {
         assert!(allowed(folder.0.join("settings.json")).is_ok());
     }
 
+    /// On Android the parent is ours too: removed, it could come back as a file.
+    #[test]
+    fn keeps_the_page_out_of_the_folder_without_backups() {
+        let (app, folder) = app();
+        close(&app, &Kept::below(folder.0.clone(), true)).unwrap();
+        let parent = folder.0.join("no_backup");
+        assert!(parent.join("novikku-updater").is_dir());
+        for path in [parent.join("novikku-updater/a"), parent.join("a"), parent] {
+            assert!(app.fs_scope().is_forbidden(&path), "{path:?}");
+        }
+    }
+
+    /// One bad entry must not switch the updater off for good.
+    #[test]
+    fn puts_its_folder_where_a_file_is() {
+        for android in [false, true] {
+            let (app, folder) = app();
+            let kept = Kept::below(folder.0.clone(), android);
+            for bad in [&kept.folder, kept.folder.parent().unwrap()] {
+                let _ = std::fs::remove_dir_all(bad);
+                std::fs::create_dir_all(bad.parent().unwrap()).unwrap();
+                std::fs::write(bad, "a file where a folder should be").unwrap();
+                close(&app, &kept).unwrap();
+                assert!(kept.folder.is_dir(), "{bad:?}");
+            }
+        }
+    }
+
+    // A folder that someone moved elsewhere and linked to stays as it is.
+    #[cfg(unix)]
+    #[test]
+    fn follows_a_link_to_its_folder() {
+        let (app, folder) = app();
+        let elsewhere = Folder::new();
+        std::fs::create_dir_all(&elsewhere.0).unwrap();
+        std::os::unix::fs::symlink(&elsewhere.0, &folder.0).unwrap();
+        close(&app, &Kept::below(folder.0.clone(), false)).unwrap();
+        assert!(folder.0.is_symlink());
+        assert!(elsewhere.0.join("novikku-updater").is_dir());
+        std::fs::remove_file(&folder.0).unwrap();
+    }
+
+    const INDEX: &str = include_str!("fixtures/release-index/index.json.txt");
+    const SIGNATURE: &str = include_str!("fixtures/release-index/index.json.sig");
+    const NEWER: &str = include_str!("fixtures/release-index/newer.json.txt");
+    const NEWER_SIGNATURE: &str = include_str!("fixtures/release-index/newer.json.sig");
+    const KEY: &str = include_str!("fixtures/release-index/throwaway-test-key.pub");
+    const NEWER_SERIAL: u64 = 1_766_563_300;
+    const OLDER: &str = "the release index is older than one already seen";
+
+    #[test]
+    fn keeps_the_newer_of_two_indexes_accepted_at_once() {
+        for _ in 0..200 {
+            let folder = Folder::new();
+            let accepted = Mutex::new(None);
+            let start = std::sync::Barrier::new(2);
+            let accept = |index: &str, signature| {
+                let store = IndexStore::of_test(folder.0.clone(), KEY, 0);
+                start.wait();
+                accept_into(&accepted, &store, index.into(), signature)
+            };
+            let (older, newer) = std::thread::scope(|scope| {
+                let older = scope.spawn(|| accept(INDEX, SIGNATURE));
+                let newer = scope.spawn(|| accept(NEWER, NEWER_SIGNATURE));
+                (older.join().unwrap(), newer.join().unwrap())
+            });
+            assert_eq!(newer, Ok(()));
+            // In time, or refused.
+            assert!(older.is_ok() || older == Err(OLDER.into()), "{older:?}");
+            let kept = accepted.lock().unwrap().as_ref().unwrap().serial;
+            assert_eq!(kept, NEWER_SERIAL);
+            let stored = IndexStore::of_test(folder.0.clone(), KEY, 0).last();
+            assert_eq!(stored, NEWER_SERIAL);
+        }
+    }
+
+    #[test]
+    fn refuses_an_older_index_also_where_nothing_can_be_stored() {
+        let folder = Folder::new();
+        // A file in the folder's place.
+        std::fs::write(&folder.0, "").unwrap();
+        let store = IndexStore::of_test(folder.0.clone(), KEY, 0);
+        let accepted = Mutex::new(None);
+        let accept =
+            |index: &str, signature| accept_into(&accepted, &store, index.into(), signature);
+        assert_eq!(accept(NEWER, NEWER_SIGNATURE), Ok(()));
+        assert_eq!(accept(INDEX, SIGNATURE), Err(OLDER.into()));
+        assert_eq!(accept(NEWER, NEWER_SIGNATURE), Ok(()));
+        let kept = accepted.lock().unwrap().as_ref().unwrap().serial;
+        assert_eq!(kept, NEWER_SERIAL);
+    }
+
+    #[cfg(unix)]
     #[test]
     fn does_without_the_updater_where_its_folder_cannot_be() {
         let (app, folder) = app();
-        std::fs::write(&folder.0, "a file where the folder should be").unwrap();
+        // A link to nothing is not ours to remove.
+        std::os::unix::fs::symlink("/nowhere/at/all", &folder.0).unwrap();
         assert!(keep_page_out(&app).is_err());
         // Neither an error for the app, nor a grant.
         super::super::setup(&app);

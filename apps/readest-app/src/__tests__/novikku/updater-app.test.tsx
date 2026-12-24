@@ -415,6 +415,25 @@ describe('what the page may ask of the native side', () => {
     expect(live).not.toMatch(/verify_update_signature|install_nightly_update/);
   });
 
+  // Moved away and back, the folder above a closed one brings back what was put in it.
+  it('is neither to move nor to remove the folders that hold the closed ones', () => {
+    const { permissions } = JSON.parse(readFileSync(join(folder, 'default.json'), 'utf8')) as {
+      permissions: (string | { identifier: string; deny?: { path: string }[] })[];
+    };
+    for (const verb of ['fs:allow-rename', 'fs:allow-remove']) {
+      expect(permissions).not.toContain(verb);
+      const scoped = permissions.filter(
+        (entry) => typeof entry !== 'string' && entry.identifier === verb,
+      );
+      expect(scoped).toEqual([
+        {
+          identifier: verb,
+          deny: [{ path: '$APPCONFIG' }, { path: '$APPDATA' }, { path: '$APPCACHE' }],
+        },
+      ]);
+    }
+  });
+
   it('is ours in the main and the update window only', () => {
     expect(granted.filter((name) => /release-index|install-release/.test(name))).toEqual([]);
     const ours = JSON.parse(read('src/novikku/updater-capability.json'));

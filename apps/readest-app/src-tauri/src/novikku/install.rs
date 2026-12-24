@@ -745,6 +745,7 @@ mod tests {
         if good.as_ref().is_err_and(|error| error.contains("symlink")) {
             // The plugin refuses to run from a folder behind a link, such as the
             // `target` of a worktree. `CARGO_TARGET_DIR=<its real path>` avoids it.
+            assert!(std::env::var_os("CI").is_none(), "not tested: {good:?}");
             eprintln!("not tested: {good:?}");
             return;
         }
