@@ -8,9 +8,14 @@
 //! has it, so what no longer holds is dropped from the saved file before that plugin
 //! reads it.
 
-use std::path::{Path, PathBuf};
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+};
 
+use serde_json::json;
 use tauri::{
+    fs::Pattern,
     plugin::{Builder, TauriPlugin},
     AppHandle, Manager, Runtime,
 };
@@ -62,6 +67,7 @@ fn plugin<R: Runtime>(program: Option<PathBuf>, portable: bool) -> TauriPlugin<R
                 allow_data(app, &program);
             }
             close(app, &program, portable);
+            keep_in_place(app, &program);
             Ok(())
         })
         .build()
@@ -75,14 +81,57 @@ fn close<R: Runtime>(app: &AppHandle<R>, program: &Path, portable: bool) {
             false => scope.forbid_directory(root(program), true),
         }];
         // A mounted AppImage runs from a folder of its own. The program is this file.
-        #[cfg(target_os = "linux")]
-        if let Some(image) = std::env::var_os("APPIMAGE") {
-            closed.push(scope.forbid_file(PathBuf::from(image)));
+        if let Some(image) = image_file() {
+            closed.push(scope.forbid_file(image));
         }
         for error in closed.drain(..).filter_map(Result::err) {
             log::error!("Failed to close the program to the page: {error}");
         }
     }
+}
+
+/// The file of a running AppImage.
+fn image_file() -> Option<PathBuf> {
+    let image = std::env::var_os("APPIMAGE").filter(|_| cfg!(target_os = "linux"));
+    image.map(PathBuf::from)
+}
+
+/// The windows of `capabilities/default.json`.
+const WINDOWS: [&str; 3] = ["main", "updater", "reader-*"];
+/// More than the build's own capabilities have permissions with a scope.
+const SPACER: usize = 64;
+
+/// A forbidden path is closed only while it is there. So the page can't rename or remove
+/// a folder above the program, whatever allows that folder. All else in it stays as it
+/// is allowed: the scope's own `forbid` would close its list of files too.
+fn keep_in_place<R: Runtime>(app: &AppHandle<R>, program: &Path) {
+    let files = [Some(program.to_path_buf()), image_file()];
+    let above: BTreeSet<String> = files
+        .iter()
+        .flatten()
+        .flat_map(|file| [file.clone(), resolve(file)])
+        .flat_map(|file| file.ancestors().skip(1).map(escape).collect::<Vec<_>>())
+        .collect();
+    let deny: Vec<_> = above.iter().map(|path| json!({ "path": path })).collect();
+    // Tauri counts the scopes of an added capability from one again, and puts each into
+    // the one of the build that has its number, which is another command's. These take
+    // the numbers that are in use. They are empty, and for a window that doesn't exist.
+    let spacer = vec![json!({ "identifier": "fs:allow-rename", "deny": [] }); SPACER];
+    let capability = json!({ "capabilities": [
+        { "identifier": "nvk-program-0", "windows": ["nvk-none"], "permissions": spacer },
+        { "identifier": "nvk-program-1", "windows": WINDOWS, "permissions": [
+            { "identifier": "fs:allow-rename", "deny": deny },
+            { "identifier": "fs:allow-remove", "deny": deny },
+        ] },
+    ] });
+    if let Err(error) = app.add_capability(capability.to_string()) {
+        log::error!("Failed to keep the program in its place: {error}");
+    }
+}
+
+/// The path as a pattern that matches nothing else.
+fn escape(path: &Path) -> String {
+    Pattern::escape(&path.to_string_lossy())
 }
 
 /// All that belongs to an installed program: the `.app` on macOS, the whole tree of an
@@ -112,11 +161,7 @@ fn allow_data<R: Runtime>(app: &AppHandle<R>, program: &Path) {
     let allowed = FOLDERS
         .iter()
         .map(|name| files.allow_directory(folder.join(name), true))
-        .chain(FILES.iter().map(|name| files.allow_file(folder.join(name))))
-        // Books, covers and fonts are shown through the asset protocol.
-        .chain([app
-            .asset_protocol_scope()
-            .allow_directory(folder.join(FOLDERS[0]), true)]);
+        .chain(FILES.iter().map(|name| files.allow_file(folder.join(name))));
     for error in allowed.filter_map(Result::err) {
         log::error!("Failed to allow the portable app's data: {error}");
     }
@@ -235,11 +280,39 @@ fn resolve(path: &Path) -> PathBuf {
 #[cfg(all(test, desktop))]
 mod tests {
     use super::*;
+    use serde_json::Value;
+    use std::collections::BTreeMap;
     use tauri::{
-        test::{mock_builder, mock_context, noop_assets, MockRuntime},
-        utils::config::FsScope,
-        App,
+        ipc::{CallbackFn, InvokeBody},
+        test::{get_ipc_response, mock_builder, MockRuntime, INVOKE_KEY},
+        utils::{
+            acl::{capability::Capability, manifest::Manifest, resolved::Resolved},
+            config::FsScope,
+            platform::Target,
+        },
+        webview::InvokeRequest,
+        App, Context, WebviewWindow, WebviewWindowBuilder,
     };
+
+    /// The app's own settings and permissions.
+    fn context() -> Context<MockRuntime> {
+        tauri::generate_context!(test = true)
+    }
+
+    /// Calls the file plugin as a window's page does.
+    fn call(window: &WebviewWindow<MockRuntime>, command: &str, args: Value) -> Result<(), String> {
+        let request = InvokeRequest {
+            cmd: format!("plugin:fs|{command}"),
+            callback: CallbackFn(0),
+            error: CallbackFn(1),
+            url: window.url().unwrap(),
+            body: InvokeBody::Json(args),
+            headers: Default::default(),
+            invoke_key: INVOKE_KEY.to_string(),
+        };
+        let answer = get_ipc_response(window, request);
+        answer.map(|_| ()).map_err(|error| error.to_string())
+    }
 
     /// A program in a folder of its own, one in a macOS bundle, a book elsewhere, and
     /// the app's own storage.
@@ -268,7 +341,7 @@ mod tests {
         /// Starts an app with the plugins in the order of lib.rs. `ours` is None for a
         /// build from before this file.
         fn start(&self, ours: Option<TauriPlugin<MockRuntime>>) -> App<MockRuntime> {
-            let mut context = mock_context(noop_assets());
+            let mut context = context();
             let config = context.config_mut();
             // An absolute one replaces the user's data folder.
             config.identifier = self.path("storage").to_string_lossy().into_owned();
@@ -388,6 +461,67 @@ mod tests {
                 assert_eq!(scope.is_allowed(computer.path(SIBLING)), granted == "apps");
             }
         }
+    }
+
+    #[test]
+    fn a_folder_above_the_program_stays_in_its_place() {
+        // The portable app is a file in the folder that is picked.
+        for (program, portable) in [(BUNDLED, false), ("apps/portable.exe", true)] {
+            let computer = Computer::new();
+            // A name that is a pattern too.
+            let top = computer.path("a [1]");
+            std::fs::create_dir(&top).unwrap();
+            std::fs::rename(computer.path("apps"), top.join("apps")).unwrap();
+            let app = computer.start_new(&format!("a [1]/{program}"), portable);
+            let picked = top.join("apps");
+            crate::allow_dir_in_scopes(app.handle(), &top);
+            for label in ["main", "reader-1"] {
+                let window = WebviewWindowBuilder::new(&app, label, Default::default());
+                let window = window.build().unwrap();
+                let rename = |from: &Path, to: &Path| {
+                    call(&window, "rename", json!({ "oldPath": from, "newPath": to }))
+                };
+                let remove = |path: &Path| {
+                    let options = json!({ "recursive": true });
+                    call(
+                        &window,
+                        "remove",
+                        json!({ "path": path, "options": options }),
+                    )
+                };
+                for above in [&picked, &top] {
+                    for refused in [rename(above, &top.join("moved")), remove(above)] {
+                        assert!(refused.unwrap_err().contains("forbidden path"), "{above:?}");
+                    }
+                    call(&window, "read_dir", json!({ "path": above })).unwrap();
+                }
+                assert!(picked.join("other/book.epub").exists());
+
+                // A book beside the program, and a folder of books.
+                let (book, folder) = (picked.join("new.epub"), picked.join("books"));
+                call(&window, "create", json!({ "path": book })).unwrap();
+                call(&window, "mkdir", json!({ "path": folder })).unwrap();
+                rename(&book, &folder.join("b.epub")).unwrap();
+                assert!(folder.join("b.epub").exists());
+                remove(&folder).unwrap();
+                assert!(!folder.exists());
+            }
+        }
+    }
+
+    /// `keep_in_place` relies on both.
+    #[test]
+    fn knows_the_windows_and_the_scopes_of_the_build() {
+        let default: Value =
+            serde_json::from_str(include_str!("../../capabilities/default.json")).unwrap();
+        assert_eq!(default["windows"], json!(WINDOWS));
+        let acl = include_str!(concat!(env!("OUT_DIR"), "/acl-manifests.json"));
+        let acl: BTreeMap<String, Manifest> = serde_json::from_str(acl).unwrap();
+        let built = include_str!(concat!(env!("OUT_DIR"), "/capabilities.json"));
+        let built: BTreeMap<String, Capability> = serde_json::from_str(built).unwrap();
+        let resolved = Resolved::resolve(&acl, built, Target::current()).unwrap();
+        let last = *resolved.command_scope.keys().last().unwrap() as usize;
+        assert!(last > 0 && last < SPACER, "{last}");
     }
 
     #[test]

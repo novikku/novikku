@@ -7,6 +7,7 @@
 
 #[cfg(nvk_updater)]
 mod accepted_index;
+pub mod backup_entries;
 #[cfg(nvk_installer)]
 pub mod install;
 #[cfg(nvk_updater)]
