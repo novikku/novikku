@@ -20,6 +20,10 @@
  *   const _nvk = useNvkTranslation();
  *   _nvk(LABEL);
  *
+ * An error message that upstream's code shows as it is has no component to do
+ * that: mark it with the stub and pass it to `translateNvk` where it is thrown
+ * (`i18nNamespace.ts`).
+ *
  * The first argument of `_nvk` is either a plain string literal (no `${}`), or
  * an expression with no string or template literal anywhere in it, such as
  * `LABEL`, `item.label` or `getLabel()`, whose text was marked with the stub.
@@ -33,18 +37,7 @@
  * every `__STRING_NOT_TRANSLATED__`. The extraction skips `en/novikku.json`:
  * add English plural forms (`_one`, `_other`) there by hand.
  */
-import i18n from 'i18next';
 import { useTranslation } from '@/hooks/useTranslation';
-
-const NAMESPACE = 'novikku';
-
-// Added here, not in `src/i18n/i18n.ts`, to leave upstream's file alone. It has
-// to wait for `init`, which would replace the namespace list. A language change
-// made while the first load runs queues only the namespaces known by then, so
-// ask again after every change; a file already loaded isn't fetched twice.
-const loadStrings = () => void i18n.loadNamespaces(NAMESPACE);
-i18n.on('languageChanged', loadStrings);
-if (i18n.isInitialized) loadStrings();
-else i18n.on('initialized', loadStrings);
+import { NAMESPACE } from './i18nNamespace';
 
 export const useNvkTranslation = () => useTranslation(NAMESPACE);

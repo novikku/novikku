@@ -85,9 +85,6 @@
       "identifier": "http:default",
       "allow": [
         {
-          "url": "https://*.readest.com"
-        },
-        {
           "url": "https://github.com/novikku/*"
         },
         {
@@ -119,6 +116,32 @@
         },
         {
           "url": "https://*"
+        }
+      ],
+      "deny": [
+        {
+          "url": "https://*.readest.com:*"
+        },
+        {
+          "url": "http://*.readest.com:*"
+        },
+        {
+          "url": "https://readest.com:*"
+        },
+        {
+          "url": "http://readest.com:*"
+        },
+        {
+          "url": "https://*.readest.com.:*"
+        },
+        {
+          "url": "http://*.readest.com.:*"
+        },
+        {
+          "url": "https://readest.com.:*"
+        },
+        {
+          "url": "http://readest.com.:*"
         }
       ]
     },

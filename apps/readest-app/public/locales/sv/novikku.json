@@ -28,5 +28,6 @@
   "{{count}} connections were not restored. This device kept its own settings._one": "{{count}} anslutning återställdes inte. Enheten behöll sina egna inställningar.",
   "{{count}} connections were not restored. This device kept its own settings._other": "{{count}} anslutningar återställdes inte. Enheten behöll sina egna inställningar.",
   "Custom styles you did not tick were not restored.": "Egna stilar som du inte markerade återställdes inte.",
-  "Uses a different address on this server": "Använder en annan adress på den här servern"
+  "Uses a different address on this server": "Använder en annan adress på den här servern",
+  "Novikku does not open Readest's web site": "Novikku öppnar inte Readests webbplats"
 }

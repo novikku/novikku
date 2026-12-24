@@ -4,8 +4,12 @@ import { isTauriAppPlatform } from '@/services/environment';
 import { parseFeed } from './feedParser';
 import { discoverFeedUrls } from './feedDiscovery';
 import type { ParsedFeed } from '@/types/rss';
+import { assertNotReadestLink } from '@/novikku/readestHosts';
 
 export async function fetchFeedText(url: string): Promise<string> {
+  // NVK -->
+  assertNotReadestLink(url);
+  // NVK <--
   const doFetch = isTauriAppPlatform() ? tauriFetch : window.fetch;
   const target = !isTauriAppPlatform() && needsProxy(url) ? getProxiedURL(url) : url;
   // A same-origin feed is fetched directly; keep it out of the service worker cache.

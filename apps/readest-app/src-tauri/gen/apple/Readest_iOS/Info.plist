@@ -228,12 +228,14 @@
 			<array>
 				<!-- NVK -->
 				<string>novikku</string>
+				<!-- <string>readest</string> -->
 				<!-- /NVK -->
-				<string>readest</string>
 			</array>
 			<key>CFBundleURLName</key>
 			<string>app.novikku</string>
 		</dict>
+		<!-- NVK -->
+		<!--
 		<dict>
 			<key>CFBundleURLSchemes</key>
 			<array>
@@ -258,6 +260,8 @@
 			<key>CFBundleURLName</key>
 			<string>com.googleusercontent.apps.209390247301-ctpmep68ppfa56r1b8tr35e4qi4p60kq</string>
 		</dict>
+		-->
+		<!-- /NVK -->
 	</array>
 	<!-- NVK -->
 	<!-- <string>0.12.26</string> -->

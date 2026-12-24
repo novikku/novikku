@@ -11,6 +11,7 @@
 import { addPluginListener, invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { SUPPORTED_BOOK_EXTS } from '@/services/constants';
+import { assertNotReadestLink } from '@/novikku/readestHosts';
 import type { WebBrowserOptions } from './webBrowserOptions';
 
 export const WEB_BROWSER_DOWNLOAD_EVENT = 'web-browser-download';
@@ -47,6 +48,9 @@ export async function openWebBrowser(
   url: string,
   options: WebBrowserOptions,
 ): Promise<WebBrowserResult> {
+  // NVK -->
+  assertNotReadestLink(url);
+  // NVK <--
   const result = await invoke<WebBrowserResult | null>('open_web_browser', { url, options });
   return result ?? {};
 }

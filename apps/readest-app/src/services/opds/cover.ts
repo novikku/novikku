@@ -5,6 +5,7 @@ import type { OPDSGenericLink } from '@/types/opds';
 import { REL } from '@/types/opds';
 import { downloadFile } from '@/libs/storage';
 import { getProxiedURL, needsProxy, probeAuth } from '@/app/opds/utils/opdsReq';
+import { isReadestLink } from '@/novikku/readestHosts';
 import { READEST_OPDS_USER_AGENT } from '@/services/constants';
 import { getCoverFilename } from '@/utils/book';
 import { uniqueId } from '@/utils/misc';
@@ -83,6 +84,9 @@ export const applyOPDSCover = async ({
   customHeaders = {},
   allowSelfSignedCert = false,
 }: ApplyOPDSCoverParams): Promise<boolean> => {
+  // NVK -->
+  if (isReadestLink(coverUrl)) return false;
+  // NVK <--
   const useProxy = needsProxy(coverUrl);
   const downloadUrl = useProxy ? getProxiedURL(coverUrl, true, customHeaders) : coverUrl;
   const headers: Record<string, string> = {

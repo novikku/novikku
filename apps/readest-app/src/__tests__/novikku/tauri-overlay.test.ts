@@ -35,7 +35,13 @@ const novikku = (JSON.parse(read(OVERLAY)) as TauriPlugins).plugins;
 
 // Schemes and app-link hosts that Readest registers and Novikku leaves out on
 // purpose. One that is in neither this list nor the overlay came with a merge.
-const REMOVED = { mobile: [] as string[], desktop: [] as string[] };
+const SCHEMES = [
+  'readest',
+  'readest-onedrive',
+  'readest-dropbox',
+  'com.googleusercontent.apps.209390247301-ctpmep68ppfa56r1b8tr35e4qi4p60kq',
+];
+const REMOVED = { mobile: ['https://web.readest.com', ...SCHEMES], desktop: SCHEMES };
 
 const links = (plugins: TauriPlugins['plugins']) => ({
   mobile: plugins['deep-link'].mobile.flatMap(({ scheme, host }) =>
