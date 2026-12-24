@@ -81,7 +81,10 @@ import { MIMETYPES, EXTS } from '@/libs/document';
 import { makeSafeFilename } from '@/utils/misc';
 import { md5Fingerprint } from '@/utils/md5';
 import { isTauriAppPlatform } from '@/services/environment';
-import { isLocalSendEnabled } from '@/services/localsend/devicePrefs';
+// NVK -->
+// import { isLocalSendEnabled } from '@/services/localsend/devicePrefs';
+import { isSendNearbyOffered } from '@/novikku/nearbyBookDrop';
+// NVK <--
 import { splitLibraryOpenIds } from '@/utils/audiobook';
 
 import { useSpatialNavigation } from '../hooks/useSpatialNavigation';
@@ -1459,7 +1462,10 @@ const Bookshelf: React.FC<BookshelfProps> = ({
             !!appService &&
             (appService.isIOSApp || appService.isAndroidApp || appService.isMacOSApp)
           }
-          sendNearbyEnabled={isTauriAppPlatform() && isLocalSendEnabled()}
+          // NVK -->
+          // sendNearbyEnabled={isTauriAppPlatform() && isLocalSendEnabled()}
+          sendNearbyEnabled={isTauriAppPlatform() && isSendNearbyOffered()}
+          // NVK <--
           onSendNearby={sendSelectedNearby}
           canDownload={downloadableBooks.length + absOfflineBooks.length > 0}
           onOpen={openSelectedBooks}
