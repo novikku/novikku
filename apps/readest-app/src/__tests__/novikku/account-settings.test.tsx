@@ -123,5 +123,8 @@ describe('the sync provider pages', () => {
     openSubPage(subPage);
     await waitFor(() => expect(screen.getByText(/keeps a full copy/)).toBeTruthy());
     expect(screen.queryByText(/Readest/)).toBeNull();
+    // A tip that is left out leaves no bullet behind.
+    const bullets = [...document.querySelectorAll('ul > li')];
+    expect(bullets.filter((li) => !li.textContent)).toEqual([]);
   });
 });
