@@ -220,16 +220,47 @@ jobs:
             }' "$conf" > "$conf.tmp" && mv "$conf.tmp" "$conf"
 
       - name: create .env.local file for Next.js
+        # NVK -->
+        shell: bash # Windows runners default to PowerShell
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_POSTHOG_KEY: ${{ secrets.NEXT_PUBLIC_POSTHOG_KEY }}
+          NEXT_PUBLIC_POSTHOG_HOST: ${{ secrets.NEXT_PUBLIC_POSTHOG_HOST }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+        # NVK <--
         run: |
-          echo "NEXT_PUBLIC_POSTHOG_KEY=${{ secrets.NEXT_PUBLIC_POSTHOG_KEY }}" >> .env.local
-          echo "NEXT_PUBLIC_POSTHOG_HOST=${{ secrets.NEXT_PUBLIC_POSTHOG_HOST }}" >> .env.local
-          echo "NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}" >> .env.local
-          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}" >> .env.local
+          # NVK -->
+          # echo "NEXT_PUBLIC_POSTHOG_KEY=<secret>" >> .env.local
+          # echo "NEXT_PUBLIC_POSTHOG_HOST=<secret>" >> .env.local
+          echo "NEXT_PUBLIC_POSTHOG_KEY=$NEXT_PUBLIC_POSTHOG_KEY" >> .env.local
+          echo "NEXT_PUBLIC_POSTHOG_HOST=$NEXT_PUBLIC_POSTHOG_HOST" >> .env.local
+          # NVK <--
+          # NVK -->
+          # An unset secret wrote an empty value, and the build then fell through
+          # to the project in .env (Readest's upstream, a dead address here). Write
+          # the pair only when both secrets are set.
+          # echo "NEXT_PUBLIC_SUPABASE_URL=<secret>" >> .env.local
+          # echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=<secret>" >> .env.local
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
+            echo "NEXT_PUBLIC_SUPABASE_URL=$SUPABASE_URL" >> .env.local
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY" >> .env.local
+          fi
+          # NVK <--
           echo "NEXT_PUBLIC_APP_PLATFORM=tauri" >> .env.local
-          echo "SENTRY_DSN=${{ secrets.SENTRY_DSN }}" >> .env.local
-          echo "SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}" >> .env.local
-          echo "SENTRY_ORG=readest" >> .env.local
-          echo "SENTRY_PROJECT=readest" >> .env.local
+          # NVK -->
+          # echo "SENTRY_DSN=<secret>" >> .env.local
+          # echo "SENTRY_AUTH_TOKEN=<secret>" >> .env.local
+          # echo "SENTRY_ORG=readest" >> .env.local
+          # echo "SENTRY_PROJECT=readest" >> .env.local
+          echo "SENTRY_DSN=$SENTRY_DSN" >> .env.local
+          echo "SENTRY_AUTH_TOKEN=$SENTRY_AUTH_TOKEN" >> .env.local
+          echo "SENTRY_ORG=$SENTRY_ORG" >> .env.local
+          echo "SENTRY_PROJECT=$SENTRY_PROJECT" >> .env.local
+          # NVK <--
           cp .env.local apps/readest-app/.env.local
 
       - name: install rclone
@@ -245,15 +276,26 @@ jobs:
 
       - name: configure rclone
         shell: bash
+        # NVK -->
+        env:
+          RELEASE_R2_ACCESS_KEY_ID: ${{ secrets.RELEASE_R2_ACCESS_KEY_ID }}
+          RELEASE_R2_SECRET_ACCESS_KEY: ${{ secrets.RELEASE_R2_SECRET_ACCESS_KEY }}
+          RELEASE_R2_ACCOUNT_ID: ${{ secrets.RELEASE_R2_ACCOUNT_ID }}
+        # NVK <--
         run: |
           mkdir -p ~/.config/rclone
+          # NVK -->
+          # access_key_id = <secret>
+          # secret_access_key = <secret>
+          # endpoint = https://<secret>.r2.cloudflarestorage.com
           cat > ~/.config/rclone/rclone.conf <<EOF
           [r2]
           type = s3
           provider = Cloudflare
-          access_key_id = ${{ secrets.RELEASE_R2_ACCESS_KEY_ID }}
-          secret_access_key = ${{ secrets.RELEASE_R2_SECRET_ACCESS_KEY }}
-          endpoint = https://${{ secrets.RELEASE_R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          access_key_id = $RELEASE_R2_ACCESS_KEY_ID
+          secret_access_key = $RELEASE_R2_SECRET_ACCESS_KEY
+          endpoint = https://${RELEASE_R2_ACCOUNT_ID}.r2.cloudflarestorage.com
+          # NVK <--
           EOF
 
       # ──────────────────────────── ANDROID ────────────────────────────
@@ -271,6 +313,13 @@ jobs:
           TAURI_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          # NVK -->
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_BASE64: ${{ secrets.ANDROID_KEY_BASE64 }}
+          # NVK <--
         run: |
           version="${{ needs.compute-version.outputs.nightly_version }}"
           cd apps/readest-app/
@@ -285,9 +334,16 @@ jobs:
           node -e "const f='package.json';const j=require('./'+f);j.version='${version}';require('fs').writeFileSync(f, JSON.stringify(j,null,2)+'\n')"
 
           pushd src-tauri/gen/android
-          echo "keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}" > keystore.properties
-          echo "password=${{ secrets.ANDROID_KEY_PASSWORD }}" >> keystore.properties
-          base64 -d <<< "${{ secrets.ANDROID_KEY_BASE64 }}" > $RUNNER_TEMP/keystore.jks
+          # NVK -->
+          # echo "keyAlias=<secret>" > keystore.properties
+          # echo "password=<secret>" >> keystore.properties
+          # base64 -d <<< "<secret>" > $RUNNER_TEMP/keystore.jks
+          echo "keyAlias=$ANDROID_KEY_ALIAS" > keystore.properties
+          echo "password=$ANDROID_KEY_PASSWORD" >> keystore.properties
+          base64 -d <<< "$ANDROID_KEY_BASE64" > $RUNNER_TEMP/keystore.jks
+          # The build that follows reads the files, not these.
+          unset ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ANDROID_KEY_BASE64
+          # NVK <--
           echo "storeFile=$RUNNER_TEMP/keystore.jks" >> keystore.properties
           popd
 
@@ -299,9 +355,14 @@ jobs:
           # library stripped (see gen/android/app/build.gradle.kts), while
           # `target/` keeps the unstripped copy. Crash reporting must never
           # fail a build, and forks have no token.
-          if [ -n "$SENTRY_AUTH_TOKEN" ]; then
-            pnpm exec sentry-cli debug-files upload --org readest --project readest \
+          # NVK -->
+          # if [ -n "$SENTRY_AUTH_TOKEN" ]; then
+          #   pnpm exec sentry-cli debug-files upload --org readest --project readest \
+          #     ../../target/*/release/libreadestlib.so || echo "::warning::Sentry debug file upload failed"
+          if [ -n "$SENTRY_AUTH_TOKEN" ] && [ -n "$SENTRY_ORG" ] && [ -n "$SENTRY_PROJECT" ]; then
+            pnpm exec sentry-cli debug-files upload --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" \
               ../../target/*/release/libreadestlib.so || echo "::warning::Sentry debug file upload failed"
+          # NVK <--
           fi
 
           pnpm tauri signer sign $apk
@@ -546,6 +607,10 @@ jobs:
   # artifacts instead of a GitHub release. Deliberately NOT part of
   # latest.json — the updater manifest carries Tauri app platforms only.
   build-koreader-plugin:
+    # NVK -->
+    # Never in Novikku: it publishes a client of Readest's servers.
+    if: false
+    # NVK <--
     needs: compute-version
     permissions:
       contents: read
@@ -585,15 +650,26 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y rclone
 
       - name: configure rclone
+        # NVK -->
+        env:
+          RELEASE_R2_ACCESS_KEY_ID: ${{ secrets.RELEASE_R2_ACCESS_KEY_ID }}
+          RELEASE_R2_SECRET_ACCESS_KEY: ${{ secrets.RELEASE_R2_SECRET_ACCESS_KEY }}
+          RELEASE_R2_ACCOUNT_ID: ${{ secrets.RELEASE_R2_ACCOUNT_ID }}
+        # NVK <--
         run: |
           mkdir -p ~/.config/rclone
+          # NVK -->
+          # access_key_id = <secret>
+          # secret_access_key = <secret>
+          # endpoint = https://<secret>.r2.cloudflarestorage.com
           cat > ~/.config/rclone/rclone.conf <<EOF
           [r2]
           type = s3
           provider = Cloudflare
-          access_key_id = ${{ secrets.RELEASE_R2_ACCESS_KEY_ID }}
-          secret_access_key = ${{ secrets.RELEASE_R2_SECRET_ACCESS_KEY }}
-          endpoint = https://${{ secrets.RELEASE_R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          access_key_id = $RELEASE_R2_ACCESS_KEY_ID
+          secret_access_key = $RELEASE_R2_SECRET_ACCESS_KEY
+          endpoint = https://${RELEASE_R2_ACCOUNT_ID}.r2.cloudflarestorage.com
+          # NVK <--
           EOF
 
       - name: upload plugin zip to R2
@@ -615,15 +691,26 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y rclone jq
 
       - name: configure rclone
+        # NVK -->
+        env:
+          RELEASE_R2_ACCESS_KEY_ID: ${{ secrets.RELEASE_R2_ACCESS_KEY_ID }}
+          RELEASE_R2_SECRET_ACCESS_KEY: ${{ secrets.RELEASE_R2_SECRET_ACCESS_KEY }}
+          RELEASE_R2_ACCOUNT_ID: ${{ secrets.RELEASE_R2_ACCOUNT_ID }}
+        # NVK <--
         run: |
           mkdir -p ~/.config/rclone
+          # NVK -->
+          # access_key_id = <secret>
+          # secret_access_key = <secret>
+          # endpoint = https://<secret>.r2.cloudflarestorage.com
           cat > ~/.config/rclone/rclone.conf <<EOF
           [r2]
           type = s3
           provider = Cloudflare
-          access_key_id = ${{ secrets.RELEASE_R2_ACCESS_KEY_ID }}
-          secret_access_key = ${{ secrets.RELEASE_R2_SECRET_ACCESS_KEY }}
-          endpoint = https://${{ secrets.RELEASE_R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          access_key_id = $RELEASE_R2_ACCESS_KEY_ID
+          secret_access_key = $RELEASE_R2_SECRET_ACCESS_KEY
+          endpoint = https://${RELEASE_R2_ACCOUNT_ID}.r2.cloudflarestorage.com
+          # NVK <--
           EOF
 
       - name: assemble + atomically promote latest.json
