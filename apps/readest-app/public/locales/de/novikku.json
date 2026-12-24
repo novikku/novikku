@@ -27,5 +27,6 @@
   "This backup connects to servers or changes custom styles. Only what you tick is restored. For the rest, this device keeps its own settings.": "Diese Sicherung verbindet sich mit Servern oder ändert eigene Stile. Nur das Angehakte wird wiederhergestellt. Für den Rest behält dieses Gerät seine eigenen Einstellungen.",
   "{{count}} connections were not restored. This device kept its own settings._one": "{{count}} Verbindung wurde nicht wiederhergestellt. Dieses Gerät hat seine eigenen Einstellungen behalten.",
   "{{count}} connections were not restored. This device kept its own settings._other": "{{count}} Verbindungen wurden nicht wiederhergestellt. Dieses Gerät hat seine eigenen Einstellungen behalten.",
-  "Custom styles you did not tick were not restored.": "Nicht angehakte eigene Stile wurden nicht wiederhergestellt."
+  "Custom styles you did not tick were not restored.": "Nicht angehakte eigene Stile wurden nicht wiederhergestellt.",
+  "Uses a different address on this server": "Verwendet eine andere Adresse auf diesem Server"
 }

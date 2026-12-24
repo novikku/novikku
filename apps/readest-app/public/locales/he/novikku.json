@@ -28,5 +28,6 @@
   "{{count}} connections were not restored. This device kept its own settings._one": "חיבור אחד לא שוחזר. המכשיר שמר על ההגדרות שלו.",
   "{{count}} connections were not restored. This device kept its own settings._two": "שני חיבורים לא שוחזרו. המכשיר שמר על ההגדרות שלו.",
   "{{count}} connections were not restored. This device kept its own settings._other": "{{count}} חיבורים לא שוחזרו. המכשיר שמר על ההגדרות שלו.",
-  "Custom styles you did not tick were not restored.": "סגנונות מותאמים אישית שלא סומנו לא שוחזרו."
+  "Custom styles you did not tick were not restored.": "סגנונות מותאמים אישית שלא סומנו לא שוחזרו.",
+  "Uses a different address on this server": "משתמש בכתובת אחרת בשרת הזה"
 }

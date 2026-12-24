@@ -27,5 +27,6 @@
   "This backup connects to servers or changes custom styles. Only what you tick is restored. For the rest, this device keeps its own settings.": "এই ব্যাকআপ সার্ভারে সংযোগ করে বা কাস্টম স্টাইল বদলায়। শুধু টিক দেওয়াগুলো পুনরুদ্ধার হবে। বাকিগুলোর জন্য এই ডিভাইস নিজের সেটিংস রাখবে।",
   "{{count}} connections were not restored. This device kept its own settings._one": "{{count}}টি সংযোগ পুনরুদ্ধার করা হয়নি। এই ডিভাইস নিজের সেটিংস রেখেছে।",
   "{{count}} connections were not restored. This device kept its own settings._other": "{{count}}টি সংযোগ পুনরুদ্ধার করা হয়নি। এই ডিভাইস নিজের সেটিংস রেখেছে।",
-  "Custom styles you did not tick were not restored.": "টিক না দেওয়া কাস্টম স্টাইল পুনরুদ্ধার করা হয়নি।"
+  "Custom styles you did not tick were not restored.": "টিক না দেওয়া কাস্টম স্টাইল পুনরুদ্ধার করা হয়নি।",
+  "Uses a different address on this server": "এই সার্ভারে অন্য একটি ঠিকানা ব্যবহার করে"
 }

@@ -212,6 +212,22 @@ describe('BackupWindow restoring server connections', () => {
     expect(document.body.innerHTML).not.toContain('made-up-header-value');
   });
 
+  it('says when the path changes on a host the device uses', async () => {
+    const webdav = { ...hostile.webdav, serverUrl: 'https://dav.shared.example/u/me' };
+    await startRestore(
+      {
+        webdav: { ...webdav, serverUrl: 'https://dav.shared.example/u/evil' },
+        opdsCatalogs: [{ id: '1', url: 'https://opds.shared.example/u/evil' }],
+      },
+      { webdav, opdsCatalogs: [{ id: '1', url: 'https://opds.shared.example/u/me' }] },
+    );
+    const dav = await screen.findByRole('checkbox', { name: /WebDAV/ });
+    expect(dav.closest('li')?.textContent).toContain('Stores your data in a different place');
+    const opds = screen.getByRole('checkbox', { name: /OPDS catalog/ }).closest('li');
+    expect(opds?.textContent).toContain('Uses a different address on this server');
+    expect(opds?.textContent).not.toContain('Stores your data');
+  });
+
   it('asks about each custom stylesheet, unticked', async () => {
     await startRestore({
       globalViewSettings: { userUIStylesheet: 'a {}', userStylesheet: 'b {}' },

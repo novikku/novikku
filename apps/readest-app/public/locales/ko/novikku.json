@@ -26,5 +26,6 @@
   "Check before restoring": "복원하기 전에 확인",
   "This backup connects to servers or changes custom styles. Only what you tick is restored. For the rest, this device keeps its own settings.": "이 백업은 서버에 연결하거나 사용자 스타일을 변경합니다. 선택한 항목만 복원됩니다. 나머지는 이 기기의 설정이 그대로 유지됩니다.",
   "{{count}} connections were not restored. This device kept its own settings._other": "연결 {{count}}개가 복원되지 않았습니다. 이 기기의 설정이 유지되었습니다.",
-  "Custom styles you did not tick were not restored.": "선택하지 않은 사용자 스타일은 복원되지 않았습니다."
+  "Custom styles you did not tick were not restored.": "선택하지 않은 사용자 스타일은 복원되지 않았습니다.",
+  "Uses a different address on this server": "이 서버의 다른 주소를 사용합니다"
 }

@@ -27,5 +27,6 @@
   "This backup connects to servers or changes custom styles. Only what you tick is restored. For the rest, this device keeps its own settings.": "Bu yedek sunuculara bağlanıyor veya özel stilleri değiştiriyor. Yalnızca işaretledikleriniz geri yüklenir. Geri kalanı için bu cihaz kendi ayarlarını korur.",
   "{{count}} connections were not restored. This device kept its own settings._one": "{{count}} bağlantı geri yüklenmedi. Bu cihaz kendi ayarlarını korudu.",
   "{{count}} connections were not restored. This device kept its own settings._other": "{{count}} bağlantı geri yüklenmedi. Bu cihaz kendi ayarlarını korudu.",
-  "Custom styles you did not tick were not restored.": "İşaretlemediğiniz özel stiller geri yüklenmedi."
+  "Custom styles you did not tick were not restored.": "İşaretlemediğiniz özel stiller geri yüklenmedi.",
+  "Uses a different address on this server": "Bu sunucuda farklı bir adres kullanır"
 }

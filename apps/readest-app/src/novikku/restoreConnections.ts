@@ -57,7 +57,7 @@ export interface ConnectionChange {
   blocked: boolean;
   /** The device signs in here as someone else. */
   otherAccount?: boolean;
-  /** The data goes somewhere else on the server: a bucket, folder or database. */
+  /** Somewhere else on the same server: a path, bucket, folder or database. */
   otherPlace?: boolean;
   unverifiedCert?: boolean;
   extraHeaders?: boolean;
@@ -107,6 +107,21 @@ const canonical = (address: unknown): unknown => {
     return new URL(address).href.replace(/\/+$/, '');
   } catch {
     return address;
+  }
+};
+
+/** The parts of an address that pick a server, and a place on it. */
+const partsOf = (address: unknown) => {
+  if (typeof address !== 'string') return null;
+  try {
+    const url = new URL(address);
+    return {
+      origin: url.origin,
+      host: url.host,
+      path: url.pathname.replace(/\/+$/, '') + url.search,
+    };
+  } catch {
+    return null;
   }
 };
 
@@ -305,6 +320,11 @@ const groupChange = (group: Group, current: SystemSettings, merged: SystemSettin
     (next.relaxed && !own.relaxed);
   if (!turnsOn && !differs) return null;
   const server = readAddress(next.address);
+  const was = partsOf(own.address);
+  const is = partsOf(next.address);
+  // The row names only the host, which may be one the user knows.
+  const otherPath = !!was && !!is && was.host === is.host && was.path !== is.path;
+  const accepted = own.signedIn && own.relaxed && !!was && was.origin === is?.origin;
   return {
     id: JSON.stringify([group.kind, next.signature, next.headers, next.enabled, next.relaxed]),
     kind: group.kind,
@@ -313,8 +333,8 @@ const groupChange = (group: Group, current: SystemSettings, merged: SystemSettin
     turnsOn,
     blocked: !!server.problem,
     otherAccount: own.signedIn && next.signedIn && own.who !== next.who,
-    otherPlace: own.signedIn && own.place !== next.place,
-    unverifiedCert: next.relaxed && server.scheme !== 'http',
+    otherPlace: otherPath || (own.signedIn && own.place !== next.place),
+    unverifiedCert: next.relaxed && server.scheme !== 'http' && !accepted,
     extraHeaders: next.headers !== 'null',
   } satisfies ConnectionChange;
 };
@@ -416,6 +436,12 @@ const listChanges = (list: List, current: SystemSettings, merged: SystemSettings
       (o) => o.id === next.id || canonical(o.address) === canonical(next.address),
     );
     const server = readAddress(next.address);
+    const is = partsOf(next.address);
+    const sameHost = own.flatMap((o) => {
+      const was = partsOf(o.address);
+      return was && was.host === is?.host ? [was] : [];
+    });
+    const accepted = own.some((o) => o.relaxed && partsOf(o.address)?.origin === is?.origin);
     const change: ConnectionChange = {
       id: JSON.stringify([list.kind, next.id, next.signature, next.enabled, next.relaxed]),
       kind: list.kind,
@@ -425,7 +451,8 @@ const listChanges = (list: List, current: SystemSettings, merged: SystemSettings
       blocked: !!server.problem,
       otherAccount:
         next.signedIn && known.some((o) => o.signedIn) && !known.some((o) => o.who === next.who),
-      unverifiedCert: next.relaxed && server.scheme !== 'http',
+      otherPlace: sameHost.length > 0 && !sameHost.some((was) => was.path === is?.path),
+      unverifiedCert: next.relaxed && server.scheme !== 'http' && !accepted,
       extraHeaders: !!next.headers,
     };
     return [{ change, entry }];

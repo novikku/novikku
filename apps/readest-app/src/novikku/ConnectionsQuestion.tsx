@@ -22,6 +22,15 @@ const NAMES: Partial<Record<ConnectionKind, string>> = {
   audiobookshelf: 'Audiobookshelf',
 };
 
+// These send or fetch, but keep nothing of the user's on the server.
+const KEEPS_NOTHING: ReadonlySet<ConnectionKind> = new Set([
+  'opds',
+  'ollama',
+  'openrouter',
+  'translator',
+  'tts',
+]);
+
 interface QuestionProps {
   changes: ConnectionChange[];
   answer: (approved: ReadonlySet<string> | null) => void;
@@ -85,7 +94,11 @@ const ConnectionsQuestion = ({ changes, answer }: QuestionProps) => {
             <span className='font-medium'>{_nvk('Signs in with a different account or key')}</span>
           )}
           {otherPlace && (
-            <span className='font-medium'>{_nvk('Stores your data in a different place')}</span>
+            <span className='font-medium'>
+              {KEEPS_NOTHING.has(kind)
+                ? _nvk('Uses a different address on this server')
+                : _nvk('Stores your data in a different place')}
+            </span>
           )}
           {unverifiedCert && (
             <span className='font-medium'>

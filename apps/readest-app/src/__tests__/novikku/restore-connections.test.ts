@@ -741,3 +741,97 @@ describe('a deleted entry in a list with something declined', () => {
     expect(saved.opdsCatalogs).toEqual([mine]);
   });
 });
+
+describe('another path on the same host', () => {
+  const dav = { enabled: true, username: 'me', password: 'made-up' };
+  const own = 'https://dav.shared.example/u/me';
+  const theirs = 'https://dav.shared.example/u/evil';
+
+  it('flags it for a connection', () => {
+    const current = device({ webdav: { ...dav, serverUrl: own } });
+    expect(changesFor(current, { webdav: { ...dav, serverUrl: theirs } })).toMatchObject([
+      { kind: 'webdav', otherPlace: true },
+    ]);
+  });
+
+  it('flags it for the Ollama address', () => {
+    const ai = { ...DEFAULT_SYSTEM_SETTINGS.aiSettings, ollamaBaseUrl: own };
+    const changes = changesFor(device({ aiSettings: ai }), {
+      aiSettings: { ...ai, ollamaBaseUrl: theirs },
+    });
+    expect(changes).toMatchObject([{ kind: 'ollama', otherPlace: true }]);
+  });
+
+  it('flags it for a list entry', () => {
+    const current = device({ opdsCatalogs: [{ id: '1', url: own }] });
+    expect(changesFor(current, { opdsCatalogs: [{ id: '1', url: theirs }] })).toMatchObject([
+      { kind: 'opds', otherPlace: true },
+    ]);
+  });
+
+  it('flags nothing for another host, or the same path written twice', () => {
+    const current = device({
+      webdav: { ...dav, serverUrl: own },
+      opdsCatalogs: [{ id: '1', url: own }],
+    });
+    expect(
+      changesFor(current, {
+        webdav: { ...dav, serverUrl: 'https://other.example/u/evil' },
+        opdsCatalogs: [{ id: '1', url: `${own}/`, username: 'new' }],
+      }),
+    ).toMatchObject([
+      { kind: 'webdav', otherPlace: false },
+      { kind: 'opds', otherPlace: false },
+    ]);
+  });
+});
+
+describe('the certificate line', () => {
+  const kosync = {
+    ...DEFAULT_SYSTEM_SETTINGS.kosync,
+    enabled: true,
+    serverUrl: 'https://ko.home.example',
+    username: 'me',
+    userkey: 'k',
+    allowSelfSignedCert: true,
+  };
+  const entry = { id: '1', url: 'https://opds.home.example/feed' };
+
+  it('is left out where the device already accepts them for that server', () => {
+    const current = device({ kosync, opdsCatalogs: [entry] });
+    expect(
+      changesFor(current, {
+        kosync: { ...kosync, username: 'other' },
+        opdsCatalogs: [{ ...entry, username: 'other' }],
+      }),
+    ).toMatchObject([{ unverifiedCert: false }, { unverifiedCert: false }]);
+  });
+
+  it('stays for another host', () => {
+    const current = device({ kosync, opdsCatalogs: [entry] });
+    expect(
+      changesFor(current, {
+        kosync: { ...kosync, serverUrl: 'https://ko.sender.example' },
+        opdsCatalogs: [{ ...entry, url: 'https://opds.sender.example/feed' }],
+      }),
+    ).toMatchObject([{ unverifiedCert: true }, { unverifiedCert: true }]);
+  });
+});
+
+it('flags extra headers on a list entry', () => {
+  const changes = changesFor(device(), {
+    opdsCatalogs: [{ id: '1', url: 'https://opds.example', customHeaders: { 'X-A': '1' } }],
+  });
+  expect(changes).toMatchObject([{ kind: 'opds', extraHeaders: true }]);
+});
+
+it('clears a stylesheet the backup left empty without asking', async () => {
+  const confirm = vi.fn(declineAll);
+  const { saved } = await restore(
+    viewDevice({ userUIStylesheet: 'a {}', userStylesheet: 'b {}' }),
+    { globalViewSettings: { userUIStylesheet: '', userStylesheet: '' } },
+    confirm,
+  );
+  expect(confirm).not.toHaveBeenCalled();
+  expect(saved.globalViewSettings).toMatchObject({ userUIStylesheet: '', userStylesheet: '' });
+});
