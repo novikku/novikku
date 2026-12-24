@@ -57,6 +57,8 @@ Update this file in the same PR as any change to one of these rows. P0-01 switch
 
 The content-security policy in `src-tauri/tauri.conf.json:19-25` still lists `*.readest.com`, but it also allows every host, so it blocks nothing, and our overlay doesn't repeat the list. The native HTTP client refuses `readest.com` and every address under it (`deny` in `src-tauri/capabilities/default.json`, P0-07).
 
+Nearby BookDrop is not a service of Readest's, but Novikku changes its default (P0-14): upstream starts it on first launch, so the app listens on the local network (one TCP port from 53318 to 53327, and UDP 53317) and announces the device. Here it is off until the user turns it on in Settings (`NEARBY_BOOKDROP_ON_BY_DEFAULT` in `src/novikku/readestServices.ts`, read by `src/services/localsend/devicePrefs.ts`); a stored choice is kept. "Send to Nearby Device" is still offered while it is off, and the device picker asks to turn it on.
+
 ## 2. Sign-in entry points
 
 Nearly all go through `navigateToLogin` (`src/utils/nav.ts:134`). The page is `src/app/auth/page.tsx`.
