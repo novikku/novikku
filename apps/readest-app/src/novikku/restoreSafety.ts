@@ -2,6 +2,7 @@
  * Settings a restored backup never changes, whatever was approved (P0-13).
  * There is nothing to ask: an honest backup loses nothing by it.
  */
+import { isPlainFont, keepPlainCss } from './restoreCss';
 import type { SystemSettings } from '@/types/settings';
 
 type Loose = Record<string, unknown>;
@@ -42,7 +43,12 @@ const FILE_LISTS = [
 /** Set while the app runs, never saved; each would be used as an address. */
 const RUNTIME_FIELDS = ['blobUrl', 'url', 'loaded', 'error'];
 
-const safeFiles = (own: unknown, restored: unknown, paths: readonly string[]) => {
+const safeFiles = (
+  own: unknown,
+  restored: unknown,
+  paths: readonly string[],
+  isValid: (entry: Loose) => boolean,
+) => {
   const device = Array.isArray(own) ? own.filter(isObject) : [];
   if (!Array.isArray(restored)) return device;
   const unchanged = new Set(device.map((entry) => JSON.stringify(entry)));
@@ -50,6 +56,7 @@ const safeFiles = (own: unknown, restored: unknown, paths: readonly string[]) =>
     if (!isObject(entry)) return [];
     if (unchanged.has(JSON.stringify(entry))) return [entry];
     const safe =
+      isValid(entry) &&
       paths.every((key) => isPlainRelative(entry[key])) &&
       (entry['bundleDir'] === undefined || isPlainRelative(entry['bundleDir']));
     if (!safe) return device.filter((mine) => mine['id'] === entry['id']);
@@ -99,6 +106,8 @@ export function keepSafeSettings(current: SystemSettings, restored: SystemSettin
   for (const path of DEVICE_ONLY) keepDeviceValue(own, out, path);
 
   for (const { key, paths } of FILE_LISTS) {
-    if (out[key] !== undefined) out[key] = safeFiles(own[key], out[key], paths);
+    const isValid = key === 'customFonts' ? isPlainFont : () => true;
+    if (out[key] !== undefined) out[key] = safeFiles(own[key], out[key], paths, isValid);
   }
+  keepPlainCss(current, restored);
 }

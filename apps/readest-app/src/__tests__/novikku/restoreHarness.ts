@@ -2,7 +2,7 @@
 import { vi } from 'vitest';
 import type { ConnectionChange } from '@/novikku/restoreConnections';
 import { restoreFromBackupZip } from '@/services/backupService';
-import { DEFAULT_SYSTEM_SETTINGS } from '@/services/constants';
+import { DEFAULT_READSETTINGS, DEFAULT_SYSTEM_SETTINGS } from '@/services/constants';
 import { getDefaultViewSettings } from '@/services/settingsService';
 import type { SystemSettings } from '@/types/settings';
 import type { AppService } from '@/types/system';
@@ -19,6 +19,7 @@ export const device = (over: Loose = {}): SystemSettings =>
   ({
     ...structuredClone(DEFAULT_SYSTEM_SETTINGS),
     globalViewSettings: viewDefaults(),
+    globalReadSettings: structuredClone(DEFAULT_READSETTINGS),
     opdsCatalogs: [],
     absServers: [],
     customFonts: [],
