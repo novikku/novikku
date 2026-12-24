@@ -3,6 +3,7 @@ import { stubTranslation as _ } from '@/utils/misc';
 import { getClipOptions } from '@/services/send/clipOptions';
 import { isBlockedHost } from '@/utils/network';
 import type { FetchedPage } from './novelImport';
+import { assertNotReadestLink } from '@/novikku/readestHosts';
 
 // This rejects explicit private hosts; DNS and browser redirect resolution remain native.
 export function assertNovelUrlAllowed(value: string): void {
@@ -18,6 +19,9 @@ export function assertNovelUrlAllowed(value: string): void {
   ) {
     throw new Error('Cannot import from a private or unsupported URL');
   }
+  // NVK -->
+  assertNotReadestLink(value);
+  // NVK <--
 }
 
 // Mobile can present only one capture controller at a time. Keep fallback

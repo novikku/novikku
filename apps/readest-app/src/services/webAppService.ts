@@ -3,6 +3,7 @@ import { DatabaseOpts, DatabaseService } from '@/types/database';
 import type { Book } from '@/types/book';
 import { SchemaType } from '@/services/database/migrate';
 import { getOSPlatform, isValidURL } from '@/utils/misc';
+import { assertNotReadestLink } from '@/novikku/readestHosts';
 import { isSafariBrowser } from '@/utils/ua';
 import { getPathFilename, getURLFilename } from '@/utils/path';
 import { RemoteFile } from '@/utils/file';
@@ -151,6 +152,9 @@ const indexedDBFileSystem: Omit<FileSystem, 'copyFile'> = {
   },
   async openFile(path: string, base: BaseDir, filename?: string, fetcher?: typeof fetch) {
     if (isValidURL(path)) {
+      // NVK -->
+      assertNotReadestLink(path);
+      // NVK <--
       return await new RemoteFile(
         path,
         filename || getURLFilename(path),
