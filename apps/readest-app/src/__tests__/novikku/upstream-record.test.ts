@@ -38,8 +38,34 @@ describe('the upstream record', () => {
   });
 
   it('takes a commit by name once the merge is committed', () => {
+    git('merge', '--quiet', '--no-ff', '--no-commit', release);
+    commit(repo, 'merge');
     expect(runScript(SCRIPT, repo, ['refs/upstream-tags/v1.1.0']).status).toBe(0);
     expect(record()).toBe(recorded('1.1.0', release));
+  });
+
+  // `git merge` asks for an identity, which a CI machine has only from the repository.
+  it('runs in a repository that has its own identity', () => {
+    expect(git('config', '--local', 'user.name')).toBe('t');
+    expect(git('config', '--local', 'user.email')).toBe('t@t.invalid');
+  });
+
+  it('is not written for a commit of Readest that was never merged', () => {
+    const { status, stderr } = runScript(SCRIPT, repo, ['refs/upstream-tags/v1.1.0']);
+    expect(stderr).toContain('was not merged here');
+    expect(status).toBe(1);
+    expect(record()).toBe(OLD);
+  });
+
+  it('is not written for a merged commit that upstream does not have, without our app ID', () => {
+    git('checkout', '--quiet', '-b', 'other', `${release}~1`);
+    const other = commit(repo, 'from elsewhere', { 'other.txt': 'x\n' });
+    git('checkout', '--quiet', 'novikku');
+    git('merge', '--quiet', '--no-ff', '--no-commit', other);
+    const { status, stderr } = runScript(SCRIPT, repo);
+    expect(stderr).toContain('is not a commit of Readest');
+    expect(status).toBe(1);
+    expect(record()).toBe(OLD);
   });
 
   it.each([

@@ -37,6 +37,9 @@ export const newRepo = () => {
   gitIn(cwd, 'init', '--quiet', '--initial-branch=main');
   const gitDir = resolve(gitIn(cwd, 'rev-parse', '--absolute-git-dir'));
   if (gitDir !== join(cwd, '.git')) throw new Error(`git is not in the scratch folder: ${gitDir}`);
+  // For `git merge`, which asks for one; a CI machine has none of its own.
+  gitIn(cwd, 'config', '--local', 'user.name', 't');
+  gitIn(cwd, 'config', '--local', 'user.email', 't@t.invalid');
   return cwd;
 };
 
@@ -49,8 +52,7 @@ export const write = (cwd: string, file: string, text: string) => {
 export const commit = (cwd: string, message: string, files: Record<string, string> = {}) => {
   for (const [file, text] of Object.entries(files)) write(cwd, file, text);
   gitIn(cwd, 'add', '--all');
-  const identity = ['-c', 'user.name=t', '-c', 'user.email=t@t.invalid'];
-  gitIn(cwd, ...identity, 'commit', '--quiet', '--allow-empty', '-m', message);
+  gitIn(cwd, 'commit', '--quiet', '--allow-empty', '-m', message);
   return gitIn(cwd, 'rev-parse', 'HEAD');
 };
 

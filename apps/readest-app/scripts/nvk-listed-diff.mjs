@@ -5,7 +5,10 @@
 // added, or a line of ours that Readest has changed since. A pair of lines that
 // differs only by the app's name is left out, and the version in package.json.
 //
-//   node scripts/nvk-listed-diff.mjs            the open or the last merge
+// So it cannot show a lost name: Readest's app ID, binary name or opener address
+// back in a listed file reports no difference. brand-audit.mjs lists those.
+//
+//   node scripts/nvk-listed-diff.mjs            the merge that brought the recorded commit
 //   node scripts/nvk-listed-diff.mjs <before>   our side before the merge
 //
 // Exits 1 when something differs. `--repo <dir>` is for the tests.
@@ -14,11 +17,29 @@ import { join } from 'node:path';
 import { LIST, listedPatterns, openRepo, positional, RECORD, withoutName } from './nvk-fork.mjs';
 
 const { repo, git, tryGit } = openRepo();
-const merging = tryGit('rev-parse', '--verify', '--quiet', 'MERGE_HEAD');
-const before =
-  positional()[0] ?? (merging ? 'HEAD' : `${tryGit('rev-list', '--merges', '-1', 'HEAD')}^1`);
-const oldBase = JSON.parse(git('show', `${before}:${RECORD}`)).commit;
 const newBase = JSON.parse(readFileSync(join(repo, RECORD), 'utf8')).commit;
+
+/** Our side of the merge that brought `newBase`, open or committed. */
+const ourSide = () => {
+  if (tryGit('rev-parse', '--verify', '--quiet', 'MERGE_HEAD^{commit}') === newBase) return 'HEAD';
+  // Not the newest merge: one of our own main may have followed.
+  const merge = git('rev-list', '--merges', '--parents', 'HEAD')
+    .split('\n')
+    .map((line) => line.split(' '))
+    .find(([, , ...others]) => others.includes(newBase));
+  if (merge) return merge[1];
+  console.error(
+    `nvk-listed-diff: no merge here has ${newBase} as a parent: name our commit from before the merge.`,
+  );
+  process.exit(1);
+};
+const before = positional()[0] ?? ourSide();
+const record = tryGit('show', `${before}:${RECORD}`);
+if (!record) {
+  console.error(`nvk-listed-diff: ${before} has no upstream record to compare from.`);
+  process.exit(1);
+}
+const oldBase = JSON.parse(record).commit;
 const listed = listedPatterns(readFileSync(join(repo, LIST), 'utf8'));
 
 /** The fork's changed lines in one file, without the pairs that only rename. */

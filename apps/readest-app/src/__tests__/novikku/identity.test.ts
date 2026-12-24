@@ -46,6 +46,8 @@ const config = (...files: string[]) =>
   files
     .map((file) => JSON.parse(read(file)) as Json)
     .reduce((merged, patch) => mergePatch(merged, patch)) as {
+    identifier: string;
+    mainBinaryName: string;
     plugins: {
       'deep-link': {
         mobile: { scheme: string[]; host?: string; appLink?: boolean }[];
@@ -67,6 +69,17 @@ const plist = (file: string): Record<string, Element> => {
 };
 const strings = (element?: Element) =>
   [...(element?.querySelectorAll('string') ?? [])].map((node) => node.textContent);
+
+// The name audit of a merge is the only other thing that sees these go back.
+describe("the app's identity", () => {
+  it('is our app ID and binary name in the Tauri config', () => {
+    const { identifier, mainBinaryName } = config(...OVERLAY);
+    expect({ identifier, mainBinaryName }).toEqual({
+      identifier: 'app.novikku',
+      mainBinaryName: 'novikku',
+    });
+  });
+});
 
 describe('the links Novikku opens', () => {
   it('are its own and the OPDS sign-in in the Tauri config', () => {

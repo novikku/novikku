@@ -28,6 +28,9 @@ if (
   config.includes('app.novikku')
 )
   stop(`${commit} is not a commit of Readest.`);
+const isAncestorOfHead = tryGit('merge-base', commit, 'HEAD') === commit;
+if (commit !== tryGit('rev-parse', '--verify', '--quiet', 'MERGE_HEAD^{commit}') && !isAncestorOfHead)
+  stop(`${commit} was not merged here: it is not MERGE_HEAD and HEAD does not hold it.`);
 
 const { version } = JSON.parse(git('show', `${commit}:${APP}/package.json`));
 if (!/^\d+\.\d+\.\d+$/.test(version)) stop(`${commit} has no release version: ${version}`);

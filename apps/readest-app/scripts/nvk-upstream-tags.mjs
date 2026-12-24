@@ -8,18 +8,39 @@
 // A tag is moved only when `upstream` has one of that name on the same object.
 // Every other tag stays. `git fetch --tags` writes to refs/tags/ all the same:
 // running `--move` again puts that right. `--repo <dir>` is for the tests.
+//
+// Fails, changing nothing, when `upstream` is not Readest's repository: in a
+// contributor's clone it may be ours, and `--move` would take our release tags.
 import { openRepo } from './nvk-fork.mjs';
 
 const REFSPEC = '+refs/tags/*:refs/upstream-tags/*';
 const { git, tryGit, gitWithInput } = openRepo();
 
-if (!tryGit('config', 'remote.upstream.url')) {
+const stop = (message) => {
+  console.error(`nvk-upstream-tags: ${message}`);
+  process.exit(1);
+};
+
+const url = tryGit('config', 'remote.upstream.url');
+if (!url) {
   console.log('nvk-upstream-tags: there is no `upstream` remote, so nothing to set up.');
   process.exit(0);
 }
-git('config', 'remote.upstream.tagOpt', '--no-tags');
+if (!/[/:]readest\/readest(\.git)?\/?$/i.test(url))
+  stop(`\`upstream\` is not Readest's repository (${url}), so nothing was changed.`);
+
+// Written only when it differs: another session may hold the lock on the config.
+const write = (...args) => {
+  try {
+    git('config', ...args);
+  } catch (error) {
+    stop(`could not write the git config: ${String(error.stderr).trim().split('\n')[0]}`);
+  }
+};
+if (tryGit('config', 'remote.upstream.tagOpt') !== '--no-tags')
+  write('remote.upstream.tagOpt', '--no-tags');
 if (!tryGit('config', '--get-all', 'remote.upstream.fetch').split('\n').includes(REFSPEC))
-  git('config', '--add', 'remote.upstream.fetch', REFSPEC);
+  write('--add', 'remote.upstream.fetch', REFSPEC);
 console.log('nvk-upstream-tags: `git fetch upstream` puts its tags in refs/upstream-tags/.');
 
 if (process.argv.includes('--move')) {

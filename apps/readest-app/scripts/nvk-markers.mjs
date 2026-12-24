@@ -69,7 +69,11 @@ const findBase = () => {
   const isAncestor = (commit, of) =>
     spawnSync('git', ['merge-base', '--is-ancestor', commit, of], { cwd: repo }).status === 0;
   // The local upstream/main may be from before the last merge, and so older.
-  const isKnown = () => isAncestor(recorded, upstream) || isAncestor(upstream, recorded);
+  // Some of Readest's releases are tagged on a branch that main never gets.
+  const isKnown = () =>
+    isAncestor(recorded, upstream) ||
+    isAncestor(upstream, recorded) ||
+    tryGit('for-each-ref', '--contains', recorded, 'refs/upstream-tags') !== '';
   // Ours from before the record existed have our app ID.
   const isOurs =
     tryGit('ls-tree', recorded, RECORD) ||

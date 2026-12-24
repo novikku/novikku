@@ -38,6 +38,7 @@ any fetch from `upstream`:
 
 ```bash
 git remote get-url upstream         # https://github.com/readest/readest
+# Stop if `upstream` is another address, and tell the Maintainer.
 node apps/readest-app/scripts/nvk-upstream-tags.mjs --move
 ```
 
@@ -66,7 +67,7 @@ git merge-tree --write-tree --name-only HEAD $TARGET   # conflicts, without touc
 ```
 
 - A merge already in progress (`MERGE_HEAD` exists): keep the work in it and
-  start at step 3.
+  start at step 3. `$OURS` is `HEAD`.
 - Uncommitted changes that aren't yours: leave them. If the merge touches the
   same files, git refuses; ask the Maintainer rather than stashing.
 - If `main` is behind `origin/main`, update it first, or say why you can't.
@@ -79,14 +80,15 @@ native launch code, release workflows, and the files under
 
 ## 2. Merge
 
-Work on a branch of its own, so `main` stays good until the checks pass. If you
-were given a worktree and a branch, use them.
+Work on a branch of its own, so `main` stays good until the checks pass. It
+starts at `main`, or at the branch your brief names. If you were given a worktree
+and a branch, use them. Write down `git rev-parse HEAD` from that branch before
+merging: it is `$OURS`.
 
 ```bash
-git switch -c merge/upstream-$(date +%F)     # skip if you are on the merge branch
+git switch -c merge/upstream-$(date +%F) main   # or the brief's branch; skip if on the merge branch
 git -c merge.conflictStyle=zdiff3 merge --no-ff --no-commit "$TARGET^{commit}"
 git diff --cached --raw HEAD | awk '$2=="160000"{print $NF}' | xargs -r git submodule update --init --
-pnpm install --frozen-lockfile
 ```
 
 Take upstream's submodule commits as they are.
@@ -142,8 +144,20 @@ If the right answer depends on what the Maintainer wants Novikku to be, ask.
 
 ### Read with care
 
-These carry guards of ours. Read what Readest changed in each, whether or not
-it conflicted, and check that our marked code still guards every path:
+**Stop at a guard.** If a conflict or a change of Readest's falls inside or
+around one of our guards, and it is not plain that every path is still guarded,
+leave it unresolved, stop and report.
+
+Read Readest's change in **every file that holds an `NVK` marker and that the
+merge touches**, whether or not it conflicted:
+
+```bash
+comm -12 <(git diff --name-only --no-renames HEAD...MERGE_HEAD | sort) \
+  <(git grep -l 'NVK -->' HEAD -- . | sed 's/^HEAD://' | sort)
+```
+
+These also carry guards of ours, some without a marker in them. They are
+examples, not the whole list:
 
 ```bash
 git diff --stat HEAD...MERGE_HEAD -- \
@@ -166,14 +180,21 @@ git diff --stat HEAD...MERGE_HEAD -- \
 - The restore code (`backupService.ts`, `BackupWindow.tsx`, with
   `src/novikku/restore*.ts`): a backup is data from a stranger. A new kind of
   data that a restore writes, or a new setting, needs a rule there.
-- The settings loader (`settingsService.ts`): its guard (`repairSettings`,
-  `dropWrongTypes`) runs **before** Readest's migrations. When the merge changes
+- The settings loader (`settingsService.ts`): its guard (`repairSettings` and
+  `dropWrongTypes`, in `src/novikku/settingsTypes.ts`) runs **before** Readest's migrations. When the merge changes
   a default from text or a number to an object or a list (look at
   `git diff HEAD...MERGE_HEAD` of the two settings files above), check both
   functions, or the user's old value is replaced by the default without a word.
 - The updater files and `build.rs`: our address and key only.
 - The capabilities and Tauri configs: our deny list for Readest's addresses, our
   opener addresses, no new permission taken unread.
+
+When every conflict is resolved (`package.json` conflicts at every release, and
+pnpm can't read conflict markers), install:
+
+```bash
+pnpm install --frozen-lockfile
+```
 
 ## 4. Record the merge
 
@@ -212,7 +233,9 @@ trigger out between `# NVK -->` and `# NVK <--`. If none is left, add
 to `TRIGGERS` in `src/__tests__/novikku/workflows.test.ts`, and list it in your
 report for the Maintainer. Do the same for a new trigger on an old workflow.
 
-**Commit the merge.** Stage files by name; the tree may hold changes that aren't
+**Commit the merge.** The pre-commit hook formats the staged files, so it may
+rewrite a badly formatted file of Readest's in this commit. Check 1 then lists a
+file that nobody edited: that is the cause. Stage files by name; the tree may hold changes that aren't
 yours. Keep git's own message and add one line per conflict.
 
 ## 5. Audit the rebrand
@@ -269,11 +292,13 @@ A key missed in the code shows English to everyone and reports no error.
 - Text outside the locale files needs the same look: Android `strings.xml`, iOS
   `Info.plist` and `.strings`, Swift and Kotlin literals, the installer, HTML
   titles and the store listings in `fastlane/`.
-- Translate by hand anything left as `__STRING_NOT_TRANSLATED__`.
+- Translate by hand anything left as `__STRING_NOT_TRANSLATED__`, in
+  `novikku.json` and in the keys you renamed.
 - **Never commit the output of `pnpm i18n:extract`.** It is Readest's own
   extraction, and on an untouched tree it already rewrites all 34
   `translation.json` files (it drops some keys and adds untranslated ones).
-  Readest's locale files come in by the merge; edit them only for the name.
+  Readest's locale files come in by the merge. Edit them only for keys and
+  values that carry the name.
 - Our own strings are in `novikku.json`. Extract those with
   `pnpm i18n:extract:nvk`, never put them in `translation.json`.
 - Leave `readest.koplugin`, the Calibre and CrossPoint plugins and Send to
@@ -289,11 +314,18 @@ Run all of these from `apps/readest-app`, after the merge commit
 
 | # | Command | Expected | When it fails |
 |---|---|---|---|
-| 1 | `pnpm nvk:markers` | `all marked` | Mark our change, keeping Readest's line as a comment; a listed JSON or text file needs its row in `docs/novikku/upstream-services.md` section 6. About `upstream.json`: rerun step 4's script, don't edit the file |
-| 2 | `node scripts/nvk-listed-diff.mjs` | `0 of N listed files ... differ` | It shows how our changes to the section 6 files differ from before the merge, which the lint can't see. `no longer: +…` is an edit of ours that was lost: put it back. `now: +…` is new: rename it, undo it, or record it in the section 6 row. A changed `-` line means Readest changed a line we replace: check our value still fits. A name renamed with a suffix or in another script also shows: say so in the report |
+| 1 | `pnpm nvk:markers` | `all marked` | Mark our change, keeping Readest's line as a comment; a listed JSON or text file needs its row in `docs/novikku/upstream-services.md` section 6. For `upstream.json`, see below the table |
+| 2 | `node scripts/nvk-listed-diff.mjs $OURS` | `0 of N listed files ... differ` | It shows how our changes to the section 6 files differ from before the merge, which the lint can't see. `no longer: +…` is an edit of ours that was lost: put it back. `now: +…` is new: rename it, undo it, or record it in the section 6 row. A changed `-` line means Readest changed a line we replace: check our value still fits. A name renamed with a suffix or in another script also shows: say so in the report. It can't show a lost name (Readest's app ID, binary name or opener address back in place): the audit of step 5 does |
 | 3 | tests A, below | all pass | See the next table |
 | 4 | `pnpm format:check` and `pnpm lint` | clean | Format only files the fork changed |
 | 5 | `NODE_OPTIONS=--no-experimental-webstorage pnpm test --run` | all pass | See below |
+
+When the lint says the recorded commit `is not a commit of Readest`, check that
+`upstream.json` names `$TARGET`'s commit (`git rev-parse $TARGET^{commit}`), and
+that `upstream/main` or a tag in `refs/upstream-tags/` holds it (`git fetch
+upstream`). When it says another commit was the last one merged, and our base
+was already past the point where the release tag branched off `upstream/main`,
+stop and report.
 
 Tests A (`NODE_OPTIONS=--no-experimental-webstorage` is needed on Node 26):
 

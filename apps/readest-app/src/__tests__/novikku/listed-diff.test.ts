@@ -66,6 +66,39 @@ describe('listed files after a merge', () => {
     expect(status).toBe(1);
   });
 
+  it('are still compared with that merge after a later merge of another branch', () => {
+    write(repo, PACKAGE, pkg('0.1.0', ['"a": "theirs"', '"b": "new"']));
+    write(repo, NAMES, RENAMED);
+    commit(repo, 'merge');
+    git('checkout', '--quiet', '-b', 'ours-too');
+    commit(repo, 'more work', { 'more.txt': 'more\n' });
+    git('checkout', '--quiet', 'main');
+    git('merge', '--quiet', '--no-ff', '--no-commit', 'ours-too');
+    commit(repo, 'merge our own branch');
+    const { status, stdout } = runScript(SCRIPT, repo);
+    expect(stdout).toContain('no longer: +"a": "ours",');
+    expect(status).toBe(1);
+  });
+
+  it('asks for our side when no merge has the recorded commit', () => {
+    commit(repo, 'merge');
+    write(repo, RECORD, `{ "commit": "${git('rev-parse', 'HEAD')}" }\n`);
+    const { status, stderr } = runScript(SCRIPT, repo);
+    expect(stderr).toContain('name our commit from before the merge');
+    expect(status).toBe(1);
+  });
+
+  // Readest's commit we are on now was merged before there was a record.
+  it('says when our side has no record to compare from', () => {
+    commit(repo, 'merge');
+    git('rm', '--quiet', RECORD);
+    const bare = commit(repo, 'no record');
+    write(repo, RECORD, `{ "commit": "${git('rev-parse', 'release')}" }\n`);
+    const { status, stderr } = runScript(SCRIPT, repo, [bare]);
+    expect(stderr).toBe(`nvk-listed-diff: ${bare} has no upstream record to compare from.\n`);
+    expect(status).toBe(1);
+  });
+
   it('are compared with the first parent once the merge is committed', () => {
     write(repo, PACKAGE, pkg('0.1.0', ['"a": "theirs"', '"b": "new"']));
     write(repo, NAMES, RENAMED);

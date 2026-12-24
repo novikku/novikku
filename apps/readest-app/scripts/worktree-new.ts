@@ -24,10 +24,16 @@ const gitStdio: StdioOptions = ['inherit', process.stderr, process.stderr];
 
 // NVK -->
 // Readest's tags stay out of refs/tags/: set up before anything fetches from `upstream`.
-execSync(`node "${path.join(import.meta.dirname, 'nvk-upstream-tags.mjs')}"`, {
-  stdio: gitStdio,
-  cwd: repoRoot,
-});
+try {
+  execSync(`node "${path.join(import.meta.dirname, 'nvk-upstream-tags.mjs')}"`, {
+    stdio: ['ignore', process.stderr, 'ignore'],
+    cwd: repoRoot,
+  });
+} catch {
+  console.error(
+    'Warning: upstream tags not set up; run `node scripts/nvk-upstream-tags.mjs` to see why.',
+  );
+}
 // NVK <--
 
 // Fetch origin so origin/main is up to date
