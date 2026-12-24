@@ -326,12 +326,11 @@ const IntegrationsPanel: React.FC = () => {
               </li>
               {/* NVK --> */}
               {READEST_CLOUD_OFFERED && (
-                // biome-ignore format: upstream's lines keep their indentation
-              <li>
-                {_(
-                  'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
-                )}
-              </li>
+                <li>
+                  {_(
+                    'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
+                  )}
+                </li>
               )}
               {/* NVK <-- */}
             </Tips>
@@ -360,14 +359,12 @@ const IntegrationsPanel: React.FC = () => {
                 })}
               </li>
               {/* NVK --> */}
-              {READEST_CLOUD_OFFERED && // biome-ignore format: upstream's lines keep their indentation // biome-ignore format: upstream's lines keep their indentation
-              (
-                // biome-ignore format: upstream's lines keep their indentation
-              <li>
-                {_(
-                  'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
-                )}
-              </li>
+              {READEST_CLOUD_OFFERED && (
+                <li>
+                  {_(
+                    'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
+                  )}
+                </li>
               )}
               {/* NVK <-- */}
             </Tips>
@@ -442,14 +439,12 @@ const IntegrationsPanel: React.FC = () => {
                 })}
               </li>
               {/* NVK --> */}
-              {READEST_CLOUD_OFFERED && // biome-ignore format: upstream's lines keep their indentation // biome-ignore format: upstream's lines keep their indentation
-              (
-                // biome-ignore format: upstream's lines keep their indentation
-              <li>
-                {_(
-                  'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
-                )}
-              </li>
+              {READEST_CLOUD_OFFERED && (
+                <li>
+                  {_(
+                    'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
+                  )}
+                </li>
               )}
               {/* NVK <-- */}
             </Tips>
@@ -478,14 +473,12 @@ const IntegrationsPanel: React.FC = () => {
                 })}
               </li>
               {/* NVK --> */}
-              {READEST_CLOUD_OFFERED && // biome-ignore format: upstream's lines keep their indentation // biome-ignore format: upstream's lines keep their indentation
-              (
-                // biome-ignore format: upstream's lines keep their indentation
-              <li>
-                {_(
-                  'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
-                )}
-              </li>
+              {READEST_CLOUD_OFFERED && (
+                <li>
+                  {_(
+                    'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
+                  )}
+                </li>
               )}
               {/* NVK <-- */}
             </Tips>
@@ -512,14 +505,12 @@ const IntegrationsPanel: React.FC = () => {
                 })}
               </li>
               {/* NVK --> */}
-              {READEST_CLOUD_OFFERED && // biome-ignore format: upstream's lines keep their indentation // biome-ignore format: upstream's lines keep their indentation
-              (
-                // biome-ignore format: upstream's lines keep their indentation
-              <li>
-                {_(
-                  'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
-                )}
-              </li>
+              {READEST_CLOUD_OFFERED && (
+                <li>
+                  {_(
+                    'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
+                  )}
+                </li>
               )}
               {/* NVK <-- */}
             </Tips>
