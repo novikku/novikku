@@ -37,6 +37,7 @@ Goal, acceptance and exit are in [plan.md](plan.md) §6.
 | P0-12 | Find the cause of the intermittent Read Aloud test `tts-controller.test.ts` and stop it recurring (brief below) | S | `nvk-implementer` | – | todo |
 | P0-13 | A restored backup asks before it connects to a server (brief below) | S | `nvk-implementer`, then `nvk-security` | – | todo |
 | P0-14 | Nearby BookDrop is off until the user turns it on (brief below) | S | `nvk-implementer` | – | todo |
+| P0-15 | Full-book translation keeps bold and italics when the stored provider is not the one that translates (found in the P0-11 review; one hook, `src/hooks/useTextTranslation.ts:240`) | S | `nvk-implementer` | P0-11 | todo |
 
 P0-01 and P0-08 touch different files and run at the same time. P0-03 needs `_nvk()` from P0-08, so it starts on top of that branch. These three start before P0-02, so each adds its own markers, and P0-02 covers only the existing rebrand changes.
 
@@ -129,6 +130,10 @@ Add each to the brief of the task named, when that task starts.
 | Desktop check | Nearby BookDrop (LocalSend) listens on the local network from first launch (TCP 53318, UDP 53317), shown as "Visible as Novikku". It is upstream's default too (`src/services/localsend/devicePrefs.ts`, "Defaults to true"); the fork changed only name strings there. The Maintainer decided on 2026-12-24 to make it opt-in | P0-14 (its own task since the plan of 2026-12-24) |
 | Desktop check | `src/__tests__/services/tts-controller.test.ts`, "a step still waiting when the session closes loads nothing", failed once in a full run (got `[2, 3]`, expected `[2]`) and passed 3 of 3 alone. Upstream's test and code, untouched by our branches; not yet tried on `main`. Find the cause before calling it load | P0-12 |
 | All | Several unit-test files time out at 5 s when three suites run at once on this Mac (seen in `library-search-service.test.ts` and others). They pass alone. Run one full suite at a time | Orchestrator |
+| P0-11 review | Full-book translation drops bold and italics for every Novikku user on default settings: the stored provider is `deepl`, which is never available, and `src/hooks/useTextTranslation.ts:240` looks up markup support by the stored name, not by the provider that does the work (Azure or Google). Not caused by P0-11: the output was the same with its filter removed. Fix: use the translator `useTranslator` already returns | P0-15 |
+| P0-11 review | Left on the web build, which is not a Phase 0 release target: `generateMetadata` in `src/app/s/page.tsx` still runs on the server for `/s/<token>` and throws `supabaseKey is required` (the answer is 200 with no title; no Readest host is contacted); with Notion enabled by a restored backup the reader sidebar still offers "Notion Sync > Push Notes" (`BookMenu.tsx:305`), which needs a Readest sign-in; the OPDS dialog says "proxied through Readest servers" (`CatalogManager.tsx:544,1064`); `/user` keeps the tab title "Account & Sign In" until the redirect | Phase 6 (the web build), sooner if the Maintainer wants a web build in 0.1.0 |
+| P0-11 review | Pull-to-refresh with no sync source set up does nothing, silently (`src/app/library/hooks/useLibraryRefresh.ts:29-31`). Upstream opens the sign-in page there | Maintainer (say what it should do, or leave it) |
+| P0-11 review | The AI, Language, TTS voices, Anki, offline-download and Nearby callers of `navigateToLogin` are unreachable only because `NEXT_PUBLIC_SELF_HOSTED=true` unlocks those features. A build without that variable brings the dead buttons back | P0-05 or P0-09b (the built-app check should fail when it is not `true`) |
 
 ## Phase 1: Spikes
 
