@@ -40,5 +40,13 @@
   "connections this version does not offer": "bu sürümün sunmadığı bağlantılar",
   "sync and update choices": "eşitleme ve güncelleme seçimleri",
   "files on network shares": "ağ paylaşımlarındaki dosyalar",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "Yedekten geri yüklenmeyenler: {{items}}. Kullanıyorduysanız yeniden ayarlayın."
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "Yedekten geri yüklenmeyenler: {{items}}. Kullanıyorduysanız yeniden ayarlayın.",
+  "Last successful check: {{date}}": "Son başarılı denetim: {{date}}",
+  "Novikku has no releases for this kind of installation.": "Novikku'nun bu kurulum türü için sürümü yok.",
+  "The release list of {{date}} has nothing newer for this device.": "{{date}} tarihli sürüm listesinde bu cihaz için daha yeni bir şey yok.",
+  "The version you are using was withdrawn. Please install this one.": "Kullandığınız sürüm geri çekildi. Lütfen bunu yükleyin.",
+  "The version you are using was withdrawn, and there is no other yet.": "Kullandığınız sürüm geri çekildi ve henüz başka sürüm yok.",
+  "This is an urgent update.": "Bu acil bir güncellemedir.",
+  "From the release list of {{date}}": "{{date}} tarihli sürüm listesinden",
+  "Open the download page": "İndirme sayfasını aç"
 }

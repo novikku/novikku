@@ -94,8 +94,13 @@ fn main() {
             "set_web_browser_status",
             "extract_web_browser_archive",
             "spawn_fresh_browser",
-            "verify_update_signature",
-            "install_nightly_update",
+            // NVK -->
+            // "verify_update_signature",
+            // "install_nightly_update",
+            "verify_release_index",
+            "accept_release_index",
+            "install_release",
+            // NVK <--
             "localsend_start",
             "localsend_stop",
             "localsend_get_status",

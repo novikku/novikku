@@ -42,5 +42,13 @@
   "connections this version does not offer": "povezave, ki jih ta različica ne ponuja",
   "sync and update choices": "izbire za sinhronizacijo in posodobitve",
   "files on network shares": "datoteke na omrežnih mestih",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "Iz varnostne kopije ni obnovljeno: {{items}}. Če ste to uporabljali, nastavite znova."
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "Iz varnostne kopije ni obnovljeno: {{items}}. Če ste to uporabljali, nastavite znova.",
+  "Last successful check: {{date}}": "Zadnje uspešno preverjanje: {{date}}",
+  "Novikku has no releases for this kind of installation.": "Novikku nima izdaj za to vrsto namestitve.",
+  "The release list of {{date}} has nothing newer for this device.": "Na seznamu izdaj z dne {{date}} ni ničesar novejšega za to napravo.",
+  "The version you are using was withdrawn. Please install this one.": "Različica, ki jo uporabljate, je bila umaknjena. Namestite to.",
+  "The version you are using was withdrawn, and there is no other yet.": "Različica, ki jo uporabljate, je bila umaknjena, druge pa še ni.",
+  "This is an urgent update.": "To je nujna posodobitev.",
+  "From the release list of {{date}}": "S seznama izdaj z dne {{date}}",
+  "Open the download page": "Odpri stran za prenos"
 }

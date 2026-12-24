@@ -44,5 +44,13 @@
   "connections this version does not offer": "الاتصالات التي لا يوفّرها هذا الإصدار",
   "sync and update choices": "خيارات المزامنة والتحديث",
   "files on network shares": "الملفات على مشاركات الشبكة",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "لم تتم استعادته من النسخة الاحتياطية: {{items}}. أعد ضبطها إن كنت تستخدمها."
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "لم تتم استعادته من النسخة الاحتياطية: {{items}}. أعد ضبطها إن كنت تستخدمها.",
+  "Last successful check: {{date}}": "آخر عملية تحقق ناجحة: {{date}}",
+  "Novikku has no releases for this kind of installation.": "لا توجد إصدارات من Novikku لهذا النوع من التثبيت.",
+  "The release list of {{date}} has nothing newer for this device.": "لا تحتوي قائمة الإصدارات بتاريخ {{date}} على ما هو أحدث لهذا الجهاز.",
+  "The version you are using was withdrawn. Please install this one.": "تم سحب الإصدار الذي تستخدمه. يُرجى تثبيت هذا الإصدار.",
+  "The version you are using was withdrawn, and there is no other yet.": "تم سحب الإصدار الذي تستخدمه، ولا يوجد إصدار آخر بعد.",
+  "This is an urgent update.": "هذا تحديث عاجل.",
+  "From the release list of {{date}}": "من قائمة الإصدارات بتاريخ {{date}}",
+  "Open the download page": "فتح صفحة التنزيل"
 }

@@ -39,5 +39,13 @@
   "connections this version does not offer": "sambungan yang tidak ditawarkan versi ini",
   "sync and update choices": "pilihan penyegerakan dan kemas kini",
   "files on network shares": "fail pada perkongsian rangkaian",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "Tidak dipulihkan daripada sandaran: {{items}}. Tetapkan semula jika anda menggunakannya."
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "Tidak dipulihkan daripada sandaran: {{items}}. Tetapkan semula jika anda menggunakannya.",
+  "Last successful check: {{date}}": "Semakan berjaya terakhir: {{date}}",
+  "Novikku has no releases for this kind of installation.": "Novikku tiada keluaran untuk jenis pemasangan ini.",
+  "The release list of {{date}} has nothing newer for this device.": "Senarai keluaran {{date}} tidak mengandungi apa-apa yang lebih baharu untuk peranti ini.",
+  "The version you are using was withdrawn. Please install this one.": "Versi yang anda gunakan telah ditarik balik. Sila pasang yang ini.",
+  "The version you are using was withdrawn, and there is no other yet.": "Versi yang anda gunakan telah ditarik balik, dan belum ada versi lain.",
+  "This is an urgent update.": "Ini ialah kemas kini segera.",
+  "From the release list of {{date}}": "Daripada senarai keluaran {{date}}",
+  "Open the download page": "Buka halaman muat turun"
 }

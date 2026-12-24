@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 /**
  * Writes the release index that the app's updater reads. The file's shape and
- * rules are in src/novikku/updater/index.ts, whose own check decides here what is
+ * rules are in src/novikku/updater/releaseIndex.ts, whose own check decides here what is
  * valid: this script writes nothing that the app would refuse.
  *
  *   node scripts/nvk-release-index.mjs init <index.json>
- *   node scripts/nvk-release-index.mjs add <index.json> --version=0.1.1 --date=2026-12-24 \
- *     --platform=darwin-aarch64=<sha256> --platform=android-arm64=<sha256> \
- *     --note='What changed' [--status=urgent] [--expect-version=0.1.1]
- *   node scripts/nvk-release-index.mjs mark <index.json> --version=0.1.1 --status=withdrawn
- *   node scripts/nvk-release-index.mjs platforms <index.json> --version=0.1.1 --platform=...
+ *   node scripts/nvk-release-index.mjs add <index.json> --expect-serial=1766563200 \
+ *     --version=0.1.1 --date=2026-12-24 [--expect-version=0.1.1] [--status=urgent] \
+ *     --platform=darwin-aarch64=<sha256> --platform=android-arm64=<sha256> --note='What changed'
+ *   node scripts/nvk-release-index.mjs mark <index.json> --expect-serial=… --version=0.1.1 \
+ *     --status=withdrawn
+ *   node scripts/nvk-release-index.mjs platforms <index.json> --expect-serial=… \
+ *     --version=0.1.1 --platform=…
+ *   node scripts/nvk-release-index.mjs join <index.json>
  *
  * `add` takes only a version above every one in the index, and at least one
  * platform, each with the SHA-256 of the file that the updater downloads for it.
@@ -33,18 +36,23 @@
  * Signing is a separate step. The signature covers the exact bytes of the file,
  * and the same releases always give the same bytes, apart from the serial. CI is
  * to run this script, then sign the file with the Maintainer's updater key
- * (`tauri signer sign`, which writes <index.json>.sig), then publish the two
- * together. Any change to the file, `mark` included, needs a new signature. This
- * script never sees a key.
+ * (`tauri signer sign`, which writes <index.json>.sig), then run `join`, which
+ * writes the two into one file beside them, <index>.signed: the signature's line,
+ * then the index. The app fetches that one, so that no cache can give it a new
+ * index with an old signature. Any change to the index, `mark` included, needs a
+ * new signature. This script never sees a key, and `join` does not check that the
+ * signature is good.
  *
  * The index file is not trusted until two things were checked. First its signature,
  * which whoever calls this script does; otherwise CI would sign whatever someone had
  * put into the file. That is not enough: an old index has a good signature too. Put
  * back in place, it would get a new serial here and a new signature after, and a
- * withdrawn release would be back. So `add`, `mark` and `platforms` take
+ * withdrawn release would be back. So `add`, `mark` and `platforms` want
  * `--expect-serial=<n>` and refuse an index with any other serial. The release
  * workflow must pass the serial that it published last, kept somewhere that those who
- * can write to the index's branch can't change.
+ * can write to the index's branch can't change. `--no-expect-serial` waives this, for
+ * an index that is not a published one. One of the two has to be there: a workflow
+ * that forgot it would not notice.
  *
  * Only `init` starts an index, and never over an existing file. To every other
  * command a missing or empty file is an error.
@@ -58,47 +66,57 @@
  * value as `--name=value`: one that starts with a hyphen is refused otherwise.
  */
 import { lstatSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import semver from 'semver';
 import {
   MAX_INDEX_BYTES,
+  MAX_SIGNATURE_BYTES,
   manifestAddress,
   parseReleaseIndex,
   ReleaseIndexError,
-} from '../src/novikku/updater/index.ts';
+} from '../src/novikku/updater/releaseIndex.ts';
 
 const USAGE =
-  'usage: node scripts/nvk-release-index.mjs init|add|mark|platforms <index.json> [--name=value ...]';
+  'usage: node scripts/nvk-release-index.mjs init|add|mark|platforms|join <index.json> [--name=value ...]';
 
-// What the app asks for: the keys of src/helpers/updater.ts, and <os>-<arch> as
-// Tauri's updater names the desktop targets of release.yml. The app itself takes
-// any key; the list is here because a misspelt one would leave its platform "up to
-// date" without a word.
+// What the app asks for, one key for each kind of installer: src-tauri/src/novikku/
+// platform.rs names them. The app takes any key from an index; the list is here
+// because a misspelt one would leave its platform "up to date" without a word.
+// The hash is that of the file at the key in the release's latest.json. Both darwin
+// keys name the universal build. ios-aarch64-ipa is for the notice in the IPA.
 const PLATFORM_KEYS = [
   'android-arm64',
   'android-armv7',
   'android-legacy',
   'darwin-aarch64',
   'darwin-x86_64',
-  'linux-aarch64',
+  'ios-aarch64-ipa',
   'linux-aarch64-appimage',
-  'linux-x86_64',
+  'linux-aarch64-deb',
+  'linux-aarch64-rpm',
   'linux-x86_64-appimage',
-  'windows-aarch64',
+  'linux-x86_64-deb',
+  'linux-x86_64-rpm',
+  'windows-aarch64-nsis',
   'windows-aarch64-portable',
-  'windows-x86_64',
+  'windows-x86_64-nsis',
   'windows-x86_64-portable',
 ];
 
 const DAY = 24 * 60 * 60;
 
 /** The options of every command that changes an index. */
-const CHANGE = { 'expect-serial': {}, 'serial-after-clock-error': { type: 'boolean' } };
+const CHANGE = {
+  'expect-serial': {},
+  'no-expect-serial': { type: 'boolean' },
+  'serial-after-clock-error': { type: 'boolean' },
+};
 
 /** The options of each command: whether one is required, and whether it repeats. */
 const COMMANDS = {
   init: {},
+  join: {},
   add: {
     version: { required: true },
     'expect-version': {},
@@ -142,6 +160,13 @@ const readArguments = (args) => {
   return { command, name: positionals[0], values };
 };
 
+const noLink = (file) => {
+  if (lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) {
+    throw new Refusal('the index or a file beside it is a symbolic link');
+  }
+  return file;
+};
+
 /** The real path of a .json file inside the working folder, links resolved. */
 const insideWorkingFolder = (name) => {
   if (extname(name) !== '.json') throw new Refusal('the index has to be a .json file');
@@ -155,12 +180,9 @@ const insideWorkingFolder = (name) => {
   if (isAbsolute(name) || leaves(resolve(root, name))) {
     throw new Refusal('the index has to be inside the working folder');
   }
-  const file = join(realpathSync(dirname(wanted)), basename(wanted));
+  const file = resolve(realpathSync(dirname(wanted)), basename(wanted));
   if (leaves(file)) throw new Refusal('the index has to be inside the working folder');
-  if (lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) {
-    throw new Refusal('the index is a symbolic link');
-  }
-  return file;
+  return noLink(file);
 };
 
 /** The one way an index is written: known fields only, in a fixed order. */
@@ -184,16 +206,32 @@ const format = ({ serial, releases }) => {
   return `${JSON.stringify(index, null, 2)}\n`;
 };
 
-const read = (file, expectedSerial) => {
+const read = (file) => {
   if (statSync(file).size > MAX_INDEX_BYTES) throw new Refusal('the index is too large');
-  const text = readFileSync(file, 'utf8');
+  const bytes = readFileSync(file);
+  let text;
+  try {
+    // Strict, and with a mark at the start kept, which is then no JSON.
+    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    throw new Refusal('the index is not UTF-8');
+  }
   const index = parseReleaseIndex(text);
   // Rewriting would drop a field this script doesn't know.
   if (format(index) !== text) throw new Refusal('the index is not in the format of this script');
-  if (expectedSerial !== undefined && expectedSerial !== String(index.serial)) {
-    throw new Refusal("the index's serial is not the expected one: this is not the last one published");
-  }
   return index;
+};
+
+const checkExpectedSerial = (index, values) => {
+  const expected = values['expect-serial'];
+  if ((expected === undefined) !== Boolean(values['no-expect-serial'])) {
+    throw new Refusal('give either --expect-serial=<n> or --no-expect-serial');
+  }
+  if (expected !== undefined && expected !== String(index.serial)) {
+    throw new Refusal(
+      "the index's serial is not the expected one: this is not the last one published",
+    );
+  }
 };
 
 /** The serial of the next write. See the top of this file. */
@@ -269,10 +307,22 @@ const platforms = (index, values) => {
   release.platforms = corrected;
 };
 
+/** Writes <index>.signed, the file the app fetches. */
+const join = (file) => {
+  const index = format(read(file));
+  const signature = readFileSync(noLink(`${file}.sig`), 'latin1').replace(/\r?\n$/, '');
+  if (signature.length > MAX_SIGNATURE_BYTES || !/^[A-Za-z0-9+/]+=*$/.test(signature)) {
+    throw new Refusal('the signature is not one line of Base64');
+  }
+  writeFileSync(noLink(file.replace(/json$/, 'signed')), `${signature}\n${index}`);
+};
+
 const main = () => {
   const { command, name, values } = readArguments(process.argv.slice(2));
   const file = insideWorkingFolder(name);
-  const index = command === 'init' ? { releases: [] } : read(file, values['expect-serial']);
+  if (command === 'join') return join(file);
+  const index = command === 'init' ? { releases: [] } : read(file);
+  if (command !== 'init') checkExpectedSerial(index, values);
   if (command === 'add') add(index, values);
   if (command === 'mark') mark(index, values);
   if (command === 'platforms') platforms(index, values);

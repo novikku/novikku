@@ -319,6 +319,22 @@ describe('scripts/nvk-build-env.mjs', () => {
     expect(JSON.parse(result.stdout)).toEqual(flagsOf(channel));
   });
 
+  // The Tauri CLI hands Xcode, which runs cargo for iOS, no other names.
+  it('repeats for Xcode what the native build reads', () => {
+    const all = print.replace('"NEXT_PUBLIC_NVK_"', '"TAURI_NVK_"');
+    const stale = { TAURI_NVK_UPDATER: 'on', TAURI_NVK_STRAY: 'on', TAURI_NVK_RELEASE_SERIAL: '1' };
+    const copies = (channel: string, env: Record<string, string>) =>
+      JSON.parse(run([channel, '--', process.execPath, '-e', all], { ...stale, ...env }).stdout);
+    expect(copies('ios-ipa', { NVK_RELEASE_SERIAL: '1766563200' })).toEqual({
+      TAURI_NVK_UPDATER: 'notice',
+      TAURI_NVK_RELEASE_SERIAL: '1766563200',
+    });
+    expect(copies('ios-appstore', {})).toEqual({ TAURI_NVK_UPDATER: 'off' });
+    // The names that build_config.rs reads.
+    const rust = readFileSync(join(APP_ROOT, 'src-tauri/src/novikku/build_config.rs'), 'utf8');
+    for (const name of ['UPDATER', 'RELEASE_SERIAL']) expect(rust).toContain(`"TAURI_NVK_${name}"`);
+  });
+
   it.each([
     [['play', '--', process.execPath, '-e', print], /unknown channel "play"/],
     [['toString', '--', process.execPath, '-e', print], /unknown channel "toString"/],

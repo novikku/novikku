@@ -39,5 +39,13 @@
   "connections this version does not offer": "པར་གཞི་འདིས་མི་མཁོ་འདོན་པའི་མཐུད་ལམ།",
   "sync and update choices": "མཉམ་སྡེབ་དང་གསར་སྒྱུར་འདེམས་ཀ",
   "files on network shares": "དྲ་རྒྱ་མཉམ་སྤྱོད་སྟེང་གི་ཡིག་ཆ།",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "གྲབས་ཉར་ནས་སླར་གསོ་མ་བྱས་པ། {{items}}། བེད་སྤྱད་ཡོད་ན་བསྐྱར་དུ་སྒྲིག་འགོད་བྱོས།"
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "གྲབས་ཉར་ནས་སླར་གསོ་མ་བྱས་པ། {{items}}། བེད་སྤྱད་ཡོད་ན་བསྐྱར་དུ་སྒྲིག་འགོད་བྱོས།",
+  "Last successful check: {{date}}": "མཐའ་མའི་ལེགས་འགྲུབ་བྱུང་བའི་ཞིབ་བཤེར། {{date}}",
+  "Novikku has no releases for this kind of installation.": "སྒྲིག་འཇུག་འདི་རིགས་ལ་ Novikku ཡི་པར་གཞི་མེད།",
+  "The release list of {{date}} has nothing newer for this device.": "{{date}} ཡི་པར་གཞིའི་རེའུ་མིག་ནང་སྒྲིག་ཆས་འདིར་གསར་བ་མེད།",
+  "The version you are using was withdrawn. Please install this one.": "ཁྱེད་ཀྱིས་བེད་སྤྱོད་བྱེད་བཞིན་པའི་པར་གཞི་ཕྱིར་འཐེན་བྱས་ཟིན། པར་གཞི་འདི་སྒྲིག་འཇུག་གནང་རོགས།",
+  "The version you are using was withdrawn, and there is no other yet.": "ཁྱེད་ཀྱིས་བེད་སྤྱོད་བྱེད་བཞིན་པའི་པར་གཞི་ཕྱིར་འཐེན་བྱས་ཟིན། ད་དུང་པར་གཞི་གཞན་མེད།",
+  "This is an urgent update.": "འདི་ནི་ཛ་དྲག་གི་གསར་སྒྱུར་ཡིན།",
+  "From the release list of {{date}}": "{{date}} ཡི་པར་གཞིའི་རེའུ་མིག་ནས།",
+  "Open the download page": "ཕབ་ལེན་ཤོག་ངོས་ཁ་ཕྱེ།"
 }

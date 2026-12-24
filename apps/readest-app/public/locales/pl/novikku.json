@@ -42,5 +42,13 @@
   "connections this version does not offer": "połączenia, których ta wersja nie oferuje",
   "sync and update choices": "ustawienia synchronizacji i aktualizacji",
   "files on network shares": "pliki w udziałach sieciowych",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "Nie przywrócono z kopii zapasowej: {{items}}. Jeśli z nich korzystałeś, ustaw je ponownie."
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "Nie przywrócono z kopii zapasowej: {{items}}. Jeśli z nich korzystałeś, ustaw je ponownie.",
+  "Last successful check: {{date}}": "Ostatnie udane sprawdzenie: {{date}}",
+  "Novikku has no releases for this kind of installation.": "Novikku nie ma wydań dla tego rodzaju instalacji.",
+  "The release list of {{date}} has nothing newer for this device.": "Lista wydań z {{date}} nie zawiera nic nowszego dla tego urządzenia.",
+  "The version you are using was withdrawn. Please install this one.": "Używana wersja została wycofana. Zainstaluj tę.",
+  "The version you are using was withdrawn, and there is no other yet.": "Używana wersja została wycofana, a innej jeszcze nie ma.",
+  "This is an urgent update.": "To jest pilna aktualizacja.",
+  "From the release list of {{date}}": "Z listy wydań z {{date}}",
+  "Open the download page": "Otwórz stronę pobierania"
 }

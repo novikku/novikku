@@ -1,4 +1,26 @@
 //! Novikku's own native code. `build_config.rs` is not listed here: it belongs
-//! to the build script.
+//! to the build script, which also sets the two flags below from the channel.
+//!
+//! `nvk_updater`: the app reads the release index (channels `on` and `notice`).
+//! `nvk_installer`: it installs updates itself (`on`, and never on iOS).
 
+#[cfg(nvk_updater)]
+mod accepted_index;
+#[cfg(nvk_installer)]
+pub mod install;
+#[cfg(nvk_updater)]
+mod platform;
+#[cfg(nvk_updater)]
 pub mod release_index;
+#[cfg(nvk_updater)]
+pub mod updater;
+
+/// Called once, before a window exists. The app starts without its updater rather than
+/// not at all.
+#[allow(unused_variables)]
+pub fn setup<R: tauri::Runtime>(app: &tauri::App<R>) {
+    #[cfg(nvk_updater)]
+    if let Err(error) = updater::setup(app) {
+        log::error!("The updater is off for this run: {error}");
+    }
+}

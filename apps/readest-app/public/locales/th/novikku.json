@@ -39,5 +39,13 @@
   "connections this version does not offer": "การเชื่อมต่อที่เวอร์ชันนี้ไม่มีให้",
   "sync and update choices": "ตัวเลือกการซิงก์และอัปเดต",
   "files on network shares": "ไฟล์บนการแชร์ในเครือข่าย",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "ไม่ได้กู้คืนจากข้อมูลสำรอง: {{items}} หากเคยใช้ให้ตั้งค่าอีกครั้ง"
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "ไม่ได้กู้คืนจากข้อมูลสำรอง: {{items}} หากเคยใช้ให้ตั้งค่าอีกครั้ง",
+  "Last successful check: {{date}}": "การตรวจสอบสำเร็จครั้งล่าสุด: {{date}}",
+  "Novikku has no releases for this kind of installation.": "Novikku ไม่มีรุ่นสำหรับการติดตั้งประเภทนี้",
+  "The release list of {{date}} has nothing newer for this device.": "รายการรุ่นของวันที่ {{date}} ไม่มีรุ่นที่ใหม่กว่าสำหรับอุปกรณ์นี้",
+  "The version you are using was withdrawn. Please install this one.": "รุ่นที่คุณใช้อยู่ถูกถอนแล้ว โปรดติดตั้งรุ่นนี้",
+  "The version you are using was withdrawn, and there is no other yet.": "รุ่นที่คุณใช้อยู่ถูกถอนแล้ว และยังไม่มีรุ่นอื่น",
+  "This is an urgent update.": "นี่คือการอัปเดตเร่งด่วน",
+  "From the release list of {{date}}": "จากรายการรุ่นของวันที่ {{date}}",
+  "Open the download page": "เปิดหน้าดาวน์โหลด"
 }

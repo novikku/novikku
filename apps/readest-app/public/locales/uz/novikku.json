@@ -40,5 +40,13 @@
   "connections this version does not offer": "bu versiya taklif qilmaydigan ulanishlar",
   "sync and update choices": "sinxronlash va yangilash tanlovlari",
   "files on network shares": "tarmoq ulashmalaridagi fayllar",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "Zaxira nusxadan tiklanmadi: {{items}}. Foydalangan bo‘lsangiz, qayta sozlang."
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "Zaxira nusxadan tiklanmadi: {{items}}. Foydalangan bo‘lsangiz, qayta sozlang.",
+  "Last successful check: {{date}}": "Oxirgi muvaffaqiyatli tekshiruv: {{date}}",
+  "Novikku has no releases for this kind of installation.": "Bu turdagi o‘rnatish uchun Novikku relizlari yo‘q.",
+  "The release list of {{date}} has nothing newer for this device.": "{{date}} sanali relizlar ro‘yxatida bu qurilma uchun yangiroq narsa yo‘q.",
+  "The version you are using was withdrawn. Please install this one.": "Siz foydalanayotgan versiya qaytarib olingan. Iltimos, shuni o‘rnating.",
+  "The version you are using was withdrawn, and there is no other yet.": "Siz foydalanayotgan versiya qaytarib olingan, boshqasi esa hali yo‘q.",
+  "This is an urgent update.": "Bu shoshilinch yangilanish.",
+  "From the release list of {{date}}": "{{date}} sanali relizlar ro‘yxatidan",
+  "Open the download page": "Yuklab olish sahifasini ochish"
 }

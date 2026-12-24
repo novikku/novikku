@@ -40,5 +40,13 @@
   "connections this version does not offer": "kết nối mà phiên bản này không cung cấp",
   "sync and update choices": "tùy chọn đồng bộ và cập nhật",
   "files on network shares": "tệp trên thư mục chia sẻ mạng",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "Không được khôi phục từ bản sao lưu: {{items}}. Hãy thiết lập lại nếu bạn đã dùng."
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "Không được khôi phục từ bản sao lưu: {{items}}. Hãy thiết lập lại nếu bạn đã dùng.",
+  "Last successful check: {{date}}": "Lần kiểm tra thành công gần nhất: {{date}}",
+  "Novikku has no releases for this kind of installation.": "Novikku không có bản phát hành cho kiểu cài đặt này.",
+  "The release list of {{date}} has nothing newer for this device.": "Danh sách phát hành ngày {{date}} không có bản nào mới hơn cho thiết bị này.",
+  "The version you are using was withdrawn. Please install this one.": "Phiên bản bạn đang dùng đã bị thu hồi. Vui lòng cài phiên bản này.",
+  "The version you are using was withdrawn, and there is no other yet.": "Phiên bản bạn đang dùng đã bị thu hồi và chưa có phiên bản khác.",
+  "This is an urgent update.": "Đây là bản cập nhật khẩn cấp.",
+  "From the release list of {{date}}": "Theo danh sách phát hành ngày {{date}}",
+  "Open the download page": "Mở trang tải xuống"
 }
