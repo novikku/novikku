@@ -74,7 +74,7 @@ Nearly all go through `navigateToLogin` (`src/utils/nav.ts:134`). The page is `s
 | Item | Value | File | Status | Planned replacement |
 |---|---|---|---|---|
 | App ID | `app.novikku`, `group.app.novikku`, `iCloud.app.novikku` | `src-tauri/tauri.conf.json`, Apple project files | replaced (ours) | – |
-| Deep link scheme | `novikku://` (added beside `readest://`) | `src-tauri/tauri.novikku.conf.json` (`deep-link`), `src-tauri/gen/android/app/src/main/AndroidManifest.xml:140,220`, `src-tauri/Info-ios.plist`, `src-tauri/gen/apple/Readest_iOS/Info.plist`, `src/utils/deeplink.ts:21-22` | Both schemes registered | P0-07: remove `readest://` |
+| Deep link scheme | `novikku://` (added beside `readest://`) | `src-tauri/tauri.novikku.conf.json` (`deep-link`), `src-tauri/gen/android/app/src/main/AndroidManifest.xml:209,222`, `src-tauri/Info-ios.plist`, `src-tauri/gen/apple/Readest_iOS/Info.plist`, `src/utils/deeplink.ts:23` | Both schemes registered | P0-07: remove `readest://` |
 | Sign-in redirect | `readest://auth-callback` | `src/app/auth/page.tsx:42` | Unused while sign-in is hidden | Phase 6: `novikku://auth-callback` |
 | App link | `web.readest.com` | `src-tauri/tauri.novikku.conf.json`, `src-tauri/gen/android/app/src/main/AndroidManifest.xml:188-195`, `src-tauri/gen/apple/Readest_iOS/Readest_iOS.entitlements:11`, `src/utils/deeplink.ts:49,166` | Registered: the operating system fetches this host's app-link file at install. Cannot verify for `app.novikku` (the `.well-known` files name Readest's app) | P0-07: remove. Later: our own domain, if any |
 | Google OAuth client ID | Readest's | `src/services/sync/providers/gdrive/buildGoogleDriveProvider.ts:30,45`; override `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID` | live if the user picks Google Drive | P0-07: hide Google Drive sync until the Maintainer's own client ID is set |
@@ -110,7 +110,7 @@ These are not contacted by the app, but our builds depend on them.
 
 ## 6. Edits without a marker
 
-JSON and plain text have no comments, so fork edits to those files of Readest's are listed here (prompt 3.6), and `pnpm nvk:markers` fails on one that isn't. It reads the first column: `*` stands for part of one path segment. It can't see a later edit to a file that is already listed, so describe each one here. A plain text file where only the app's name differs needs no row.
+JSON and plain text have no comments, so fork edits to those files of Readest's are listed here (prompt 3.6), and `pnpm nvk:markers` fails on one that isn't. So are files we deleted or moved, submodules we point at another commit, and files where a marker can't keep Readest's line as a comment; in those, every change still needs its marker. The script reads the first column: `*` stands for part of one path segment. It can't see a later edit to a JSON or text file that is already listed, so describe each one here. A plain text file where only the app's name differs needs no row.
 
 | File | Fork edit | Status |
 |---|---|---|
@@ -129,6 +129,7 @@ JSON and plain text have no comments, so fork edits to those files of Readest's 
 | `/apps/readest-lite/src-tauri/capabilities/default.json` | The opener may open `https://github.com/novikku/*` instead of `https://github.com/readest/*` | Present (name only) |
 | `/apps/readest-lite/kindle/menu.json` | "Novikku Lite" | Present (name only) |
 | `/apps/readest-lite/parity/scenarios/kindle-library-book.json` | "About Novikku" | Present (name only) |
+| `/.github/workflows/release.yml` | The two `NEXT_PUBLIC_SUPABASE_*` lines in "create .env.local file" are kept in a comment without their `${{ secrets.… }}` expressions: GitHub fills those in inside a comment of a `run:` script too, which would put the secrets into it. Everything else is marked | Present |
 | `/data/metainfo/appdata.xml.sha256` | Checksum of our `appdata.xml`. Write it again after every edit to that file | Present |
 | `/fastlane/metadata/*/description.txt` | App name; the support address is our issue tracker, not `support@readest.com` | Present |
 | `/fastlane/metadata-macos/*/description.txt` | The same | Present |
@@ -143,6 +144,6 @@ JSON and plain text have no comments, so fork edits to those files of Readest's 
 - `src/__tests__/i18n/brand-name.test.ts` and `.claude/skills/merge-upstream/brand-audit.mjs` check the app's name. The audit skips `(web|node|storage|assets|api|send|tts).readest.com` on purpose, and `auth-cf.readest.com` matches no rule, so neither is a server-contact check.
 - `src/__tests__/novikku/no-readest-hosts.test.ts` scans `src/`, `public/`, `worker.ts`, `/docker`, all of `src-tauri/` but build output, and the app's committed `.env*` files, for `readest.com` hosts and hosted Supabase projects. Each one left has an entry with a reason and a count in `readest-hosts-allowlist.json` beside it. The test's header lists what it can't see; it guards against accidents only.
 - `src/__tests__/novikku/readest-services-off.test.tsx` checks that every switch is off and what the app does then, and the guard in `release.yml`. `own-cloud-download.test.tsx` and `notion-old-markers.test.ts` check two things that broke without an account or with the new address. `stored-session.test.tsx` checks that a session left by an earlier build is not used or sent, and stays stored.
-- `pnpm nvk:markers` (`scripts/nvk-markers.mjs`, part of `pnpm lint`) compares every file of Readest's with the commit we are based on. A change outside a marker, a marker without its pair and an unlisted file of section 6 fail.
+- `pnpm nvk:markers` (`scripts/nvk-markers.mjs`, part of `pnpm lint`) compares every file of Readest's with the commit we are based on. A change outside a marker, a marker without its pair, a line of Readest's that a marker drops without a comment, an unlisted file of section 6 and a commit in `src/novikku/upstream.json` that isn't the one merged last fail.
 - `src-tauri/build.rs` stops a native build whose updater isn't ours. `src/__tests__/novikku/tauri-overlay.test.ts` fails when Readest adds a link scheme that `src-tauri/tauri.novikku.conf.json` neither has nor leaves out on purpose.
 - `e2e/tests/novikku/no-readest-hosts.spec.ts` opens the library, a book and every settings tab in a browser, in English and Chinese, and fails on any request to `*.readest.com` or `*.supabase.co`. It can't see requests the web server makes.
