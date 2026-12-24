@@ -200,9 +200,9 @@ const ConnectionsQuestion = ({ changes, answer }: QuestionProps) => {
 /**
  * The restore window's question: pass `confirmConnections` to the restore.
  * Closing the window by any route, or unmounting it, cancels a restore that has
- * asked or is about to; `onCancel` is only for the question's Cancel button.
+ * asked or is about to.
  */
-export function useConnectionsQuestion(isOpen: boolean, onCancel: () => void) {
+export function useConnectionsQuestion(isOpen: boolean) {
   const _nvk = useNvkTranslation();
   const [question, setQuestion] = useState<QuestionProps | null>(null);
   const [skipped, setSkipped] = useState({ connections: 0, styles: 0 });
@@ -237,8 +237,6 @@ export function useConnectionsQuestion(isOpen: boolean, onCancel: () => void) {
             const left = changes.filter((c) => c.blocked || !approved.has(c.id));
             const styles = left.filter((c) => c.kind === 'appStyle' || c.kind === 'bookStyle');
             setSkipped({ connections: left.length - styles.length, styles: styles.length });
-          } else {
-            onCancel();
           }
           settle(approved);
         },
@@ -246,6 +244,9 @@ export function useConnectionsQuestion(isOpen: boolean, onCancel: () => void) {
     });
   return {
     confirmConnections,
+    isAsking: () => pending.current !== null,
+    /** Whether the window has stayed open since this render, as at a click. */
+    stillOpen: () => openedAt === closings.current,
     connectionsQuestion: question && <ConnectionsQuestion {...question} />,
     /** What the finished restore left out, for the success message. */
     skippedNotice: (!!skipped.connections || !!skipped.styles) && (

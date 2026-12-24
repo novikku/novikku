@@ -10,6 +10,7 @@ import { eventDispatcher } from '@/utils/event';
 
 const mocks = vi.hoisted(() => ({
   selectFiles: vi.fn(),
+  save: vi.fn(),
   results: [] as Promise<unknown>[],
   /** Set to hold the restore before it asks. */
   gate: null as Promise<void> | null,
@@ -28,6 +29,7 @@ vi.mock('@/services/backupService', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/backupService')>();
   return {
     ...actual,
+    saveBackupFile: mocks.save,
     restoreFromBackupZip: (...args: Parameters<typeof actual.restoreFromBackupZip>) => {
       const result = actual.restoreFromBackupZip(...args);
       mocks.results.push(result);
@@ -161,11 +163,93 @@ describe('closing the restore window with the question open', () => {
     mocks.gate = new Promise((resolve) => (release = resolve));
     await open();
     await restore();
-    await pressEscape();
+    // Closed by the app: Escape and Back do nothing while a restore runs.
+    await act(async () => setBackupDialogVisible(false));
     if (reopen) await open();
     await act(async () => release());
     expect(await stateOf(mocks.results[0])).toMatchObject({ cancelled: true });
     await expectCancelled();
     expect(screen.queryByRole('heading', { name: QUESTION })).toBeNull();
+    if (reopen) screen.getByRole('button', { name: 'Restore from Backup' });
+  });
+});
+
+describe('closing the restore window while a restore or backup runs', () => {
+  /** Holds the restore while it writes the settings. */
+  const startWriting = async () => {
+    let finish = () => {};
+    await prepare();
+    appService.saveSettings.mockImplementation(
+      () => new Promise<void>((resolve) => (finish = resolve)),
+    );
+    await open();
+    await restore();
+    await asked();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Continue Restore' }));
+    });
+    await vi.waitFor(() => expect(appService.saveSettings).toHaveBeenCalled());
+    return () => act(async () => finish());
+  };
+  const running = () => screen.getByText('Restoring library...');
+
+  it.each([
+    ['Escape', pressEscape],
+    ['Android Back', androidBack],
+    ['being opened again', open],
+  ])('keeps the progress on screen through %s', async (_route, close) => {
+    const finish = await startWriting();
+    await close();
+    expect(isOpen()).toBe(true);
+    running();
+    expect(screen.queryByRole('button', { name: 'Restore from Backup' })).toBeNull();
+    await finish();
+    await screen.findByText('Restore completed successfully!');
+    await pressEscape();
+    expect(isOpen()).toBe(false);
+  });
+
+  it('keeps a backup on screen', async () => {
+    mocks.save.mockReturnValue(new Promise(() => {}));
+    await prepare();
+    await open();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Create Backup' }));
+    });
+    await pressEscape();
+    expect(isOpen()).toBe(true);
+    screen.getByText('Creating backup...');
+  });
+
+  it('starts no second restore from a second file picker', async () => {
+    await prepare();
+    const picked = await mocks.selectFiles();
+    let choose: (() => void)[] = [];
+    mocks.selectFiles.mockImplementation(
+      () => new Promise((resolve) => choose.push(() => resolve(picked))),
+    );
+    await open();
+    await restore();
+    await restore();
+    await act(async () => {
+      for (const pick of choose) pick();
+    });
+    await asked();
+    expect(mocks.results).toHaveLength(1);
+  });
+
+  it('starts nothing when the window was closed while the file picker was open', async () => {
+    await prepare();
+    const picked = await mocks.selectFiles();
+    let pick = () => {};
+    mocks.selectFiles.mockReturnValue(new Promise((resolve) => (pick = () => resolve(picked))));
+    await open();
+    await restore();
+    await pressEscape();
+    await open();
+    await act(async () => pick());
+    expect(mocks.results).toHaveLength(0);
+    screen.getByRole('button', { name: 'Restore from Backup' });
+    expect(screen.queryByText('Restoring library...')).toBeNull();
   });
 });
