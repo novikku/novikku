@@ -16,22 +16,24 @@ const FILES: [&str; 5] = [
 
 pub fn apply() {
     let app_dir = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("..");
-    let is = |name: &str, value: &str| env::var(name).as_deref() == Ok(value);
-    let release = is("CARGO_CFG_TARGET_OS", "windows") && is("PROFILE", "release");
-    for line in instructions(&app_dir, env::var(FLAG).ok(), release) {
+    let windows = env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows");
+    for line in instructions(&app_dir, env::var(FLAG).ok(), windows) {
         println!("{line}");
     }
 }
 
 /// What to print for cargo.
-fn instructions(app_dir: &Path, from_env: Option<String>, windows_release: bool) -> Vec<String> {
+fn instructions(app_dir: &Path, from_env: Option<String>, windows: bool) -> Vec<String> {
+    if !windows {
+        // Nothing to watch either: a change would compile the app again for no reason.
+        return vec!["cargo:rustc-env=NVK_PORTABLE_APP=".into()];
+    }
     let mut lines = vec![format!("cargo:rerun-if-env-changed={FLAG}")];
     let mut flag = from_env;
     for file in FILES.map(|name| app_dir.join(name)) {
-        // Cargo takes a missing file for a changed one, and compiles the app again in
-        // every build. That is needed where the portable app is made: a file that comes
-        // after the first build would go unseen. Elsewhere it is only slow.
-        if windows_release || file.exists() {
+        // Cargo takes a missing file for a changed one, and would compile the app again in
+        // every build. The workflows write `.env.local` before their first build.
+        if file.exists() {
             lines.push(format!("cargo:rerun-if-changed={}", file.display()));
         }
         flag = flag.or_else(|| read_flag(&fs::read_to_string(&file).ok()?));
@@ -56,31 +58,25 @@ fn read_flag(text: &str) -> Option<String> {
 mod tests {
     use super::*;
 
-    const WATCH: &str = "cargo:rerun-if-changed=";
-
     #[test]
-    fn sees_a_file_that_comes_after_the_first_build() {
+    fn only_a_windows_build_reads_and_watches_the_files() {
         let app = env::temp_dir().join(format!("nvk-flag-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&app).unwrap();
         let file = app.join(".env.local");
-        let watched = format!("{WATCH}{}", file.display());
-        let flag = |lines: &[String]| lines.last().unwrap().clone();
-
-        let first = instructions(&app, None, true);
-        assert_eq!(flag(&first), "cargo:rustc-env=NVK_PORTABLE_APP=");
-        assert!(first.contains(&watched));
-        // Not in other builds: they would compile the app every time.
-        assert!(!instructions(&app, None, false).contains(&watched));
-
         fs::write(&file, "A=1\nNEXT_PUBLIC_PORTABLE_APP=true\n").unwrap();
-        for release in [true, false] {
-            let then = instructions(&app, None, release);
-            assert_eq!(flag(&then), "cargo:rustc-env=NVK_PORTABLE_APP=true");
-            assert!(then.contains(&watched));
-        }
+        let of = |from_env: Option<&str>, windows| {
+            instructions(&app, from_env.map(str::to_string), windows)
+        };
+
+        let env = "cargo:rerun-if-env-changed=NEXT_PUBLIC_PORTABLE_APP";
+        let watched = format!("cargo:rerun-if-changed={}", file.display());
+        let flag = |value: &str| format!("cargo:rustc-env=NVK_PORTABLE_APP={value}");
+        assert_eq!(of(None, true), [env, &watched, &flag("true")]);
         // The environment wins, as for the page.
-        let off = instructions(&app, Some("false".into()), true);
-        assert_eq!(flag(&off), "cargo:rustc-env=NVK_PORTABLE_APP=false");
+        assert_eq!(of(Some("false"), true), [env, &watched, &flag("false")]);
+        for from_env in [None, Some("true")] {
+            assert_eq!(of(from_env, false), [flag("")]);
+        }
         fs::remove_dir_all(&app).unwrap();
     }
 
