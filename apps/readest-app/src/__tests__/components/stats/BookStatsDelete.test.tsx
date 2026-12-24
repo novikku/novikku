@@ -144,7 +144,12 @@ describe('Statistics by Book', () => {
     fireEvent.click(within(alert).getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => expect(screen.queryByText('Dune (copy 1)')).toBeNull());
-    expect(sync.deleteBookStats).toHaveBeenCalledTimes(1);
+    // NVK -->
+    // Count this test's database only: when the test above fails on a busy machine,
+    // its deletion can still run during this one.
+    // expect(sync.deleteBookStats).toHaveBeenCalledTimes(1);
+    expect(sync.deleteBookStats.mock.calls.filter(([db]) => db === fake)).toHaveLength(1);
+    // NVK <--
     expect(sync.deleteBookStats).toHaveBeenCalledWith(fake, null, [
       { bookMd5: 'b', title: 'Dune (copy 1)', authors: 'Author' },
       { bookMd5: 'c', title: 'Dune (copy 2)', authors: 'Author' },
