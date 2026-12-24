@@ -17,3 +17,10 @@ export const READEST_VOICE_OFFERED: boolean = false;
 
 /** Demo books on a web visitor's first visit, from Readest's CDN. */
 export const DEMO_BOOKS_OFFERED: boolean = false;
+
+/**
+ * Not a Readest server, but the same kind of switch (D15): Nearby BookDrop,
+ * which listens on the local network and announces the device, running before
+ * the user has turned it on.
+ */
+export const NEARBY_BOOKDROP_ON_BY_DEFAULT: boolean = false;
