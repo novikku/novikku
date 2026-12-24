@@ -28,5 +28,6 @@
   "{{count}} connections were not restored. This device kept its own settings._one": "{{count}} कनेक्शन पुनर्स्थापित नहीं हुआ। इस डिवाइस ने अपनी सेटिंग रखी।",
   "{{count}} connections were not restored. This device kept its own settings._other": "{{count}} कनेक्शन पुनर्स्थापित नहीं हुए। इस डिवाइस ने अपनी सेटिंग रखी।",
   "Custom styles you did not tick were not restored.": "न चुनी गई कस्टम शैलियाँ पुनर्स्थापित नहीं की गईं।",
-  "Uses a different address on this server": "इस सर्वर पर कोई दूसरा पता इस्तेमाल करता है"
+  "Uses a different address on this server": "इस सर्वर पर कोई दूसरा पता इस्तेमाल करता है",
+  "Novikku does not open Readest's web site": "Novikku, Readest की वेबसाइट नहीं खोलता"
 }

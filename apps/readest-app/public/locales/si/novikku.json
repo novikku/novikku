@@ -28,5 +28,6 @@
   "{{count}} connections were not restored. This device kept its own settings._one": "සම්බන්ධතා {{count}}ක් ප්‍රතිසාධනය නොකළේය. මෙම උපාංගය තමන්ගේම සැකසුම් තබා ගත්තේය.",
   "{{count}} connections were not restored. This device kept its own settings._other": "සම්බන්ධතා {{count}}ක් ප්‍රතිසාධනය නොකළේය. මෙම උපාංගය තමන්ගේම සැකසුම් තබා ගත්තේය.",
   "Custom styles you did not tick were not restored.": "ඔබ සලකුණු නොකළ අභිරුචි විලාස ප්‍රතිසාධනය නොකළේය.",
-  "Uses a different address on this server": "මෙම සේවාදායකයේ වෙනත් ලිපිනයක් භාවිත කරයි"
+  "Uses a different address on this server": "මෙම සේවාදායකයේ වෙනත් ලිපිනයක් භාවිත කරයි",
+  "Novikku does not open Readest's web site": "Novikku, Readest හි වෙබ් අඩවිය විවෘත නොකරයි"
 }

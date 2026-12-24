@@ -8,6 +8,18 @@ import { vi } from 'vitest';
 vi.mock('./src/novikku/readestServices', async (importOriginal) =>
   Object.fromEntries(Object.keys(await importOriginal<object>()).map((name) => [name, true])),
 );
+// A client in the form of Readest's for each sync provider that signs in with
+// OAuth, and its redirect schemes.
+vi.mock('./src/novikku/oauthClients', () => ({
+  OAUTH_CLIENT_IDS: {
+    google: 'test.apps.googleusercontent.com',
+    googleWeb: 'test-web.apps.googleusercontent.com',
+    microsoft: '00000000-0000-0000-0000-000000000000',
+    dropbox: 'test',
+    hardcover: 'test',
+  },
+  OAUTH_SCHEME_PREFIX: 'readest',
+}));
 // NVK <--
 
 // jsdom does not implement the CSS namespace; foliate-js TTS uses CSS.escape

@@ -1,10 +1,5 @@
 {
   "bundle": {
-    "macOS": {
-      "entitlements": "./profiles/direct-entitlements.plist",
-      "files": {
-        "embedded.provisionprofile": "./profiles/ReadestDeveloperID.provisionprofile"
-      }
-    }
+    "macOS": {}
   }
 }

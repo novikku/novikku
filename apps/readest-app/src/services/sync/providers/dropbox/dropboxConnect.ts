@@ -32,6 +32,9 @@ export const runDropboxConnect = async (): Promise<{ accountLabel: string | null
   // The cached provider holds the previous connection's tokens.
   resetFileSyncProviderCache();
   const clientId = getDropboxAppKey();
+  // NVK -->
+  if (!clientId) throw new Error('Dropbox is not configured in this build');
+  // NVK <--
   if (isWebAppPlatform()) {
     await beginWebDropboxRedirect({
       clientId,

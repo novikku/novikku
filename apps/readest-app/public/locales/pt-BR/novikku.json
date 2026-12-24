@@ -29,5 +29,6 @@
   "{{count}} connections were not restored. This device kept its own settings._many": "{{count}} de conexões não foram restauradas. Este dispositivo manteve as próprias configurações.",
   "{{count}} connections were not restored. This device kept its own settings._other": "{{count}} conexões não foram restauradas. Este dispositivo manteve as próprias configurações.",
   "Custom styles you did not tick were not restored.": "Os estilos personalizados não marcados não foram restaurados.",
-  "Uses a different address on this server": "Usa outro endereço neste servidor"
+  "Uses a different address on this server": "Usa outro endereço neste servidor",
+  "Novikku does not open Readest's web site": "O Novikku não abre o site do Readest"
 }
