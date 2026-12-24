@@ -455,9 +455,9 @@ Decisions needed: anything for the orchestrator or the Maintainer.
 
 ### Waiting on the Maintainer
 
-- A2 questions 1 (D11) and 6 (D12): approve or change the recommendations. Questions 2 (D13) and 9 (D14) are decided; see [decisions.md](decisions.md).
+- A2 questions 1 (D11), 2 (D13), 6 (D12) and 9 (D14) are decided; see [decisions.md](decisions.md).
 - A2 questions 3, 7, 8: later phases. A2 questions 4 and 5: lawyer; ask question 5 in Phase 1.
-- Keys, secrets, the contact address, Apple enrolment, OAuth clients (Google Drive, OneDrive, Dropbox).
+- Keys, secrets, Apple enrolment, OAuth clients (Google Drive, OneDrive, Dropbox), a tag rule on `origin` for `v*` tags, and a privacy note before the public release. The contact address is decided (the repository address).
 - Android developer verification: register the package name and signing key with Google, or accept that users on certified devices will need the advanced flow or adb once enforcement reaches sideloaded apps. No deadline inside this plan depends on it.
 - Whether to email Project Gutenberg (OPDS 2 access) and Standard Ebooks.
 - Whether to ask Readest for an App Store permission. Agents will not contact Readest.

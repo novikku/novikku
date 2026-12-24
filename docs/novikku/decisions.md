@@ -15,9 +15,18 @@ Paths are relative to `apps/readest-app/` unless they start with `/`. `F/` is `p
 | 2026-12-24 | Plan approved. | All |
 | 2026-12-24 | D14 approved with two choices: F-Droid builds are reproducible, so the F-Droid copy carries our signature; IzzyOnDroid is skipped, and no request is sent to it. | D14, Phases 2 and 4, risk 10 |
 | 2026-12-24 | D15 confirmed: upstream behaviour that Novikku switches off stays live behind a marked guard that reads a switch, where upstream's tests cover it. Addresses and keys are still commented out. | D15, every task that switches off upstream behaviour |
-| 2026-12-24 | Nearby BookDrop is opt-in in Novikku: off until the user turns it on in Settings, so a first launch opens no listener on the local network and announces nothing. Upstream Readest has it on by default. | P0-11 |
+| 2026-12-24 | Nearby BookDrop is opt-in in Novikku: off until the user turns it on in Settings, so a first launch opens no listener on the local network and announces nothing. Upstream Readest has it on by default. | P0-14 (first recorded under P0-11) |
+| 2026-12-24 | D11 approved as recommended: keep `pull-request`, `codeql`, `docker-deps-check` and `try-appimage`; switch off the Docker push on every commit, the three Nix workflows, the daily Android e2e schedule, `pr-gate`, `scorecard` and Dependabot; `nightly`, `upload-to-r2` and `vercel-merge` stay off. | D11, P0-09a |
+| 2026-12-24 | D12 approved as written: mark the about 40 upstream files changed beyond a name swap, add the marker lint, and move our Tauri settings into `src-tauri/tauri.novikku.conf.json`. | D12, P0-02 |
+| 2026-12-24 | Plan for the rest of Phase 0 approved: the order, the parallel groups and the briefs in [backlog.md](backlog.md). P0-04 and P0-09 are each split in two; P0-12, P0-13 and P0-14 are new. | Phase 0 |
+| 2026-12-24 | The contact in the OPDS User-Agent is the repository address (`+https://github.com/novikku/novikku`). A mailbox can replace it when a takedown contact is published. | P0-10, D13 |
+| 2026-12-24 | The update proof may use a throwaway key: generated for the test only, kept outside the repository and deleted afterwards. The Maintainer's own key is never involved, and no private key is committed. | P0-04a, P0-04b |
+| 2026-12-24 | For the CI proof, the integration branch `nvk/phase0-rest` (not `main`) may be pushed to `novikku/novikku` as a draft PR once P0-09a is merged into it. | P0-09b |
+| 2026-12-24 | The Chromium build the Playwright lane pins is not downloaded to this Mac. The scripted no-Readest-request session runs in CI only and is listed as not run locally. | P0-11, Phase 0 acceptance |
+| 2026-12-24 | Discord presence stays as upstream has it, under the inherited application ID. | P0-07 |
+| 2026-12-24 | The Terms and Privacy links to readest.com are removed. The Maintainer writes a privacy note before the public release, and the link returns pointing there. | P0-07 |
 
-Still open, with a recommendation in this file: D11 (workflows), D12 (markers on existing rebrand changes). The full list is in [plan.md](plan.md) §8, "Waiting on the Maintainer".
+No decision in this file is open. What the Maintainer still has to do is in [plan.md](plan.md) §8, "Waiting on the Maintainer".
 
 ## How to record a decision
 
@@ -103,7 +112,7 @@ Each has the options considered, the choice, the reason, and what would reverse 
 - Keep a mirror and the signing keys outside GitHub.
 - For the lawyer: the Maintainer's exposure in their own country, given the Legado case.
 
-**D11. GitHub Actions (question 8).** Recommendations; the Maintainer decides.
+**D11. GitHub Actions (question 8).** Approved by the Maintainer on 2026-12-24 as recommended.
 
 | Workflow | Does | Trigger | Recommendation |
 |---|---|---|---|
@@ -126,7 +135,7 @@ Each has the options considered, the choice, the reason, and what would reverse 
 
 Disabling means commenting out the trigger inside `# NVK` markers, as was done for the nightly schedule. For a new upstream workflow that runs on push or schedule, the merge skill comments out its trigger in the merge branch and lists it for decision.
 
-**D12. Markers on existing rebrand changes (A2 question 6).** Mark the roughly 40 upstream files changed beyond a name swap (§2.8). Move our Tauri settings (updater endpoint and key, deep-link lists) into `src-tauri/tauri.novikku.conf.json`, passed by `scripts/tauri.mjs` and CI, with a build check that fails if the built config still holds Readest's key. List other JSON edits in `upstream-services.md`.
+**D12. Markers on existing rebrand changes (A2 question 6).** Approved by the Maintainer on 2026-12-24. Mark the roughly 40 upstream files changed beyond a name swap (§2.8). Move our Tauri settings (updater endpoint and key, deep-link lists) into `src-tauri/tauri.novikku.conf.json`, passed by `scripts/tauri.mjs` and CI, with a build check that fails if the built config still holds Readest's key. List other JSON edits in `upstream-services.md`.
 
 **D13. Built-in sources (A2 question 2).**
 - New built-in sources, shipped first: Project Gutenberg (OPDS), Wikisource through one adapter (Vietnamese, Chinese, French, English), Aozora Bunko, Wolne Lektury. The reviewed list lives in `/docs/novikku/sources/builtin.md` with the check date, and each work's rights are shown on its page (§2.12).
