@@ -51,6 +51,7 @@ Mark every change inside a file that exists upstream, as narrowly as possible:
 
 - No markers for: changes that only replace the app's name, files that exist only in this fork, and import lines at the top of a file.
 - Comment out upstream code that we switch off. Don't delete it.
+- `pnpm nvk:markers`, which is part of `pnpm lint`, checks this against the Readest commit we are based on.
 
 ## Text and translations
 
