@@ -917,6 +917,12 @@ describe('services/constants', () => {
     it('READEST_OPDS_USER_AGENT is a non-empty string', () => {
       expect(typeof READEST_OPDS_USER_AGENT).toBe('string');
       expect(READEST_OPDS_USER_AGENT.length).toBeGreaterThan(0);
+      // NVK -->
+      // Project Gutenberg asks OPDS apps for a contact in the User-Agent.
+      expect(READEST_OPDS_USER_AGENT).toBe(
+        'Novikku/1.0 (OPDS Browser; +https://github.com/novikku/novikku)',
+      );
+      // NVK <--
     });
   });
 

@@ -50,7 +50,7 @@ nothing and fails. Never run `git fetch --tags upstream`.
 
 ```bash
 git status -sb                      # note the branch and any uncommitted work
-git fetch origin && git fetch upstream
+git fetch origin && git fetch --no-recurse-submodules upstream   # recursing fails: `not our ref`
 git for-each-ref --sort=-version:refname --format='%(refname)' 'refs/upstream-tags/v*' | head -5
 cat apps/readest-app/src/novikku/upstream.json     # what we are based on
 ```
@@ -87,11 +87,23 @@ merging: it is `$OURS`.
 
 ```bash
 git switch -c merge/upstream-$(date +%F) main   # or the brief's branch; skip if on the merge branch
-git -c merge.conflictStyle=zdiff3 merge --no-ff --no-commit "$TARGET^{commit}"
+git -c rerere.enabled=false -c merge.conflictStyle=zdiff3 merge --no-ff --no-commit "$TARGET^{commit}"
 git diff --cached --raw HEAD | awk '$2=="160000"{print $NF}' | xargs -r git submodule update --init --
 ```
 
 Take upstream's submodule commits as they are.
+
+`rerere` is on in this repository, and would silently replay a resolution from an
+abandoned or wrong merge: keep it off for the merge and its commit.
+
+In a worktree made by `worktree:new`, a submodule's `origin` is a local path, and
+the update can fail with `transport 'file' not allowed`. Then fetch from the URL
+in `.gitmodules` and check out what was fetched:
+
+```bash
+git -C <path> fetch --no-tags <url from .gitmodules> <full sha>   # sha: git ls-files -s <path>
+git submodule update --no-fetch -- <path>
+```
 
 `--no-commit` leaves room to look before anything is recorded. It has to end as
 a real merge commit. A squash or a rebase loses the link to upstream, and the
@@ -119,11 +131,12 @@ their code, then put our names and our marked hooks back into it.
 | Readest changed a file we moved (`com/bilingify/readest` → `app/novikku`) | Make their change in the moved file |
 | Locale JSON | Keep both sides' strings; rename theirs in the key and the value |
 | Icons and other artwork | Ours |
-| `pnpm-lock.yaml`, `Cargo.lock` | Theirs, then `pnpm install` or a cargo build to put our entries back |
+| `pnpm-lock.yaml`, `Cargo.lock` | Theirs, then the install of this step or a cargo build to put our entries back |
 | `package.json` `version` | **Ours.** It is a one-line conflict at each release of theirs |
 | Other places with the version (`Info.plist`, `project.yml`) | Ours |
 | `data/metainfo/appdata.xml` | Ours is the newest live `<release>`. Put their new entries inside the commented `Readest releases` block, then write the checksum again (below) |
 | A line we switched off with a switch or a guard | Theirs, with our guard kept in front of it |
+| Readest fixed what we had patched | Theirs, and drop our marked block |
 
 After an edit to `appdata.xml`, from `apps/readest-app`:
 
@@ -147,6 +160,10 @@ If the right answer depends on what the Maintainer wants Novikku to be, ask.
 **Stop at a guard.** If a conflict or a change of Readest's falls inside or
 around one of our guards, and it is not plain that every path is still guarded,
 leave it unresolved, stop and report.
+
+Stopping means: the merge stays open, with no commit. Report the new data or
+setting and where it meets the guard. An implementer writes the rule on this
+branch, with a security review, before the merge is committed.
 
 Read Readest's change in **every file that holds an `NVK` marker and that the
 merge touches**, whether or not it conflicted:
@@ -189,12 +206,22 @@ git diff --stat HEAD...MERGE_HEAD -- \
 - The capabilities and Tauri configs: our deny list for Readest's addresses, our
   opener addresses, no new permission taken unread.
 
-When every conflict is resolved (`package.json` conflicts at every release, and
-pnpm can't read conflict markers), install:
+Install only once every conflict is resolved (pnpm can't read conflict markers),
+and only if the merge changed the lock file or a `package.json`:
 
 ```bash
+git diff --cached --stat HEAD -- pnpm-lock.yaml '*package.json'
+git diff --cached HEAD -- pnpm-lock.yaml '*package.json'
 pnpm install --frozen-lockfile
 ```
+
+A new or bumped package needs the Maintainer's approval: when the lock file
+changed, list them with their licences and stop before the install.
+
+When neither file changed, skip the install, and put
+`pnpm_config_verify_deps_before_run=false` in front of every `pnpm` command and
+of the merge commit (its hook runs pnpm). Otherwise this pnpm may install by
+itself before `pnpm exec` or `pnpm test`.
 
 ## 4. Record the merge
 
@@ -235,8 +262,16 @@ report for the Maintainer. Do the same for a new trigger on an old workflow.
 
 **Commit the merge.** The pre-commit hook formats the staged files, so it may
 rewrite a badly formatted file of Readest's in this commit. Check 1 then lists a
-file that nobody edited: that is the cause. Stage files by name; the tree may hold changes that aren't
-yours. Keep git's own message and add one line per conflict.
+file that nobody edited: that is the cause. Stage files by name; the tree may
+hold changes that aren't yours.
+
+Set the subject, or it reads `Merge commit 'refs/...^{commit}'`: `Merge Readest
+vX.Y.Z`, or `Merge Readest main at <short sha>` when the brief asked for main.
+Add one line per conflict:
+
+```bash
+git -c rerere.enabled=false commit -m "Merge Readest vX.Y.Z" -m "<one line per conflict>"
+```
 
 ## 5. Audit the rebrand
 
@@ -255,7 +290,8 @@ kept on purpose. `VERBOSE=1` adds comments, tests and developer docs.
   service Readest runs, stored data or a code symbol: renaming those breaks
   sync, or makes the next merge harder.
 - **Novikku lines the merge removed**: fine when Readest removed the code
-  around them, a lost rename otherwise.
+  around them, a lost rename otherwise. A moved file shows here too: check the
+  new path. A string we commented out shows as missing from the locale files.
 - **Artwork**: open every file. A new picture is Readest's book until you have
   seen that it isn't. Use Novikku's art, or leave the file out and tell the Maintainer.
 - If the script flags a name that should stay, add it to `KEEP` in the script.
@@ -277,8 +313,15 @@ and ask:
 - **Does a workflow publish somewhere new?** A merge to `main` runs it in our
   repository. Turn off anything that uploads to Readest's hosts or needs their
   secrets. New workflows are held in step 4.
+- **Does it use a client ID, key, server or store listing of Readest's?** Then it
+  is switched off (decision D15) and recorded in
+  `docs/novikku/upstream-services.md`. Neither the audit nor the tests catch every
+  one, such as a new tracker that signs in with Readest's OAuth client.
 - **Does it promote Readest?** Store, sponsor, Discord and Reddit links are
-  commented out here, not deleted.
+  switched off, not deleted. Where Readest's tests cover the link, put it behind a
+  switch in `src/novikku/readestServices.ts`, which the test setups turn on for
+  them (D15); commenting it out breaks those tests. Otherwise comment it out. An
+  address, ID or key that no such test needs is commented out.
 
 ## 6. Rename strings and translations
 
@@ -314,7 +357,7 @@ Run all of these from `apps/readest-app`, after the merge commit
 
 | # | Command | Expected | When it fails |
 |---|---|---|---|
-| 1 | `pnpm nvk:markers` | `all marked` | Mark our change, keeping Readest's line as a comment; a listed JSON or text file needs its row in `docs/novikku/upstream-services.md` section 6. For `upstream.json`, see below the table |
+| 1 | `pnpm nvk:markers` | `all marked` | Mark our change, keeping Readest's line as a comment; a listed JSON or text file needs its row in `docs/novikku/upstream-services.md` section 6, and if Readest moved or renamed a listed file, update its path there. For `upstream.json`, see below the table |
 | 2 | `node scripts/nvk-listed-diff.mjs $OURS` | `0 of N listed files ... differ` | It shows how our changes to the section 6 files differ from before the merge, which the lint can't see. `no longer: +…` is an edit of ours that was lost: put it back. `now: +…` is new: rename it, undo it, or record it in the section 6 row. A changed `-` line means Readest changed a line we replace: check our value still fits. A name renamed with a suffix or in another script also shows: say so in the report. It can't show a lost name (Readest's app ID, binary name or opener address back in place): the audit of step 5 does |
 | 3 | tests A, below | all pass | See the next table |
 | 4 | `pnpm format:check` and `pnpm lint` | clean | Format only files the fork changed |
@@ -355,15 +398,30 @@ The `restore-*` tests run in the full suite. When `restore-css` fails, Readest
 added a setting that reaches a style sheet, or a file that writes one: name the
 setting and its check in `src/novikku/restoreCss.ts`, then the file in the test.
 
+No test covers the rest of a restore, so read for it:
+
+- A new account or connection setting of Readest's needs a group in
+  `src/novikku/restoreConnections.ts`, a name in `ConnectionsQuestion.tsx` and a
+  line in `offeredKinds.ts`.
+- New data that a backup carries (a new file in a book's folder, a new field that
+  holds text, an address or styles) needs a restore rule before it may be
+  restored. Until then it is left out, and this is a "stop at a guard" case.
+
 They don't compile any native code. If the merge changed Rust, run what the
 `rust_lint` job in `.github/workflows/pull-request.yml` runs. If it changed
 `src-tauri/gen`, Kotlin or Swift, build that platform, or say plainly that you
 didn't. Files under `src-tauri/gen` are ignored by git: a new one needs
 `git add -f`, or the release ships without it.
 
+`pnpm test:rust` does not check Readest's other crates, such as Readest Lite
+(`apps/readest-lite/src-tauri`) and the native TTS plugin
+(`src-tauri/plugins/tauri-plugin-native-tts`). Say so in the report, and when the
+merge touched one, run `cargo clippy` and `cargo test` for it if disk allows.
+
 When a test fails, check whether it also fails on `$TARGET` before treating it
-as a rebrand problem. A Readest test that expects Readest's name or artwork is
-changed to expect ours, not deleted.
+as a rebrand problem. A Readest test that expects Readest's name, artwork,
+address or app ID is changed to expect ours, not deleted, and the change to the
+test is marked.
 
 Run the audit and checks 1 and 2 once more at the end.
 
@@ -371,8 +429,8 @@ Run the audit and checks 1 and 2 once more at the end.
 
 Keep what was a decision visible:
 
-1. The merge: conflicts, the upstream record and held workflows, with git's own
-   message and one line per conflict.
+1. The merge: conflicts, the upstream record and held workflows, with the
+   subject and conflict lines of step 4.
 2. `fix(brand): …` with the renames for the new code, and other commits for
    what the checks found.
 
@@ -387,5 +445,8 @@ Report:
 - what was renamed, and what stays Readest on purpose
 - new workflows held, artwork or features left out, and why
 - each check of step 7 with what it printed
-- what was not built or tested
-- anything the Maintainer has to decide
+- what was not built or tested, and which steps of this skill the run did not
+  exercise
+- what needs a product decision from the Maintainer (a new service to register
+  for or leave off, data left out of restores for now), and anything else they
+  have to decide
