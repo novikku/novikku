@@ -167,6 +167,10 @@ jobs:
             }
 
   build-koreader-plugin:
+    # NVK -->
+    # Never in Novikku: it publishes a client of Readest's servers.
+    if: false
+    # NVK <--
     needs: get-release
     permissions:
       contents: write
@@ -184,6 +188,9 @@ jobs:
 
       - name: create KOReader plugin zip
         env:
+          # NVK -->
+          RELEASE_TAG: ${{ needs.get-release.outputs.release_tag }}
+          # NVK <--
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           version=${{ needs.get-release.outputs.release_version }}
@@ -210,9 +217,16 @@ jobs:
           cd ..
 
           echo "Uploading ${plugin_zip} to GitHub release"
-          .github/scripts/retry.sh gh release upload ${{ needs.get-release.outputs.release_tag }} ${plugin_zip} --clobber
+          # NVK -->
+          # .github/scripts/retry.sh gh release upload <secret> ${plugin_zip} --clobber
+          .github/scripts/retry.sh gh release upload "$RELEASE_TAG" ${plugin_zip} --clobber
+          # NVK <--
 
   build-calibre-plugin:
+    # NVK -->
+    # Never in Novikku: it publishes a client of Readest's servers.
+    if: false
+    # NVK <--
     needs: get-release
     permissions:
       contents: write
@@ -222,6 +236,9 @@ jobs:
 
       - name: create calibre plugin zip
         env:
+          # NVK -->
+          RELEASE_TAG: ${{ needs.get-release.outputs.release_tag }}
+          # NVK <--
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           version=${{ needs.get-release.outputs.release_version }}
@@ -237,9 +254,16 @@ jobs:
           plugin_zip="apps/readest-calibre-plugin/dist/Readest-${version}.calibre-plugin.zip"
 
           echo "Uploading ${plugin_zip} to GitHub release"
-          .github/scripts/retry.sh gh release upload ${{ needs.get-release.outputs.release_tag }} ${plugin_zip} --clobber
+          # NVK -->
+          # .github/scripts/retry.sh gh release upload <secret> ${plugin_zip} --clobber
+          .github/scripts/retry.sh gh release upload "$RELEASE_TAG" ${plugin_zip} --clobber
+          # NVK <--
 
   build-crosspoint-plugin:
+    # NVK -->
+    # Never in Novikku: it publishes a client of Readest's servers.
+    if: false
+    # NVK <--
     needs: get-release
     permissions:
       contents: write
@@ -249,6 +273,9 @@ jobs:
 
       - name: create CrossPoint plugin zip
         env:
+          # NVK -->
+          RELEASE_TAG: ${{ needs.get-release.outputs.release_tag }}
+          # NVK <--
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           version=${{ needs.get-release.outputs.release_version }}
@@ -273,9 +300,16 @@ jobs:
           cd ../..
 
           echo "Uploading ${plugin_zip} to GitHub release"
-          .github/scripts/retry.sh gh release upload ${{ needs.get-release.outputs.release_tag }} ${plugin_zip} --clobber
+          # NVK -->
+          # .github/scripts/retry.sh gh release upload <secret> ${plugin_zip} --clobber
+          .github/scripts/retry.sh gh release upload "$RELEASE_TAG" ${plugin_zip} --clobber
+          # NVK <--
 
   build-browser-extension:
+    # NVK -->
+    # Never in Novikku: it publishes a client of Readest's servers.
+    if: false
+    # NVK <--
     needs: get-release
     permissions:
       contents: write
@@ -297,6 +331,9 @@ jobs:
 
       - name: create and upload Send to Readest extension zip
         env:
+          # NVK -->
+          RELEASE_TAG: ${{ needs.get-release.outputs.release_tag }}
+          # NVK <--
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           pnpm --filter @readest/send-to-readest-extension zip
@@ -305,7 +342,10 @@ jobs:
           extension_zip="apps/readest-app/extensions/send-to-readest/send-to-readest-${extension_version}.zip"
 
           echo "Uploading ${extension_zip} to GitHub release"
-          .github/scripts/retry.sh gh release upload "${{ needs.get-release.outputs.release_tag }}" "${extension_zip}" --clobber
+          # NVK -->
+          # .github/scripts/retry.sh gh release upload "<secret>" "${extension_zip}" --clobber
+          .github/scripts/retry.sh gh release upload "$RELEASE_TAG" "${extension_zip}" --clobber
+          # NVK <--
 
   build-tauri:
     needs: get-release
@@ -500,10 +540,20 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_POSTHOG_KEY: ${{ secrets.NEXT_PUBLIC_POSTHOG_KEY }}
+          NEXT_PUBLIC_POSTHOG_HOST: ${{ secrets.NEXT_PUBLIC_POSTHOG_HOST }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
         # NVK <--
         run: |
-          echo "NEXT_PUBLIC_POSTHOG_KEY=${{ secrets.NEXT_PUBLIC_POSTHOG_KEY }}" >> .env.local
-          echo "NEXT_PUBLIC_POSTHOG_HOST=${{ secrets.NEXT_PUBLIC_POSTHOG_HOST }}" >> .env.local
+          # NVK -->
+          # echo "NEXT_PUBLIC_POSTHOG_KEY=<secret>" >> .env.local
+          # echo "NEXT_PUBLIC_POSTHOG_HOST=<secret>" >> .env.local
+          echo "NEXT_PUBLIC_POSTHOG_KEY=$NEXT_PUBLIC_POSTHOG_KEY" >> .env.local
+          echo "NEXT_PUBLIC_POSTHOG_HOST=$NEXT_PUBLIC_POSTHOG_HOST" >> .env.local
+          # NVK <--
           # NVK -->
           # An unset secret wrote an empty value, and the build then fell through
           # to the project in .env (Readest's upstream, a dead address here). Write
@@ -516,22 +566,45 @@ jobs:
           fi
           # NVK <--
           echo "NEXT_PUBLIC_APP_PLATFORM=tauri" >> .env.local
-          echo "SENTRY_DSN=${{ secrets.SENTRY_DSN }}" >> .env.local
-          echo "SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}" >> .env.local
-          echo "SENTRY_ORG=readest" >> .env.local
-          echo "SENTRY_PROJECT=readest" >> .env.local
+          # NVK -->
+          # echo "SENTRY_DSN=<secret>" >> .env.local
+          # echo "SENTRY_AUTH_TOKEN=<secret>" >> .env.local
+          # echo "SENTRY_ORG=readest" >> .env.local
+          # echo "SENTRY_PROJECT=readest" >> .env.local
+          echo "SENTRY_DSN=$SENTRY_DSN" >> .env.local
+          echo "SENTRY_AUTH_TOKEN=$SENTRY_AUTH_TOKEN" >> .env.local
+          echo "SENTRY_ORG=$SENTRY_ORG" >> .env.local
+          echo "SENTRY_PROJECT=$SENTRY_PROJECT" >> .env.local
+          # NVK <--
           cp .env.local apps/readest-app/.env.local
 
       - name: build and upload Android apk
         if: matrix.config.release == 'android'
         timeout-minutes: 90
         env:
+          # NVK -->
+          RELEASE_TAG: ${{ needs.get-release.outputs.release_tag }}
+          # NVK <--
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
           TAURI_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          # NVK -->
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_BASE64: ${{ secrets.ANDROID_KEY_BASE64 }}
+          # NVK <--
         run: |
+          # NVK -->
+          # Kept in shell variables, which no command of the build inherits.
+          key_alias=$ANDROID_KEY_ALIAS
+          key_password=$ANDROID_KEY_PASSWORD
+          key_base64=$ANDROID_KEY_BASE64
+          unset ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ANDROID_KEY_BASE64
+          # NVK <--
           cd apps/readest-app/
           rm -rf src-tauri/gen/android
           pnpm tauri android init
@@ -542,9 +615,14 @@ jobs:
           git checkout .
 
           pushd src-tauri/gen/android
-          echo "keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}" > keystore.properties
-          echo "password=${{ secrets.ANDROID_KEY_PASSWORD }}" >> keystore.properties
-          base64 -d <<< "${{ secrets.ANDROID_KEY_BASE64 }}" > $RUNNER_TEMP/keystore.jks
+          # NVK -->
+          # echo "keyAlias=<secret>" > keystore.properties
+          # echo "password=<secret>" >> keystore.properties
+          # base64 -d <<< "<secret>" > $RUNNER_TEMP/keystore.jks
+          echo "keyAlias=$key_alias" > keystore.properties
+          echo "password=$key_password" >> keystore.properties
+          base64 -d <<< "$key_base64" > $RUNNER_TEMP/keystore.jks
+          # NVK <--
           echo "storeFile=$RUNNER_TEMP/keystore.jks" >> keystore.properties
 
           popd
@@ -557,16 +635,27 @@ jobs:
           # library stripped (see gen/android/app/build.gradle.kts), while
           # `target/` keeps the unstripped copy. Crash reporting must never
           # fail a build, and forks have no token.
-          if [ -n "$SENTRY_AUTH_TOKEN" ]; then
-            pnpm exec sentry-cli debug-files upload --org readest --project readest \
+          # NVK -->
+          # if [ -n "$SENTRY_AUTH_TOKEN" ]; then
+          #   pnpm exec sentry-cli debug-files upload --org readest --project readest \
+          #     ../../target/*/release/libreadestlib.so || echo "::warning::Sentry debug file upload failed"
+          if [ -n "$SENTRY_AUTH_TOKEN" ] && [ -n "$SENTRY_ORG" ] && [ -n "$SENTRY_PROJECT" ]; then
+            pnpm exec sentry-cli debug-files upload --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" \
               ../../target/*/release/libreadestlib.so || echo "::warning::Sentry debug file upload failed"
+          # NVK <--
           fi
 
           echo "Uploading $apk to GitHub release"
-          ../../.github/scripts/retry.sh gh release upload ${{ needs.get-release.outputs.release_tag }} $apk --clobber
+          # NVK -->
+          # ../../.github/scripts/retry.sh gh release upload <secret> $apk --clobber
+          ../../.github/scripts/retry.sh gh release upload "$RELEASE_TAG" $apk --clobber
+          # NVK <--
           echo "Uploading signature to GitHub release"
           pnpm tauri signer sign $apk
-          ../../.github/scripts/retry.sh gh release upload ${{ needs.get-release.outputs.release_tag }} $apk.sig --clobber
+          # NVK -->
+          # ../../.github/scripts/retry.sh gh release upload <secret> $apk.sig --clobber
+          ../../.github/scripts/retry.sh gh release upload "$RELEASE_TAG" $apk.sig --clobber
+          # NVK <--
 
       - name: attest Android apk
         if: matrix.config.release == 'android'
@@ -641,17 +730,26 @@ jobs:
 
       - name: upload release notes to GitHub release
         env:
+          # NVK -->
+          RELEASE_TAG: ${{ needs.get-release.outputs.release_tag }}
+          # NVK <--
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         # Runs on every leg; Windows would default to pwsh, which cannot run
         # the retry script.
         shell: bash
         run: |
           echo "Uploading release notes to GitHub release"
-          .github/scripts/retry.sh gh release upload ${{ needs.get-release.outputs.release_tag }} apps/readest-app/release-notes.json --clobber
+          # NVK -->
+          # .github/scripts/retry.sh gh release upload <secret> apps/readest-app/release-notes.json --clobber
+          .github/scripts/retry.sh gh release upload "$RELEASE_TAG" apps/readest-app/release-notes.json --clobber
+          # NVK <--
 
       - name: build and upload portable binaries (Windows only)
         if: matrix.config.os == 'windows-latest'
         env:
+          # NVK -->
+          RELEASE_TAG: ${{ needs.get-release.outputs.release_tag }}
+          # NVK <--
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
@@ -685,14 +783,20 @@ jobs:
           cp $exe_file $bin_file
 
           echo "Uploading $bin_file to GitHub release"
-          .github/scripts/retry.sh gh release upload ${{ needs.get-release.outputs.release_tag }} $bin_file --clobber
+          # NVK -->
+          # .github/scripts/retry.sh gh release upload <secret> $bin_file --clobber
+          .github/scripts/retry.sh gh release upload "$RELEASE_TAG" $bin_file --clobber
+          # NVK <--
 
           echo "Signing portable binary"
           pushd apps/readest-app/
           pnpm tauri signer sign "../../$bin_file"
           popd
           echo "Uploading signature to GitHub release"
-          .github/scripts/retry.sh gh release upload ${{ needs.get-release.outputs.release_tag }} $bin_file.sig --clobber
+          # NVK -->
+          # .github/scripts/retry.sh gh release upload <secret> $bin_file.sig --clobber
+          .github/scripts/retry.sh gh release upload "$RELEASE_TAG" $bin_file.sig --clobber
+          # NVK <--
 
       # The portable rebuild above is not produced by tauri-action, so it is not
       # covered by the "attest desktop bundles" step; attest it here. Exactly one
@@ -706,6 +810,9 @@ jobs:
       - name: download and update latest.json for Windows portable release
         if: matrix.config.os == 'windows-latest'
         env:
+          # NVK -->
+          RELEASE_TAG: ${{ needs.get-release.outputs.release_tag }}
+          # NVK <--
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
@@ -736,7 +843,10 @@ jobs:
             exit 1
           fi
 
-          portable_url="https://github.com/novikku/novikku/releases/download/${{ needs.get-release.outputs.release_tag }}/$bin_file"
+          # NVK -->
+          # portable_url="https://github.com/novikku/novikku/releases/download/<secret>/$bin_file"
+          portable_url="https://github.com/novikku/novikku/releases/download/$RELEASE_TAG/$bin_file"
+          # NVK <--
           portable_sig=$(cat $bin_file.sig)
 
           jq --arg url "$portable_url" \
@@ -745,7 +855,10 @@ jobs:
               '.platforms[$key] = {signature: $sig, url: $url}' latest.json > tmp.$$.json && mv tmp.$$.json latest.json
 
           echo "Uploading updated latest.json to GitHub release"
-          .github/scripts/retry.sh gh release upload ${{ needs.get-release.outputs.release_tag }} latest.json --clobber
+          # NVK -->
+          # .github/scripts/retry.sh gh release upload <secret> latest.json --clobber
+          .github/scripts/retry.sh gh release upload "$RELEASE_TAG" latest.json --clobber
+          # NVK <--
 
   # Runs once after every build leg, so the three Android legs (and the
   # desktop legs that also rewrite latest.json) never race on the asset.
@@ -762,6 +875,9 @@ jobs:
 
       - name: download and update latest.json for Android release
         env:
+          # NVK -->
+          RELEASE_TAG: ${{ needs.get-release.outputs.release_tag }}
+          # NVK <--
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
@@ -779,7 +895,10 @@ jobs:
             exit 1
           fi
 
-          tag=${{ needs.get-release.outputs.release_tag }}
+          # NVK -->
+          # tag=<secret>
+          tag="$RELEASE_TAG"
+          # NVK <--
           version=${{ needs.get-release.outputs.release_version }}
           .github/scripts/retry.sh gh release download "$tag" --pattern "Novikku_${version}_*.apk.sig" --clobber
 

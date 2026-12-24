@@ -1,0 +1,604 @@
+// @vitest-environment node
+import { execFileSync } from 'node:child_process';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+
+// The GitHub workflows as the Maintainer decided them (D11): what may start by
+// itself, what may not run at all, and how secrets reach a script.
+
+const APP_ROOT = join(import.meta.dirname, '../../..');
+const GITHUB = join(APP_ROOT, '../../.github');
+
+type Node = string | null | Node[] | { [key: string]: Node };
+type Mapping = { [key: string]: Node };
+
+// No YAML parser is a declared dependency, so this reads the part of YAML that
+// workflow files use and throws on anything else, a duplicate key included.
+const parseYaml = (text: string): Node => {
+  const lines = text.split('\n');
+  let at = 0;
+  const indentOf = (line: string) => line.length - line.trimStart().length;
+  const skip = () => {
+    while (at < lines.length && /^\s*(#.*)?$/.test(lines[at]!)) at++;
+  };
+  const fail = (why: string): never => {
+    throw new Error(`line ${at + 1}: ${why}: ${lines[at]}`);
+  };
+  const scalar = (value: string): Node => {
+    if (/^(['"]).*\1$/.test(value)) return value.slice(1, -1);
+    const plain = value.replace(/\s+#.*$/, '').trim();
+    // A step or a mapping written this way would be one string here, and its
+    // script never read.
+    if (plain !== '{}' && (/^[{&*]/.test(plain) || (plain.startsWith('[') && !plain.endsWith(']'))))
+      fail('a form this parser does not read');
+    const list = plain.match(/^\[(.*)\]$/);
+    if (list) return list[1]!.split(',').map((item) => scalar(item.trim()));
+    return plain;
+  };
+  const blockScalar = (parent: number) => {
+    const body: string[] = [];
+    while (at < lines.length && (!lines[at]!.trim() || indentOf(lines[at]!) > parent))
+      body.push(lines[at++]!);
+    const first = body.find((line) => line.trim());
+    return body.map((line) => line.slice(first ? indentOf(first) : 0)).join('\n');
+  };
+  const block = (indent: number): Node => {
+    const list: Node[] = [];
+    const map: Mapping = {};
+    let isList: boolean | undefined;
+    for (skip(); at < lines.length; skip()) {
+      const line = lines[at]!;
+      if (line.slice(0, indentOf(line) + 1).includes('\t')) fail('tab in the indentation');
+      if (indentOf(line) < indent) break;
+      if (indentOf(line) > indent) fail('unexpected indentation');
+      const content = line.trim();
+      const dash = content === '-' || content.startsWith('- ');
+      if (isList === true && !dash) break;
+      if (isList === false && dash) fail('a list item among keys');
+      isList = dash;
+      if (dash) {
+        const rest = content.slice(1).trim();
+        if (/^[\w'"-]+:(\s|$)/.test(rest)) {
+          lines[at] = `${' '.repeat(indent + 2)}${rest}`;
+          list.push(block(indent + 2));
+        } else {
+          at++;
+          list.push(rest ? scalar(rest) : block(indent + 2));
+        }
+        continue;
+      }
+      const pair = content.match(/^("[^"]*"|'[^']*'|[^'":#][^:]*):(?:\s+(.*))?$/);
+      if (!pair) fail('neither a key nor a list item');
+      const key = scalar(pair![1]!) as string;
+      if (Object.hasOwn(map, key)) fail(`the key ${key} twice`);
+      const value = (pair![2] ?? '').replace(/^#.*$/, '').trim();
+      at++;
+      if (/^[|>][+-]?$/.test(value)) map[key] = blockScalar(indent);
+      else if (value) map[key] = scalar(value);
+      else {
+        skip();
+        const next = lines[at] ?? '';
+        const deeper = indentOf(next) > indent;
+        const sameList = indentOf(next) === indent && next.trim().startsWith('- ');
+        map[key] = next && (deeper || sameList) ? block(indentOf(next)) : null;
+      }
+    }
+    return isList ? list : map;
+  };
+  return block(0);
+};
+
+const read = (path: string) => readFileSync(join(GITHUB, path), 'utf8');
+const names = readdirSync(join(GITHUB, 'workflows')).filter((name) => /\.ya?ml$/.test(name));
+const load = (name: string) => parseYaml(read(`workflows/${name}`)) as Mapping;
+const jobsOf = (workflow: Mapping) => Object.entries(workflow['jobs'] as Record<string, Mapping>);
+const stepsOf = (job: Mapping) => (job['steps'] ?? []) as Mapping[];
+
+type Workflows = Record<string, Mapping>;
+const workflows: Workflows = Object.fromEntries(names.map((name) => [name, load(name)]));
+
+// The inputs of actions that hold a program or its arguments.
+const PROGRAM = /^(run|script|command|args|[\w-]+-(script|command|args))$/;
+
+/** Every text that is run as a program, one entry each, with what its step sees. */
+const scripts = (all = workflows) =>
+  Object.entries(all).flatMap(([file, workflow]) =>
+    jobsOf(workflow).flatMap(([jobId, job]) =>
+      stepsOf(job).flatMap((step) => {
+        const env = { ...(job['env'] as Mapping), ...(step['env'] as Mapping) };
+        return Object.entries({ run: step['run'], ...(step['with'] as Mapping) }).flatMap(
+          ([input, script]) => {
+            if (typeof script !== 'string' || !PROGRAM.test(input)) return [];
+            const where = `${file} ${jobId}: ${step['name'] ?? script}`;
+            return [{ where, input, job, step, script, env }];
+          },
+        );
+      }),
+    ),
+  );
+/** A script without the comment lines, which do nothing. */
+const code = (script: string) => script.replace(/^\s*#.*$/gm, '');
+
+const TRIGGERS: Record<string, string[]> = {
+  'android-e2e.yml': ['pull_request', 'workflow_dispatch'],
+  'codeql.yml': ['pull_request', 'push', 'schedule'],
+  'docker-deps-check.yml': ['pull_request'],
+  'docker-image.yml': ['workflow_dispatch'],
+  'nightly.yml': ['workflow_dispatch'],
+  'nix-build.yml': ['workflow_dispatch'],
+  'nix-deps-check.yml': ['workflow_dispatch'],
+  'nix-update-inputs.yml': ['workflow_dispatch'],
+  'pr-gate.yml': ['workflow_dispatch'],
+  'pull-request.yml': ['pull_request', 'push'],
+  'release.yml': ['release', 'workflow_dispatch'],
+  'scorecard.yml': ['workflow_dispatch'],
+  'try-appimage.yml': ['workflow_dispatch'],
+  'upload-to-r2.yml': ['workflow_call', 'workflow_dispatch'],
+  'vercel-merge.yml': ['workflow_dispatch'],
+};
+
+describe('workflow triggers', () => {
+  it('knows every workflow, so one that arrives from Readest is decided on', () => {
+    expect([...names].sort()).toEqual(Object.keys(TRIGGERS).sort());
+  });
+
+  it.each(Object.entries(TRIGGERS))('%s starts only on %j', (file, triggers) => {
+    const workflow = load(file);
+    expect(jobsOf(workflow).length).toBeGreaterThan(0);
+    expect(Object.keys(workflow['on'] as Mapping).sort()).toEqual(triggers);
+  });
+
+  it('lets Dependabot open no version update', () => {
+    const { updates } = parseYaml(read('dependabot.yml')) as { updates: Mapping[] };
+    expect(updates.map((update) => update['open-pull-requests-limit'])).toEqual(
+      updates.map(() => '0'),
+    );
+  });
+});
+
+// The jobs that must never run.
+const OFF: Record<string, string[]> = {
+  'nightly.yml': ['compute-version', 'build', 'build-koreader-plugin', 'assemble-manifest'],
+  'nix-build.yml': ['tests'],
+  'pull-request.yml': ['nix_flake_check'],
+  'release.yml': [
+    'build-koreader-plugin',
+    'build-calibre-plugin',
+    'build-crosspoint-plugin',
+    'build-browser-extension',
+  ],
+  'upload-to-r2.yml': ['upload-to-r2'],
+  'vercel-merge.yml': ['build_and_deploy'],
+};
+const offJobs = (all: Workflows) =>
+  Object.fromEntries(
+    Object.entries(all).flatMap(([file, workflow]) => {
+      const off = jobsOf(workflow).filter(([, job]) => job['if'] === 'false');
+      return off.length ? [[file, off.map(([id]) => id)]] : [];
+    }),
+  );
+/** Jobs that are another workflow. A switched-off one could stay. */
+const jobCalls = (all: Workflows) =>
+  Object.entries(all).flatMap(([file, workflow]) =>
+    jobsOf(workflow)
+      .filter(([, job]) => 'uses' in job && job['if'] !== 'false')
+      .map(([id]) => `${file} ${id}`),
+  );
+
+// GitHub reads names in expressions in any letter case.
+const expression = (what: string) => new RegExp(`\\$\\{\\{(?:(?!\\}\\}).)*(${what})`, 'is');
+const interpolated = (all: Workflows) => {
+  const secret = expression('\\bsecrets\\b');
+  const context = expression('\\benv\\s*[.[]|\\bgithub\\.token\\b');
+  return scripts(all)
+    .filter(
+      // `build-args` is Docker's, not a program: it may read `env`.
+      ({ script, input }) =>
+        secret.test(script) || (input !== 'build-args' && context.test(script)),
+    )
+    .map(({ where }) => where);
+};
+
+// The job environments that hold secrets: that of a job that is off.
+const WIDE_SECRETS = ['upload-to-r2.yml upload-to-r2'];
+/** Secrets every step of a job or of a workflow would see. */
+const wideSecrets = (all: Workflows) => {
+  const holds = (env: Node | undefined) =>
+    expression('\\bsecrets\\b|\\bgithub\\.token\\b').test(JSON.stringify(env ?? null));
+  return Object.entries(all).flatMap(([file, workflow]) => [
+    ...(holds(workflow['env']) ? [file] : []),
+    ...jobsOf(workflow)
+      .filter(([, job]) => holds(job['env']))
+      .map(([id]) => `${file} ${id}`)
+      .filter((where) => !WIDE_SECRETS.includes(where)),
+  ]);
+};
+
+// Jobs that build or test a companion and publish nothing.
+const UNPUBLISHED = ['pull-request.yml koplugin_rust_lint', 'pull-request.yml test_extensions'];
+const COMPANION =
+  /readest\.koplugin|readest-calibre-plugin|readest-crosspoint-plugin|send-to-readest|build-browser-ext/;
+const PUBLISHES = /gh release|rclone|docker push|npm publish|upload-artifact|gh-release|"write"/;
+const companions = (all: Workflows) =>
+  Object.entries(all).flatMap(([file, workflow]) =>
+    jobsOf(workflow).flatMap(([id, job]) => {
+      const where = `${file} ${id}`;
+      const steps = stepsOf(job).map((step) =>
+        typeof step['run'] === 'string' ? { ...step, run: code(step['run']) } : step,
+      );
+      const text = JSON.stringify([{ ...job, steps }, workflow['defaults'], workflow['env']]);
+      if (job['if'] === 'false' || !COMPANION.test(text)) return [];
+      return UNPUBLISHED.includes(where) && !PUBLISHES.test(text) ? [] : [where];
+    }),
+  );
+
+const UNLABELLED =
+  "github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'e2e-android')";
+/** Kept workflows that start more often than decided. */
+const widened = (all: Workflows) => {
+  const mainOnly = JSON.stringify({ branches: ['main'] });
+  const problems = ['pull-request.yml', 'codeql.yml'].flatMap((file) =>
+    ['push', 'pull_request']
+      .filter((event) => JSON.stringify((all[file]!['on'] as Mapping)[event]) !== mainOnly)
+      .map((event) => `${file} ${event}`),
+  );
+  const e2e = Object.fromEntries(jobsOf(all['android-e2e.yml']!))['android-e2e'];
+  return e2e?.['if'] === UNLABELLED ? problems : [...problems, 'android-e2e.yml android-e2e'];
+};
+
+describe('switched-off jobs', () => {
+  it('are exactly these', () => {
+    expect(offJobs(workflows)).toEqual(OFF);
+  });
+
+  it('are needed by no job that runs, and nothing calls a workflow', () => {
+    expect(jobCalls(workflows)).toEqual([]);
+  });
+
+  it('leave no other job that builds a companion', () => {
+    expect(companions(workflows)).toEqual([]);
+  });
+
+  it('keep the kept workflows to their events', () => {
+    expect(widened(workflows)).toEqual([]);
+  });
+});
+
+describe('secrets reach a script by its environment', () => {
+  it('and are never written into it, not even into its comments', () => {
+    expect(interpolated(workflows)).toEqual([]);
+  });
+
+  it('of the step alone', () => {
+    expect(wideSecrets(workflows)).toEqual([]);
+  });
+
+  it('quoted, the tag of a release included', () => {
+    const bad = scripts().filter(({ script, env }) => {
+      if (/\$\{\{(?:(?!\}\}).)*\brelease_tag\b/s.test(script)) return true;
+      const lines = code(script)
+        .split('\n')
+        .filter((line) => /\$\{?RELEASE_TAG/.test(line));
+      const unquoted = lines.some(
+        (line) => line.split(/\$\{?RELEASE_TAG/)[0]!.split('"').length % 2,
+      );
+      const unset = env['RELEASE_TAG'] !== '${{ needs.get-release.outputs.release_tag }}';
+      return lines.length > 0 && (unquoted || unset);
+    });
+    expect(bad.map(({ where }) => where)).toEqual([]);
+  });
+
+  it('and leaves no marker in a file it writes', () => {
+    const inside = scripts().filter(({ script }) =>
+      [...script.matchAll(/<<-?\s*'?(\w+)'?\n([\s\S]*?)\n\1$/gm)].some(([, , body]) =>
+        body!.includes('NVK'),
+      ),
+    );
+    expect(inside.map(({ where }) => where)).toEqual([]);
+  });
+});
+
+describe('secrets', () => {
+  it('that a script reads are in its environment, in a shell that can read them', () => {
+    const read =
+      /\$\{?((?:\w*(?:SECRET|TOKEN|PASSWORD|KEY|SUPABASE|SENTRY|POSTHOG|DOCKERHUB|R2)\w*))/g;
+    const problems = scripts().flatMap(({ where, job, step, script, env }) => {
+      const used = [...code(script).matchAll(read)]
+        .map(([, name]) => name!)
+        .filter((name) => name === name.toUpperCase());
+      const missing = used.filter((name) => !(name in env)).map((name) => `${where}: ${name}`);
+      // PowerShell, the default on Windows, reads `$NAME` as a variable of its own.
+      const windows =
+        String(job['runs-on']).includes('matrix.') && !/'android'|'linux'/.test(String(step['if']));
+      return used.length && windows && step['shell'] !== 'bash'
+        ? [...missing, `${where}: no shell: bash`]
+        : missing;
+    });
+    expect(problems).toEqual([]);
+  });
+});
+
+describe('Sentry', () => {
+  it('names no project of Readest', () => {
+    const named = scripts().filter(
+      ({ script, env }) =>
+        /(SENTRY_(ORG|PROJECT)=|--(org|project)[ =])["']?readest/i.test(code(script)) ||
+        [env['SENTRY_ORG'], env['SENTRY_PROJECT']].includes('readest'),
+    );
+    expect(named.map(({ where }) => where)).toEqual([]);
+  });
+});
+
+// Each is a change the checks must see. It is made to the text of a real workflow.
+const changed = (file: string, change: (text: string) => string): Workflows => {
+  const before = read(`workflows/${file}`);
+  const after = change(before);
+  expect(after).not.toBe(before);
+  return { ...workflows, [file]: parseYaml(after) as Mapping };
+};
+const replaced = (file: string, from: string, to: string) =>
+  changed(file, (text) => text.replace(from, to));
+/** `steps` as a new job, the last of pull-request.yml. */
+const withSteps = (steps: string) =>
+  changed(
+    'pull-request.yml',
+    (text) => `${text}\n  added:\n    runs-on: ubuntu-latest\n    steps:\n${steps}\n`,
+  );
+
+describe('the checks see', () => {
+  it('the call to upload-to-r2 restored in release.yml', () => {
+    const all = changed(
+      'release.yml',
+      (text) => `${text}\n  upload-to-r2:\n    uses: ./.github/workflows/upload-to-r2.yml\n`,
+    );
+    expect(jobCalls(all)).toEqual(['release.yml upload-to-r2']);
+  });
+
+  it.each([
+    ['a secret in another letter case', '      - run: echo ${{ Secrets.FOO }}'],
+    ['the env context', '      - run: echo ${{ env.FOO }}'],
+    ['the token of the run', '      - run: echo ${{ github.token }}'],
+    [
+      'a secret in the arguments of an action',
+      '      - uses: a/b\n        with:\n          args: --token ${{ secrets.FOO }}',
+    ],
+    [
+      'a secret in the script of an action',
+      '      - uses: a/b\n        with:\n          script: log("${{ secrets.FOO }}")',
+    ],
+  ])('%s', (_what, steps) => {
+    expect(interpolated(withSteps(steps))).toHaveLength(1);
+  });
+
+  it.each([
+    [
+      'job',
+      () =>
+        replaced(
+          'pull-request.yml',
+          '  build_web_app:\n',
+          '  build_web_app:\n    env:\n      A: ${{ secrets.FOO }}\n',
+        ),
+    ],
+    [
+      'workflow',
+      () => changed('pull-request.yml', (text) => `${text}\nenv:\n  A: \${{ secrets.FOO }}\n`),
+    ],
+  ])('a secret in the environment of a whole %s', (_level, all) => {
+    expect(wideSecrets(all())).toHaveLength(1);
+  });
+
+  it.each([
+    ['a step in flow form', 'steps:\n  - { run: "echo ${{ secrets.FOO }}" }'],
+    ['steps in a flow list of their own lines', 'steps: [\n  ]'],
+    ['an anchor', 'run: &a echo'],
+    ['an alias', 'run: *a'],
+  ])('no way past them: %s is not read', (_what, text) => {
+    expect(() => parseYaml(text)).toThrow();
+  });
+
+  it.each([
+    [
+      'in a folder of its own',
+      '      - run: make zip\n        working-directory: apps/readest-calibre-plugin',
+    ],
+    ['by its path', '      - run: zip -r p.zip apps/readest.koplugin'],
+    ['by its package', '      - run: pnpm --filter @readest/send-to-readest-extension zip'],
+  ])('a companion built in another workflow, %s', (_how, steps) => {
+    expect(companions(withSteps(steps))).toEqual(['pull-request.yml added']);
+  });
+
+  it.each([
+    [
+      'android-e2e runs unlabelled',
+      () =>
+        replaced(
+          'android-e2e.yml',
+          "    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'e2e-android')\n",
+          '',
+        ),
+    ],
+    [
+      'pull-request runs on every branch',
+      () => replaced('pull-request.yml', 'branches: [main]', "branches: ['**']"),
+    ],
+    [
+      'codeql runs on every pull request',
+      () =>
+        replaced('codeql.yml', "  pull_request:\n    branches: ['main']\n", '  pull_request:\n'),
+    ],
+  ])('that %s', (_what, all) => {
+    expect(widened(all())).toHaveLength(1);
+  });
+
+  it.each(
+    Object.entries(OFF).flatMap(([file, jobs]) => jobs.map((job) => [file, job])),
+  )('that %s no longer switches %s off', (file, job) => {
+    expect(offJobs(workflows)[file]).toContain(job);
+    const all = changed(file, (text) => {
+      const at = text.indexOf(`\n  ${job}:\n`);
+      return text.slice(0, at) + text.slice(at).replace('    if: false\n', '');
+    });
+    expect(offJobs(all)[file] ?? []).not.toContain(job);
+  });
+});
+
+const scratch: string[] = [];
+const tempDir = () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'nvk-workflows-')));
+  scratch.push(dir);
+  return dir;
+};
+afterAll(() => {
+  for (const dir of scratch) rmSync(dir, { recursive: true, force: true });
+});
+
+describe.each([
+  'release.yml',
+  'nightly.yml',
+  'try-appimage.yml',
+])('the .env.local of %s', (file) => {
+  const step = () =>
+    scripts().find(({ where }) => where.startsWith(file) && /\.env\.local/.test(where))!;
+
+  /** Runs the step with each secret it asks for set to `value(name of the secret)`. */
+  const envFile = (value: (secret: string) => string) => {
+    const { script, env } = step();
+    const dir = tempDir();
+    mkdirSync(join(dir, 'apps/readest-app'), { recursive: true });
+    const secrets = Object.entries(env).map(([name, expression]) => [
+      name,
+      value(String(expression).match(/^\$\{\{ secrets\.(\w+) \}\}$/)![1]!),
+    ]);
+    execFileSync('bash', ['-c', script], {
+      cwd: dir,
+      env: { PATH: process.env['PATH'], ...Object.fromEntries(secrets) } as NodeJS.ProcessEnv,
+    });
+    return readFileSync(join(dir, 'apps/readest-app/.env.local'), 'utf8').trim().split('\n');
+  };
+
+  it('holds our secrets under their own names', () => {
+    expect(envFile((secret) => `value-of-${secret}`)).toEqual(
+      expect.arrayContaining(
+        [
+          'NEXT_PUBLIC_POSTHOG_KEY',
+          'NEXT_PUBLIC_POSTHOG_HOST',
+          'NEXT_PUBLIC_SUPABASE_URL',
+          'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+          'SENTRY_DSN',
+          'SENTRY_AUTH_TOKEN',
+          'SENTRY_ORG',
+          'SENTRY_PROJECT',
+        ].map((name) => `${name}=value-of-${name}`),
+      ),
+    );
+  });
+
+  it('names no Sentry project without our own', () => {
+    const lines = envFile((secret) => (secret === 'SENTRY_AUTH_TOKEN' ? 'token' : ''));
+    expect(lines).toContain('SENTRY_ORG=');
+    expect(lines).toContain('SENTRY_PROJECT=');
+  });
+
+  it.each([
+    'NEXT_PUBLIC_SUPABASE_URL',
+    'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+  ])('writes neither Supabase line when only %s is set', (only) => {
+    const lines = envFile((secret) => (secret === only ? 'x' : ''));
+    expect(lines.filter((line) => line.includes('SUPABASE'))).toEqual([]);
+  });
+});
+
+// The build reads the two files; it has no use for the values.
+describe.skipIf(process.platform === 'win32').each(['release.yml', 'nightly.yml'])(
+  'the Android step of %s',
+  (file) => {
+    it('writes the keystore and hands no pnpm command its values', () => {
+      const { script } = scripts().find(
+        ({ where, script }) => where.startsWith(file) && script.includes('keystore.properties'),
+      )!;
+      const dir = tempDir();
+      const stub = (path: string, text: string) =>
+        writeFileSync(join(dir, path), `#!/bin/sh\n${text}\n`, { mode: 0o755 });
+      for (const folder of ['bin', 'apps/readest-app', '.github/scripts'])
+        mkdirSync(join(dir, folder), { recursive: true });
+      stub(
+        'bin/pnpm',
+        'env | grep -c "^ANDROID_KEY\\|^key_" >> "$LOG"\nmkdir -p src-tauri/gen/android',
+      );
+      for (const name of ['git', 'node', 'cp']) stub(`bin/${name}`, 'exit 0');
+      stub('.github/scripts/retry.sh', 'exit 0');
+      execFileSync('bash', ['-ec', script.replace(/\$\{\{.*?\}\}/g, 'x')], {
+        cwd: dir,
+        stdio: 'pipe',
+        env: {
+          PATH: `${join(dir, 'bin')}:${process.env['PATH']}`,
+          LOG: join(dir, 'log'),
+          RUNNER_TEMP: dir,
+          ANDROID_KEY_ALIAS: 'alias',
+          ANDROID_KEY_PASSWORD: 'pass $(word)',
+          ANDROID_KEY_BASE64: Buffer.from('keystore').toString('base64'),
+        } as unknown as NodeJS.ProcessEnv,
+      });
+      const file_ = (path: string) => readFileSync(join(dir, path), 'utf8');
+      expect(file_('apps/readest-app/src-tauri/gen/android/keystore.properties')).toBe(
+        `keyAlias=alias\npassword=pass $(word)\nstoreFile=${dir}/keystore.jks\n`,
+      );
+      expect(file_('keystore.jks')).toBe('keystore');
+      expect(new Set(file_('log').trim().split('\n'))).toEqual(new Set(['0']));
+    });
+  },
+);
+
+// What uploads the browser source maps in a build that one of these runs.
+describe.skipIf(process.platform === 'win32')('upload-sourcemaps', () => {
+  const upload = (values: Record<string, string>) => {
+    const dir = tempDir();
+    const write = (path: string, text: string) => writeFileSync(join(dir, path), text);
+    mkdirSync(join(dir, 'scripts'));
+    mkdirSync(join(dir, 'out/_next/static'), { recursive: true });
+    mkdirSync(join(dir, 'node_modules/@sentry/cli'), { recursive: true });
+    copyFileSync(join(APP_ROOT, 'scripts/upload-sourcemaps.mjs'), join(dir, 'scripts/upload.mjs'));
+    write('package.json', '{ "version": "0.0.0" }');
+    // A stand-in for sentry-cli: Node, which then runs `./sourcemaps.js`.
+    write('node_modules/@sentry/cli/index.js', 'exports.getPath = () => process.execPath;');
+    write(
+      'sourcemaps.js',
+      `require('fs').appendFileSync('calls', process.env.SENTRY_ORG + '\\n');`,
+    );
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([name]) => !name.startsWith('SENTRY_')),
+    );
+    execFileSync(process.execPath, [join(dir, 'scripts/upload.mjs')], {
+      cwd: dir,
+      env: { ...env, ...values } as NodeJS.ProcessEnv,
+      stdio: 'pipe',
+    });
+    const calls = join(dir, 'calls');
+    return existsSync(calls) ? readFileSync(calls, 'utf8') : '';
+  };
+  const token = { SENTRY_AUTH_TOKEN: 'token' };
+
+  it.each([
+    ['organisation', { ...token, SENTRY_PROJECT: 'ours' }],
+    ['project', { ...token, SENTRY_ORG: 'ours' }],
+  ])('uploads nothing without our %s', (_missing, values) => {
+    expect(upload(values)).toBe('');
+  });
+
+  it('uploads to our own organisation', () => {
+    expect(upload({ ...token, SENTRY_ORG: 'ours', SENTRY_PROJECT: 'ours' })).toBe('ours\nours\n');
+  });
+});
