@@ -64,6 +64,7 @@ interface WebpackStats {
   compilation: { errors: Error[]; modules: Set<{ resource?: string }> };
 }
 interface Config {
+  experimental?: Record<string, unknown>;
   turbopack?: { resolveAlias?: Aliases };
   webpack?: (config: WebpackPart, options: { isServer: boolean; webpack: unknown }) => WebpackPart;
 }
@@ -263,6 +264,23 @@ describe('the dev server', () => {
     await load('phase-development-server', 'production', env);
     expect(process.env['NEXT_PUBLIC_NVK_CHANNEL']).toBe('github');
     await expect(load(BUILD, 'development', env)).rejects.toThrow(/CHANNEL is not set/);
+  });
+});
+
+// With these on, Turbopack can drop or get round a module's marker statement.
+describe('the Turbopack options that would undo the absence check', () => {
+  const OPTIONS = [
+    'turbopackModuleFragments',
+    'turbopackCrossModuleConstants',
+    'turbopackImportTypeBytes',
+  ];
+
+  it.each(Object.keys(TABLE))('are all off for %s', async (channel) => {
+    const config = await buildConfig({
+      ...flagsOf(channel),
+      NEXT_PUBLIC_APP_PLATFORM: platformOf(channel),
+    });
+    expect(OPTIONS.filter((option) => config.experimental?.[option])).toEqual([]);
   });
 });
 

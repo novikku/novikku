@@ -186,14 +186,15 @@ The variables are `NEXT_PUBLIC_NVK_` plus `CHANNEL`, `PLUGIN_RUNTIME`, `CF_SOLVE
 A disabled feature's module is replaced by a stub at build time, and a check on the built app proves its marker strings are absent. A module is left out unless its flag is exactly an enabled value. Turbopack does it with a `resolveAlias` of one exact specifier; webpack swaps the resolved file with `NormalModuleReplacementPlugin`, because Next's compiler rewrites `@/…` specifiers before webpack sees them. So each module folder listed in `MODULES` (`scripts/nvk-channels.mjs`) keeps three rules, held by `src/__tests__/novikku/build-modules.test.ts`:
 
 1. Code outside the folder names it only by its exact specifier, such as `@/novikku/source/sandbox`: no deep or relative import, `new URL(...)` or template literal into it. Workers of the module are created inside the folder.
-2. Every code file in the folder sets the module's marker in a top-level statement with a side effect.
+2. Every code file in the folder sets the module's marker in a top-level statement with a side effect, the marker's text written out in one piece and unescaped.
 3. The folder holds code only; a JSON, CSS or wasm file needs its own entry in `MODULES` with its own way of being left out.
 
-`nvk-check-absent.mjs` searches for the marker and, where the export has source maps, fails on a map that lists a file of a left-out folder.
+`nvk-check-absent.mjs` searches for the marker; fails on a file with the same bytes as one in a left-out folder, which needs the source tree the script is in; and, where there are source maps, fails on a map that lists a file of such a folder.
 
 Known limits:
 - The `vinext` package scripts bypass this mechanism.
 - Files in `public/` and native code are not covered by `MODULES`.
+- The door test does not see a path assembled from parts or by glob (a constant joined to a path, a template with a variable, `require.context`, `import.meta.glob`, a symlinked folder, CSS `url()`); in compiled chunks the marker catches these, and a file copied as it stands is caught by comparing bytes.
 
 ## 3.9 Server boundaries
 
