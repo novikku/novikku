@@ -3,14 +3,15 @@
 // Readest is marked (root AGENTS.md, "Changes inside Readest's files").
 //
 // Compares the working tree with the Readest commit it is based on, and fails on:
-// - a marker without its pair, or a pair in two styles;
+// - a marker without its pair, a pair in two styles, or a style that is no comment
+//   in that type of file;
 // - a changed line outside a marker, unless only the app's name differs or it is
 //   an import that brings in names;
 // - a line of Readest that a marker replaced without keeping it as a comment
 //   (prose files aside);
-// - a changed file that can't hold a marker (JSON always, plain text when more
-//   than the name differs), a deleted or moved file, and a submodule at another
-//   commit.
+// - a changed file that can't hold a marker (JSON always, plain text and lock files
+//   when more than the name differs), a deleted or moved file, a link in place of
+//   a file, and a submodule that is gone or at another commit.
 // docs/novikku/upstream-services.md section 6 lists the exceptions to the last two.
 //
 // It can't tell whether a marker is as narrow as it could be, or whether a listed
@@ -31,6 +32,10 @@ const option = (name) => {
   const at = process.argv.indexOf(name);
   return at < 0 ? undefined : process.argv[at + 1];
 };
+// A git hook exports GIT_DIR and friends. In a linked worktree they make git take
+// the current folder for the root of the repository.
+for (const name of Object.keys(process.env)) if (name.startsWith('GIT_')) delete process.env[name];
+
 // The checkout it is run in, which need not be the one this script is from.
 const repo = path.resolve(
   option('--repo') ??
@@ -55,20 +60,28 @@ const stop = (message) => {
   process.exit(1);
 };
 
-// A CI checkout has no Readest remote and no history: it fetches the recorded commit.
+// The Readest commit merged last. A CI checkout has no Readest remote and no
+// history: it fetches the recorded commit.
 const findBase = () => {
   const recorded = JSON.parse(fs.readFileSync(path.join(repo, RECORD), 'utf8')).commit;
-  const base = tryGit('merge-base', 'HEAD', 'refs/remotes/upstream/main') || recorded;
-  if (base !== recorded) {
+  const merged = tryGit('merge-base', 'HEAD', 'refs/remotes/upstream/main');
+  const isAncestor = (commit, of) =>
+    spawnSync('git', ['merge-base', '--is-ancestor', commit, of], { cwd: repo }).status === 0;
+  // A local upstream/main from before the last merge gives an older one.
+  const isStale = () => isAncestor(recorded, 'HEAD') && isAncestor(merged, recorded);
+  if (merged && merged !== recorded && !isStale()) {
     stop(
-      `the last Readest commit merged here is ${base}, but the record says ${recorded}. ` +
+      `the last Readest commit merged here is ${merged}, but the record says ${recorded}. ` +
         `Update ${RECORD}: CI compares with the commit it names.`,
     );
   }
-  if (!tryGit('rev-parse', '--verify', '--quiet', `${base}^{commit}`)) {
-    stop(`Readest's commit ${base} is not here. Run: git fetch --depth=1 origin ${base}`);
+  if (!tryGit('rev-parse', '--verify', '--quiet', `${recorded}^{commit}`)) {
+    stop(`Readest's commit ${recorded} is not here. Run: git fetch --depth=1 origin ${recorded}`);
   }
-  return base;
+  if (tryGit('ls-tree', recorded, RECORD)) {
+    stop(`${recorded} is not a commit of Readest: it has ${RECORD}. Correct that file.`);
+  }
+  return recorded;
 };
 
 // Alone on its line, except for the punctuation that the formatter leaves before a
@@ -81,28 +94,44 @@ const MARKERS = [
     open: new RegExp(`^${EXPRESSION}// NVK -->$`),
     close: new RegExp(`^${EXPRESSION}// NVK <--$`),
   },
-  { style: '//', open: /^\{?\/\* NVK --> \*\/\}?$/, close: /^\{?\/\* NVK <-- \*\/\}?$/ },
+  { style: '/* */', open: /^\{?\/\* NVK --> \*\/\}?$/, close: /^\{?\/\* NVK <-- \*\/\}?$/ },
   { style: '#', open: /^# NVK -->$/, close: /^# NVK <--$/ },
   { style: '--', open: /^-- NVK -->$/, close: /^-- NVK <--$/ },
   { style: '<!-- -->', open: /^<!-- NVK -->$/, close: /^<!-- \/NVK -->$/ },
 ];
+const CODE = ['//', '/* */'];
+// The table in AGENTS.md. Any style goes in a type that isn't here.
+const STYLES = [
+  [/\.([cm]?[jt]sx?|rs|kt|kts|java|swift)$/, CODE],
+  [/\.css$/, ['/* */']],
+  [/(\.(ya?ml|toml|sh|py|nix|nsh)|(^|\/)\.(env|gitignore)[^/]*)$/, ['#']],
+  [/\.(lua|sql)$/, ['--']],
+  [/\.(xml|html|plist|entitlements)$/, ['<!-- -->']],
+  [/\.md$/, ['<!-- -->']],
+];
 
 /** The line numbers (from 1) inside markers, the marker lines included, and what is unbalanced. */
-const readMarkers = (lines) => {
+const readMarkers = (lines, file) => {
+  const allowed = STYLES.find(([type]) => type.test(file))?.[1];
   const inside = new Set();
   const errors = [];
   let open;
+  let fenced = false; // in a code block of a Markdown file, with that code's comments
   lines.forEach((raw, index) => {
     const line = raw.trim();
     const number = index + 1;
     const opens = MARKERS.find((marker) => marker.open.test(line));
     const closes = MARKERS.find((marker) => marker.close.test(line));
+    if (file.endsWith('.md') && line.startsWith('```')) fenced = !fenced;
+    const style = (opens ?? closes)?.style;
+    if (style && allowed && !allowed.includes(style) && !fenced)
+      errors.push([number, `has a ${style} marker, which is no comment in this file.`]);
     if (opens) {
       if (open) errors.push([number, `opens a marker inside the one from line ${open.number}`]);
       open = { style: opens.style, number };
     } else if (closes) {
       if (!open) errors.push([number, 'closes a marker that was never opened']);
-      else if (open.style !== closes.style)
+      else if (open.style !== closes.style && ![open, closes].every((m) => CODE.includes(m.style)))
         errors.push([number, `closes the marker from line ${open.number} in another style`]);
       else for (let i = open.number; i <= number; i++) inside.add(i);
       open = undefined;
@@ -134,14 +163,16 @@ const readImports = (lines, file) => {
     if (!/\{[^}]*$/.test(lines[i])) continue;
     const end = lines.findIndex((line, index) => index > i && /^\}/.test(line));
     while (i < end) found.add(++i + 1);
+    // Only the end of the import: a statement after it is not part of it.
+    if (end > 0 && !/^\}( from (['"])[^'"]+\2)?;?$/.test(lines[end])) found.delete(end + 1);
   }
   return found;
 };
 
 // The app IDs (readest-lite's too), as a folder or D-Bus path, then the bare name.
-// Not a host of Readest's: another address is another server.
+// Not a host of Readest's, or of its sign-in: another address is another server.
 const NAME =
-  /com([._-])bilingify\1readest(-lite(?![a-z]))?|app[._-]novikku(\.lite(?![a-z]))?|(?<=[/"'])(com\/bilingify\/readest|app\/novikku)|(readest|novikku)(?!\.com\b)/gi;
+  /com([._-])bilingify\1readest(-lite(?![a-z]))?|app[._-]novikku(\.lite(?![a-z]))?|(?<=[/"'])(com\/bilingify\/readest|app\/novikku)|(readest|novikku)(?!\.(com|supabase\.co)\b)/gi;
 const withoutName = (text) => text.replace(NAME, '\u00a7');
 const hasName = (lines) => lines.some(({ key }) => key.includes('\u00a7'));
 
@@ -157,31 +188,40 @@ const unwrapped = (lines) =>
     .replace(/(['"`])(?:\\.|(?!\1).)*\1|\s+/g, (match) => (match.trim() ? match : ''))
     .replace(/,(?=[)\]}])/g, '');
 
-const NO_COMMENTS = /\.(txt|sha256)$/;
+// Plain text, and what a tool writes again without the comments.
+const NO_COMMENTS = /(\.(txt|sha256|lock)|(^|\/)pnpm-lock\.yaml)$/;
 const PROSE = /\.(md|txt)$/;
 /** A line without its comment signs, to find one that is kept as a comment. */
 const uncommented = (text) =>
   withoutName(text)
+    // GitHub fills in an expression in a comment of a `run:` script too, so there
+    // a kept line has a placeholder for it.
+    .replace(/\$\{\{.*?\}\}/g, '<secret>')
     .replace(/^(\s*(\{?\/\*+|\/\/+|#+|--|<!--|\*(?!\/)))*/, '')
     .replace(/(\*\/\}?|-->)\s*$/, '')
     .replace(/\s+/g, ' ')
     .trim();
-/**
- * Whether a line of Readest's is still in the marked lines that replace it: on a
- * line of its own or, in code, as part of one, such as behind a guard of ours.
- */
-const isKept = (text, marked, file) => {
-  const old = uncommented(text);
-  const lines = marked.map(uncommented);
-  if (lines.includes(old)) return true;
-  if (!BRACES.test(file)) return false;
-  const all = lines.join(' ');
-  // Not `size = 1` in `size = 12`.
-  for (let at = all.indexOf(old); at >= 0; at = all.indexOf(old, at + 1)) {
-    const cut = (edge) => /^\w\w$/.test(all.slice(edge - 1, edge + 1));
-    if (!cut(at) && !cut(at + old.length)) return true;
-  }
+/** Whether `part` is in `text`, but not as `size = 1` is in `size = 12`. */
+const contains = (text, part) => {
+  const cut = (edge) => /^\w\w$/.test(text.slice(edge - 1, edge + 1));
+  for (let at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + 1))
+    if (!cut(at) && !cut(at + part.length)) return true;
   return false;
+};
+/**
+ * The lines of Readest's that are no longer in the marked lines that replace
+ * them. In code, one may be part of a longer line, such as behind a guard of
+ * ours, and wrapped in another way.
+ */
+const findDropped = (removed, marked, file) => {
+  const old = removed.map(({ text }) => uncommented(text));
+  const lines = marked.map(uncommented);
+  if (!BRACES.test(file)) return removed.filter((_, i) => !lines.includes(old[i]));
+  const asOne = (texts) => unwrapped(texts.map((key) => ({ key })));
+  const wrapped = asOne(lines);
+  if (contains(wrapped, asOne(old))) return [];
+  const all = lines.join(' ');
+  return removed.filter((_, i) => !contains(all, old[i]) && !contains(wrapped, asOne([old[i]])));
 };
 
 const REGION = 'NVK region';
@@ -238,7 +278,7 @@ const diffLines = (before, current) => {
   });
 };
 
-/** What is wrong with a hunk, as `[line, message]`, if anything. */
+/** What is wrong with a hunk, as `[line, message][]`. */
 const checkHunk = ({ removed, added, at }, file) => {
   const regions = added.filter(({ key }) => key === REGION);
   const outside = added.filter(({ key }) => key !== REGION);
@@ -247,17 +287,16 @@ const checkHunk = ({ removed, added, at }, file) => {
       BRACES.test(file) &&
       removed.length !== outside.length &&
       hasName(removed) &&
-      hasName(outside) &&
       unwrapped(removed) === unwrapped(outside);
-    return rewrapped ? undefined : [outside[0]?.number ?? at, 'is changed outside an NVK marker.'];
+    return rewrapped ? [] : [[outside[0]?.number ?? at, 'is changed outside an NVK marker.']];
   }
-  if (outside.length) return [outside[0].number, 'is changed outside an NVK marker.'];
-  if (PROSE.test(file) || isListed(file)) return undefined;
+  if (outside.length) return [[outside[0].number, 'is changed outside an NVK marker.']];
+  if (PROSE.test(file) || isListed(file)) return [];
   const marked = regions.flatMap(({ text }) => text);
-  const dropped = removed.find(({ text }) => !isKept(text, marked, file));
-  if (!dropped) return undefined;
-  const line = dropped.text.trim();
-  return [regions[0].number, `has a marker that drops "${line}". Keep that line as a comment.`];
+  return findDropped(removed, marked, file).map(({ text }) => [
+    regions[0].number,
+    `has a marker that drops "${text.trim()}". Keep that line as a comment.`,
+  ]);
 };
 
 /** Files listed in section 6, as patterns from the repository root. */
@@ -299,22 +338,29 @@ const readObjects = (ids) => {
 
 // The commits in the index, not those checked out: an old checkout is no change of ours.
 const pointers = git('diff', '--cached', '--raw', '--abbrev=40', '--ignore-submodules=dirty', base);
-for (const [, file] of pointers.matchAll(/^:160000 160000 .*\t(.*)$/gm)) {
-  if (!isListed(file))
+for (const [, status, file] of pointers.matchAll(
+  /^:(?:160000 \d+|\d+ 160000) \w+ \w+ ([A-Z])\d*\t(.*)$/gm,
+)) {
+  if (status === 'A' || isListed(file)) continue; // one that only this fork has
+  if (status === 'M')
     report(file, 0, `is a submodule at another commit. List it in ${LIST} section 6.`);
+  else
+    report(file, 0, `is a submodule that is gone. Put it back, or list it in ${LIST} section 6.`);
 }
 
 const raw = git('diff', '--raw', '-z', '--abbrev=40', '-M', '--ignore-submodules', base).split('\0');
 const changes = [];
 for (let i = 0; i < raw.length - 1; ) {
-  const [, , id, , status] = raw[i++].split(' ');
+  const [oldMode, mode, id, , status] = raw[i++].split(' ');
   const oldFile = raw[i++];
   const file = /^[RC]/.test(status) ? raw[i++] : oldFile;
-  if (status !== 'A') changes.push({ id, status, file, oldFile });
+  if (status === 'A' || oldMode === ':160000' || mode === '160000') continue;
+  const isLink = oldMode === ':120000' || mode === '120000';
+  changes.push({ id, status, file, oldFile, isLink });
 }
 const objects = changes.length ? readObjects(changes.map(({ id }) => id)) : new Map();
 
-for (const { id, status, file, oldFile } of changes) {
+for (const { id, status, file, oldFile, isLink } of changes) {
   const old = objects.get(id);
   if (old.includes('\0')) continue; // binary
   checked++;
@@ -324,9 +370,14 @@ for (const { id, status, file, oldFile } of changes) {
   }
   if (withoutName(file) !== withoutName(oldFile) && !isListed(file) && !isListed(oldFile))
     report(file, 0, `is moved from ${oldFile}. Move it back, or list it in ${LIST} section 6.`);
+  if (isLink) {
+    if (!status.startsWith('R') && !isListed(file))
+      report(file, 0, `is a link now, or no longer the same one. List it in ${LIST} section 6.`);
+    continue;
+  }
   const before = old.split('\n');
   const current = fs.readFileSync(path.join(repo, file), 'utf8').split('\n');
-  const { inside, errors } = readMarkers(current);
+  const { inside, errors } = readMarkers(current, file);
   for (const [line, message] of errors) report(file, line, message);
 
   if (file.endsWith('.json')) {
@@ -336,8 +387,7 @@ for (const { id, status, file, oldFile } of changes) {
   if (NO_COMMENTS.test(file) && isListed(file)) continue;
   const theirs = readLines(before, file);
   for (const hunk of diffLines(theirs, readLines(current, file, inside, theirs))) {
-    const problem = checkHunk(hunk, file);
-    if (problem) report(file, ...problem);
+    for (const problem of checkHunk(hunk, file)) report(file, ...problem);
   }
 }
 

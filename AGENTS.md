@@ -51,7 +51,7 @@ Mark every change inside a file that exists upstream, as narrowly as possible:
 | JSON | No comments possible. Tauri settings go in our overlay config; list any other JSON edit in `docs/novikku/upstream-services.md` |
 
 - No markers for: changes that only replace the app's name, files that exist only in this fork, and imports at the top of a file that only bring in names (an import made for its side effect is marked).
-- Comment out upstream code that we switch off. Don't delete it.
+- Comment out upstream lines that we switch off or replace. Don't delete them.
 - `pnpm nvk:markers`, which is part of `pnpm lint`, checks this against the Readest commit we are based on.
 
 ## Text and translations

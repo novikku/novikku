@@ -110,7 +110,7 @@ These are not contacted by the app, but our builds depend on them.
 
 ## 6. Edits without a marker
 
-JSON and plain text have no comments, so fork edits to those files of Readest's are listed here (prompt 3.6), and `pnpm nvk:markers` fails on one that isn't. So are files we deleted or moved, submodules we point at another commit, and files where a marker can't keep Readest's line as a comment; in those, every change still needs its marker. The script reads the first column: `*` stands for part of one path segment. It can't see a later edit to a JSON or text file that is already listed, so describe each one here. A plain text file where only the app's name differs needs no row.
+JSON and plain text have no comments, and a tool writes the lock files again without ours, so fork edits to those files of Readest's are listed here (prompt 3.6), and `pnpm nvk:markers` fails on one that isn't. So are files we deleted or moved, submodules we point at another commit, and files where a marker can't keep Readest's line as a comment; in those, every change still needs its marker. (A `${{ … }}` in a workflow is kept as `<secret>` in the comment, because GitHub fills it in inside a comment of a `run:` script too.) The script reads the first column: `*` stands for part of one path segment. It can't see a later edit to a JSON or text file that is already listed, so describe each one here. A plain text file where only the app's name differs needs no row.
 
 | File | Fork edit | Status |
 |---|---|---|
@@ -129,7 +129,6 @@ JSON and plain text have no comments, so fork edits to those files of Readest's 
 | `/apps/readest-lite/src-tauri/capabilities/default.json` | The opener may open `https://github.com/novikku/*` instead of `https://github.com/readest/*` | Present (name only) |
 | `/apps/readest-lite/kindle/menu.json` | "Novikku Lite" | Present (name only) |
 | `/apps/readest-lite/parity/scenarios/kindle-library-book.json` | "About Novikku" | Present (name only) |
-| `/.github/workflows/release.yml` | The two `NEXT_PUBLIC_SUPABASE_*` lines in "create .env.local file" are kept in a comment without their `${{ secrets.… }}` expressions: GitHub fills those in inside a comment of a `run:` script too, which would put the secrets into it. Everything else is marked | Present |
 | `/data/metainfo/appdata.xml.sha256` | Checksum of our `appdata.xml`. Write it again after every edit to that file | Present |
 | `/fastlane/metadata/*/description.txt` | App name; the support address is our issue tracker, not `support@readest.com` | Present |
 | `/fastlane/metadata-macos/*/description.txt` | The same | Present |

@@ -1,12 +1,52 @@
 // @vitest-environment node
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 // `pnpm nvk:markers` against a small repository: `readest` is what upstream
 // has, and each case is what Novikku makes of one of its files.
+
+// A git hook (pre-push runs this suite) exports GIT_DIR and friends, which point
+// git at the real repository whatever folder it is run in. No command here gets
+// them, and none writes before `newRepo` has seen that git is in its own folder.
+// The settings a developer's environment gives git (GIT_CONFIG_COUNT and its
+// keys and values, such as signed commits) point nowhere, and stay.
+const hookEnv: Record<string, string | undefined> = {};
+const isHookName = (name: string) =>
+  name.startsWith('GIT_') && !/^GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+)$/.test(name);
+const cleanEnv = () =>
+  Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !isHookName(name)),
+  ) as NodeJS.ProcessEnv;
+const gitIn = (cwd: string, ...args: string[]) => {
+  if (!cwd) throw new Error('git needs a folder');
+  return execFileSync('git', args, { cwd, env: cleanEnv(), encoding: 'utf8' }).trim();
+};
+const roots: string[] = [];
+/** A new, empty repository in a temporary folder of its own. */
+const newRepo = () => {
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'nvk-markers-test-')));
+  roots.push(cwd);
+  gitIn(cwd, 'init', '--quiet');
+  // Git prints the path with forward slashes on Windows.
+  expect(resolve(gitIn(cwd, 'rev-parse', '--absolute-git-dir'))).toBe(join(cwd, '.git'));
+  return cwd;
+};
+const commitIn = (cwd: string, message: string) => {
+  const identity = ['-c', 'user.name=t', '-c', 'user.email=t@t.invalid'];
+  gitIn(cwd, ...identity, 'commit', '--quiet', '-m', message);
+  return gitIn(cwd, 'rev-parse', 'HEAD');
+};
 
 const SCRIPT = join(import.meta.dirname, '../../../scripts/nvk-markers.mjs');
 const LIST = 'docs/novikku/upstream-services.md';
@@ -29,15 +69,33 @@ const readest: Record<string, string> = {
   'a.lua': 'local size = 1\nprint(size)\n',
   'a.sql': 'select 1;\nselect 2;\n',
   'a.md': 'One line.\n\nTwo lines.\n',
+  'code.md': '```sh\nrun a\n```\n',
   'comment.ts':
     "// Readest starts here.\nstart();\nstop('a b');\npick(\n  one,\n  one\n    ? 1\n    : two\n      ? 2\n      : 3,\n);\n",
-  'hosts.ts': "const url = 'https://assets.readest.com';\n",
+  'hosts.ts':
+    "const url = 'https://assets.readest.com';\nconst db = 'https://readest.supabase.co';\n",
+  'wrap.ts': [
+    "say('Readest reads');",
+    'setSupported(settled);',
+    'choose(',
+    '  one,',
+    '  two,',
+    ');',
+    'const size = 1',
+    '',
+  ].join('\n'),
+  'names.ts': "import {\n  a,\n} from './a';\nstart();\n",
+  'c.yml': 'run: |\n  echo "A=${{ secrets.A }}" >> env\n  echo more\n',
+  'folder/a.ts': 'const size = 1;\n',
   'java/com/bilingify/readest/A.kt': `package com.bilingify.readest\n\n${'class A\n'.repeat(9)}`,
   'a.json': '{ "size": 1 }\n',
   'a.txt': 'Readest reads. Ask readest.com\n',
   [LIST]: '## 6. Edits\n\n| File | Edit |\n|---|---|\n| `/listed/*` | size |\n\n## 7. More\n',
   'listed/a.json': '{ "size": 1 }\n',
   'listed/a.ts': 'const size = 1;\nconst more = 1;\n',
+  'listed/a.txt': 'Ask us.\n',
+  'listed/Cargo.lock': '[[package]]\nname = "a"\n',
+  'listed/pnpm-lock.yaml': 'packages:\n  a: 1\n',
 };
 const SUBMODULES = ['packages/a', 'listed/b'];
 const pointAt = (path: string, commit: string) =>
@@ -45,8 +103,7 @@ const pointAt = (path: string, commit: string) =>
 
 let repo = '';
 let base = '';
-const git = (...args: string[]) =>
-  execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+const git = (...args: string[]) => gitIn(repo, ...args);
 const write = (file: string, text: string) => {
   mkdirSync(dirname(join(repo, file)), { recursive: true });
   writeFileSync(join(repo, file), text);
@@ -55,6 +112,7 @@ type Changes = Record<string, string | null>;
 const run = (...args: string[]) => {
   const { status, stderr } = spawnSync('node', [SCRIPT, '--repo', repo, ...args], {
     encoding: 'utf8',
+    env: cleanEnv(),
   });
   const lines = stderr.split('\n').filter(Boolean);
   return { status, stderr, problems: lines.filter((line) => !/^nvk:/.test(line)) };
@@ -83,23 +141,20 @@ const edit = (file: string, from: string, to: string) => {
 };
 
 beforeAll(() => {
-  repo = mkdtempSync(join(tmpdir(), 'nvk-markers-test-'));
-  git('init', '--quiet');
+  for (const name of Object.keys(process.env).filter(isHookName)) {
+    hookEnv[name] = process.env[name];
+    delete process.env[name];
+  }
+  repo = newRepo();
   for (const [file, text] of Object.entries(readest)) write(file, text);
   git('add', '--all');
   for (const path of SUBMODULES) pointAt(path, '1');
-  git(
-    '-c',
-    'user.name=t',
-    '-c',
-    'user.email=t@t.invalid',
-    'commit',
-    '--quiet',
-    '--message=readest',
-  );
-  base = git('rev-parse', 'HEAD');
+  base = commitIn(repo, 'readest');
 });
-afterAll(() => rmSync(repo, { recursive: true, force: true }));
+afterAll(() => {
+  for (const root of roots) rmSync(root, { recursive: true, force: true });
+  Object.assign(process.env, hookEnv);
+});
 
 const MARKED = '// NVK -->\n// const size = 1;\nconst size = 2;\n// NVK <--';
 
@@ -174,6 +229,45 @@ describe('nvk:markers accepts', () => {
     [
       'a marker without the old line, in a file on the list',
       () => edit('listed/a.ts', 'const size = 1;', '// NVK -->\nconst size = 2;\n// NVK <--'),
+    ],
+    ['a text file on the list', () => ({ 'listed/a.txt': 'Ask them.\n' })],
+    [
+      'a lock file on the list',
+      () => ({
+        'listed/Cargo.lock': '[[package]]\nname = "a"\n\n[[package]]\nname = "b"\n',
+        'listed/pnpm-lock.yaml': 'packages:\n  a: 1\n  b: 1\n',
+      }),
+    ],
+    [
+      'a line of Readest that a guard makes the formatter wrap',
+      () =>
+        edit(
+          'wrap.ts',
+          'setSupported(settled);',
+          '// NVK -->\nif (on)\n  setSupported(\n    settled,\n  );\n// NVK <--',
+        ),
+    ],
+    [
+      'lines of Readest that the formatter joins',
+      () =>
+        edit(
+          'wrap.ts',
+          'choose(\n  one,\n  two,\n);',
+          '// NVK -->\nif (on) choose(one, two);\n// NVK <--',
+        ),
+    ],
+    [
+      'a workflow line kept without its expression',
+      () =>
+        edit(
+          'c.yml',
+          '  echo "A=${{ secrets.A }}" >> env',
+          '  # NVK -->\n  # echo "A=<secret>" >> env\n  echo "A=$A" >> env\n  # NVK <--',
+        ),
+    ],
+    [
+      'a # marker in a code block of a Markdown file',
+      () => edit('code.md', 'run a', '# NVK -->\nrun b\n# NVK <--'),
     ],
     ['a JSON file on the list', () => ({ 'listed/a.json': '{ "size": 2 }\n' })],
     ['a file that only this fork has', () => ({ 'new.ts': 'const size = 2;\n' })],
@@ -255,6 +349,56 @@ describe('nvk:markers refuses', () => {
       'hosts.ts:1 is changed outside an NVK marker.',
     ],
     [
+      "Readest's sign-in host renamed",
+      () => edit('hosts.ts', 'readest.supabase.co', 'novikku.supabase.co'),
+      'hosts.ts:2 is changed outside an NVK marker.',
+    ],
+    [
+      'a line wrapped where the name is not',
+      () => edit('wrap.ts', 'setSupported(settled);', 'setSupported(\n  settled,\n);'),
+      'wrap.ts:2 is changed outside an NVK marker.',
+    ],
+    [
+      'a string changed on a line wrapped for the name',
+      () => edit('wrap.ts', "say('Readest reads');", "say(\n  'Novikkureads',\n);"),
+      'wrap.ts:1 is changed outside an NVK marker.',
+    ],
+    [
+      'a line that is only the start of ours',
+      () => edit('wrap.ts', 'const size = 1', '// NVK -->\nconst size = 12\n// NVK <--'),
+      'wrap.ts:7 has a marker that drops "const size = 1". Keep that line as a comment.',
+    ],
+    [
+      'a guard added to a condition of Readest',
+      () =>
+        edit(
+          'a.tsx',
+          '    {on && (',
+          '    {/* NVK --> */}\n    {ours && on && (\n      // NVK <--',
+        ),
+      'a.tsx:3 has a marker that drops "{on && (". Keep that line as a comment.',
+    ],
+    [
+      'a statement after a list of imported names',
+      () => edit('names.ts', "from './a';", "from './a'; evil();"),
+      'names.ts:3 is changed outside an NVK marker.',
+    ],
+    [
+      'a // marker in YAML',
+      () => edit('a.yml', '  schedule: daily', '  // NVK -->\n  # schedule: daily\n  // NVK <--'),
+      'a.yml:2 has a // marker, which is no comment in this file.',
+    ],
+    [
+      'a // marker in CSS',
+      () => edit('a.css', '  color: red;', '  // NVK -->\n  /* color: red; */\n  // NVK <--'),
+      'a.css:2 has a // marker, which is no comment in this file.',
+    ],
+    [
+      'a # marker in Markdown text',
+      () => edit('a.md', 'One line.', '# NVK -->\nA line.\n# NVK <--'),
+      'a.md:1 has a # marker, which is no comment in this file.',
+    ],
+    [
       'a moved file',
       () => move('a.py', 'b/a.py'),
       `b/a.py is moved from a.py. Move it back, or list it in ${LIST} section 6.`,
@@ -330,15 +474,124 @@ describe('nvk:markers refuses', () => {
     });
   });
 
-  // `--base` stands in for the merge base in the tests above.
-  it('a recorded commit that is not the merge base', () => {
-    git('checkout', '--quiet', '--force', base);
-    git('update-ref', 'refs/remotes/upstream/main', base);
-    write(RECORD, `{ "commit": "${base}" }\n`);
-    expect(run()).toMatchObject({ status: 0, problems: [] });
-    write(RECORD, `{ "commit": "${'1'.repeat(40)}" }\n`);
-    const { status, stderr } = run();
+  it('a submodule that is gone', () => {
+    expect(check({}, () => git('update-index', '--force-remove', 'packages/a')).problems).toEqual([
+      `packages/a is a submodule that is gone. Put it back, or list it in ${LIST} section 6.`,
+    ]);
+  });
+
+  it('every line that a marker drops, not only the first', () => {
+    const both = edit('a.py', '    start()\n    stop()', '    # NVK -->\n    # NVK <--');
+    expect(check(both).problems).toEqual([
+      'a.py:2 has a marker that drops "start()". Keep that line as a comment.',
+      'a.py:2 has a marker that drops "stop()". Keep that line as a comment.',
+    ]);
+  });
+
+  it.each([
+    ['a folder', 'folder', /^folder\/a\.ts is deleted\./],
+    ['a file', 'a.ts', /^a\.ts is a link now/],
+  ])('%s replaced by a link to a folder', (_name, path, problem) => {
+    const link = () => {
+      rmSync(join(repo, path), { recursive: true });
+      symlinkSync('listed', join(repo, path));
+      git('add', '--all');
+    };
+    const { status, problems } = check({}, link);
+    expect(problems).toEqual([expect.stringMatching(problem)]);
+    expect(status).toBe(1);
+  });
+});
+
+describe('the commit that nvk:markers compares with', () => {
+  // `--base` stands in for it in the tests above.
+  const record = (commit: string) => {
+    write(RECORD, `{ "commit": "${commit}" }\n`);
+    return run();
+  };
+  let ours = '';
+  let merged = '';
+  beforeAll(() => {
+    git('checkout', '--quiet', '--force', '-B', 'merged', base);
+    write('new.py', 'start()\n');
+    git('add', '--all');
+    merged = commitIn(repo, 'readest again');
+    write(RECORD, '{}\n');
+    git('add', '--all');
+    ours = commitIn(repo, 'novikku');
+  });
+  const upstreamAt = (commit: string) => git('update-ref', 'refs/remotes/upstream/main', commit);
+
+  it('is the merge base with upstream/main, and the record has to name it', () => {
+    upstreamAt(merged);
+    expect(record(merged)).toMatchObject({ status: 0, problems: [] });
+    const { status, stderr } = record(base);
     expect(stderr).toContain(`Update ${RECORD}`);
     expect(status).toBe(1);
+  });
+
+  it('is the recorded one when the local upstream/main is older', () => {
+    upstreamAt(base);
+    expect(record(merged)).toMatchObject({ status: 0, problems: [] });
+  });
+
+  it('is never one of ours', () => {
+    upstreamAt(base);
+    const { status, stderr } = record(ours);
+    expect(stderr).toContain('is not a commit of Readest');
+    expect(status).toBe(1);
+  });
+});
+
+describe('under a git hook', () => {
+  it('nvk:markers checks the linked worktree it is run in', () => {
+    const linked = join(newRepo(), 'linked');
+    git('worktree', 'add', '--quiet', '--detach', linked, base);
+    const app = join(linked, 'apps/readest-app');
+    mkdirSync(join(app, 'src/novikku'), { recursive: true });
+    writeFileSync(join(linked, RECORD), `{ "commit": "${base}" }\n`);
+    writeFileSync(join(linked, 'a.py'), 'stop()\n');
+    // What git gives a hook here: its folder in the main repository, no work tree.
+    const gitDir = gitIn(linked, 'rev-parse', '--absolute-git-dir');
+    expect(gitDir.startsWith(repo)).toBe(true);
+    const { stderr } = spawnSync('node', [SCRIPT], {
+      cwd: app,
+      encoding: 'utf8',
+      env: { ...cleanEnv(), GIT_DIR: gitDir },
+    });
+    expect(stderr).toMatch(/^a\.py:1 is changed outside an NVK marker\.\n/);
+  });
+
+  it('these tests write to their own repository only', () => {
+    const other = newRepo(); // stands in for the real one
+    writeFileSync(join(other, 'a.txt'), 'other\n');
+    gitIn(other, 'add', '--all');
+    commitIn(other, 'other');
+    const state = () => [
+      gitIn(other, 'for-each-ref'),
+      gitIn(other, 'rev-parse', 'HEAD'),
+      gitIn(other, 'symbolic-ref', 'HEAD'),
+      gitIn(other, 'status', '--porcelain'),
+      gitIn(other, 'config', '--local', '--list'),
+    ];
+    const before = state();
+    process.env['GIT_DIR'] = join(other, '.git');
+    process.env['GIT_WORK_TREE'] = other;
+    try {
+      const mine = newRepo();
+      writeFileSync(join(mine, 'b.txt'), 'mine\n');
+      gitIn(mine, 'add', '--all');
+      const commit = commitIn(mine, 'mine');
+      gitIn(mine, 'update-ref', 'refs/remotes/upstream/main', commit);
+      expect(gitIn(mine, 'ls-files')).toBe('b.txt');
+      expect(check(edit('a.py', 'stop()', 'go()')).problems).toEqual([
+        'a.py:3 is changed outside an NVK marker.',
+      ]);
+    } finally {
+      delete process.env['GIT_DIR'];
+      delete process.env['GIT_WORK_TREE'];
+    }
+    expect(state()).toEqual(before);
+    expect(existsSync(join(other, 'a.txt'))).toBe(true);
   });
 });

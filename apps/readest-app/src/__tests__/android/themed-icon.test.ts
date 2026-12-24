@@ -65,7 +65,11 @@ describe('Android themed (monochrome) launcher icon', () => {
   //   expect(missing, `missing tracked monochrome mipmaps for: ${missing.join(', ')}`).toEqual([]);
   // });
   it('tracks every resource the adaptive icon names', () => {
-    const tracked = execFileSync('git', ['ls-files', resRoot], { encoding: 'utf8' });
+    // Without the GIT_DIR of a hook, which breaks this in a linked worktree.
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
+    ) as NodeJS.ProcessEnv;
+    const tracked = execFileSync('git', ['ls-files', resRoot], { encoding: 'utf8', env });
     for (const file of [
       'drawable/ic_novikku_foreground.xml',
       'drawable/ic_launcher_monochrome.xml',
