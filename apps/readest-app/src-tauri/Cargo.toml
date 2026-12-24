@@ -251,6 +251,6 @@ libc = "0.2"
 
 # NVK -->
 [dev-dependencies]
-# The mock app of the updater's tests (src/novikku/updater.rs).
+# The mock app of the tests of src/novikku/updater.rs and program_folder.rs.
 tauri = { version = "2", default-features = false, features = ["test"] }
 # NVK <--

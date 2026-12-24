@@ -1,4 +1,19 @@
 {
+  "app": {
+    "security": {
+      "assetProtocol": {
+        "scope": {
+          "allow": [
+            "$APPDATA/**/*",
+            "$APPCACHE/**/*",
+            "$TEMP/**/*",
+            "**/Readest/**/*",
+            "/private/var/mobile/Containers/Data/Application/**/*"
+          ]
+        }
+      }
+    }
+  },
   "bundle": {
     "iOS": {
       "developmentTeam": null

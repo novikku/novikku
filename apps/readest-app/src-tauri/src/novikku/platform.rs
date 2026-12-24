@@ -3,6 +3,9 @@
 //! has one hash for each. `PLATFORM_KEYS` in `scripts/nvk-release-index.mjs` is the
 //! same list.
 
+#[cfg(any(target_os = "windows", test))]
+use tauri::utils::config::BundleType;
+
 /// How the app got onto the device, where a system has more than one way.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[allow(dead_code)] // No system has all of them.
@@ -54,17 +57,18 @@ pub fn key() -> Option<String> {
 
 #[cfg(target_os = "windows")]
 fn package() -> Package {
-    use tauri::utils::{config::BundleType, platform::bundle_type};
-    // The portable app is the bare executable. It keeps its settings beside itself,
-    // which is also how the page tells it (nativeAppService.ts).
-    let beside = std::env::current_exe()
-        .ok()
-        .and_then(|exe| Some(exe.parent()?.join("settings.json").exists()));
-    match bundle_type() {
-        _ if beside == Some(true) => Package::Portable,
-        None => Package::Portable,
+    let portable = super::program_folder::portable();
+    windows_package(portable, tauri::utils::platform::bundle_type())
+}
+
+/// One that neither is built as the portable app nor says which installer it came from
+/// is only told about updates.
+#[cfg(any(target_os = "windows", test))]
+fn windows_package(portable: bool, installer: Option<BundleType>) -> Package {
+    match installer {
+        _ if portable => Package::Portable,
         Some(BundleType::Nsis) => Package::Nsis,
-        Some(_) => Package::Other,
+        _ => Package::Other,
     }
 }
 
@@ -126,6 +130,20 @@ mod tests {
             }
         }
         assert_eq!(found.iter().map(String::as_str).collect::<Vec<_>>(), KEYS);
+    }
+
+    #[test]
+    fn only_the_build_decides_that_the_app_is_portable() {
+        let nsis = Some(BundleType::Nsis);
+        assert_eq!(windows_package(false, None), Package::Other);
+        assert_eq!(windows_package(false, nsis.clone()), Package::Nsis);
+        assert_eq!(
+            windows_package(false, Some(BundleType::Msi)),
+            Package::Other
+        );
+        for installer in [None, nsis] {
+            assert_eq!(windows_package(true, installer), Package::Portable);
+        }
     }
 
     #[test]

@@ -186,7 +186,14 @@ fn allow_paths_in_scopes<R: tauri::Runtime>(
                 continue;
             }
             let path = PathBuf::from(&raw);
-            if !fs_scope.is_allowed(&path) {
+            // NVK -->
+            // As transfer_file.rs does: the scope compares the text of a path.
+            // if !fs_scope.is_allowed(&path) {
+            let through_parent = path
+                .components()
+                .any(|c| c == std::path::Component::ParentDir);
+            if through_parent || !fs_scope.is_allowed(&path) {
+                // NVK <--
                 log::warn!("allow_paths_in_scopes refused (path not in fs_scope): {path:?}");
                 continue;
             }
@@ -772,6 +779,9 @@ pub fn run() {
             // NVK <--
         ])
         .plugin(tauri_plugin_fs::init())
+        // NVK -->
+        .plugin(novikku::program_folder::init())
+        // NVK <--
         .plugin(tauri_plugin_persisted_scope::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_opener::init())
@@ -918,10 +928,13 @@ pub fn run() {
                 }
             }
 
-            #[cfg(desktop)]
-            {
-                allow_dir_in_scopes(app.handle(), &PathBuf::from(get_executable_dir()));
-            }
+            // NVK -->
+            // The plugin above allows what the Windows portable app needs of it.
+            // #[cfg(desktop)]
+            // {
+            //     allow_dir_in_scopes(app.handle(), &PathBuf::from(get_executable_dir()));
+            // }
+            // NVK <--
 
             #[cfg(target_os = "android")]
             register_select_directory_callback(app.handle(), move |app, path| {

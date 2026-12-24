@@ -1,15 +1,21 @@
 //! Novikku's own native code. `build_config.rs` is not listed here: it belongs
 //! to the build script, which also sets the two flags below from the channel.
+//! `portable_flag.rs` belongs there too, and is here for its tests.
 //!
 //! `nvk_updater`: the app reads the release index (channels `on` and `notice`).
 //! `nvk_installer`: it installs updates itself (`on`, and never on iOS).
 
 #[cfg(nvk_updater)]
 mod accepted_index;
+pub mod backup_entries;
 #[cfg(nvk_installer)]
 pub mod install;
 #[cfg(nvk_updater)]
 mod platform;
+#[cfg(test)]
+#[allow(dead_code)]
+mod portable_flag;
+pub mod program_folder;
 #[cfg(nvk_updater)]
 pub mod release_index;
 #[cfg(nvk_updater)]

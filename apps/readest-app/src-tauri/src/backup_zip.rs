@@ -99,6 +99,10 @@ pub async fn write_backup_zip<R: Runtime>(
     on_progress: Channel<ZipProgress>,
 ) -> Result<(), String> {
     ensure_path_allowed(&app, &src_dir).map_err(|e| e.to_string())?;
+    // NVK -->
+    let files = entries.iter().filter(|entry| entry.content.is_none());
+    crate::novikku::backup_entries::ensure_allowed(&app, &src_dir, files.map(|file| &file.name))?;
+    // NVK <--
     let mut opts = OpenOptions::new();
     opts.write(true).create(true).truncate(true);
     let out = open_location(&app, &dest, opts)?;
@@ -123,6 +127,9 @@ pub async fn extract_backup_zip<R: Runtime>(
     on_progress: Channel<ZipProgress>,
 ) -> Result<(), String> {
     ensure_path_allowed(&app, &dest_dir).map_err(|e| e.to_string())?;
+    // NVK -->
+    crate::novikku::backup_entries::ensure_allowed(&app, &dest_dir, entries.iter())?;
+    // NVK <--
     let mut opts = OpenOptions::new();
     opts.read(true);
     let archive = open_location(&app, &src, opts)?;

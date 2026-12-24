@@ -7,11 +7,14 @@ use std::{
 // NVK -->
 #[path = "src/novikku/build_config.rs"]
 mod nvk_build_config;
+#[path = "src/novikku/portable_flag.rs"]
+mod nvk_portable_flag;
 // NVK <--
 
 fn main() {
     // NVK -->
     nvk_build_config::apply();
+    nvk_portable_flag::apply();
     // NVK <--
     println!("cargo:rerun-if-changed=../extensions/windows-thumbnail/src");
     let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
