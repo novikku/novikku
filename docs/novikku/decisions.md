@@ -25,6 +25,8 @@ Paths are relative to `apps/readest-app/` unless they start with `/`. `F/` is `p
 | 2026-12-24 | The Chromium build the Playwright lane pins is not downloaded to this Mac. The scripted no-Readest-request session runs in CI only and is listed as not run locally. | P0-11, Phase 0 acceptance |
 | 2026-12-24 | Discord presence stays as upstream has it, under the inherited application ID. | P0-07 |
 | 2026-12-24 | The Terms and Privacy links to readest.com are removed. The Maintainer writes a privacy note before the public release, and the link returns pointing there. | P0-07 |
+| 2026-12-24 | Agents may delete build output when disk runs short: the shared cargo `target` folder and the worktrees' `.next` and `out` caches, never a tracked file. Each deletion costs a rebuild. | Every task that builds; the wave checkpoints |
+| 2026-12-24 | A published release does not push a Docker image until the server phase (`docker-image` is manual only). Decided by the orchestrator under D11's "until the server phase"; the Maintainer can reverse it. | D11, P0-09a |
 
 No decision in this file is open. What the Maintainer still has to do is in [plan.md](plan.md) §8, "Waiting on the Maintainer".
 
