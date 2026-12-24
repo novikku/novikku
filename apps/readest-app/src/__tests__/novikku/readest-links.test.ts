@@ -8,6 +8,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const invoke = vi.hoisted(() => vi.fn());
 const convert = vi.hoisted(() => vi.fn());
 vi.mock('@tauri-apps/api/core', () => ({ invoke }));
+const httpFetch = vi.hoisted(() => vi.fn());
+vi.mock('@tauri-apps/plugin-http', () => ({ fetch: httpFetch }));
 vi.mock('@/services/environment', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/environment')>()),
   isTauriAppPlatform: () => true,
@@ -27,6 +29,7 @@ import { useClipUrlIngress } from '@/hooks/useClipUrlIngress';
 import { isReadestLink } from '@/novikku/readestHosts';
 import { assertNovelUrlAllowed } from '@/services/novel/renderNovelPage';
 import { openFeedArticle, type OpenFeedArticleParams } from '@/services/rss/articleIngest';
+import { fetchAndParseFeed, fetchFeedText } from '@/services/rss/feedClient';
 import { assertFetchAllowed } from '@/services/rss/feedGuardedFetch';
 import { WebAppService } from '@/services/webAppService';
 import { openWebBrowser } from '@/services/webBrowser/webBrowser';
@@ -143,7 +146,22 @@ describe('a link typed or pasted', () => {
     expect(() => assertNovelUrlAllowed('https://example.com/novel')).not.toThrow();
   });
 
-  it('is not fetched as a feed', () => {
+  it('is not fetched as a feed', async () => {
+    httpFetch.mockReset().mockImplementation(async () => new Response('<rss/>'));
+    await expect(fetchFeedText(link)).rejects.toThrow(/Readest's web site/);
+    expect(httpFetch).not.toHaveBeenCalled();
+    await fetchFeedText('https://example.com/feed');
+    expect(httpFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not fetched as a feed that another page names', async () => {
+    const page = `<!doctype html><html><head><link rel="alternate" type="application/rss+xml" href="${link}"></head></html>`;
+    httpFetch.mockReset().mockImplementation(async () => new Response(page));
+    await expect(fetchAndParseFeed('https://example.com/')).rejects.toThrow(/Readest's web site/);
+    expect(httpFetch.mock.calls.map(([url]) => url)).toEqual(['https://example.com/']);
+  });
+
+  it('is not fetched as an article of a feed', () => {
     expect(() => assertFetchAllowed(link)).toThrow();
     expect(() => assertFetchAllowed('https://example.com/feed')).not.toThrow();
   });
