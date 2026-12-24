@@ -3,11 +3,25 @@ import withBundleAnalyzer from '@next/bundle-analyzer';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { PHASE_PRODUCTION_BUILD } from 'next/constants.js';
+import {
+  applyDevDefaults,
+  buildRecord,
+  checkBuildEnv,
+  stubbedModules,
+} from './scripts/nvk-channels.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const isDev = process.env['NODE_ENV'] === 'development';
 const appPlatform = process.env['NEXT_PUBLIC_APP_PLATFORM'];
+
+// NVK -->
+// Build flags and absence (docs/novikku/architecture.md §3.8). The modules a
+// channel leaves out are replaced by stubs, in both bundlers.
+if (isDev) applyDevDefaults(process.env);
+const nvkStubs = stubbedModules(process.env);
+// NVK <--
 
 if (isDev) {
   const { initOpenNextCloudflareForDev } = await import('@opennextjs/cloudflare');
@@ -76,6 +90,10 @@ const nextConfig = {
   // Configure assetPrefix or else the server won't properly resolve your assets.
   assetPrefix: '',
   reactStrictMode: true,
+  // NVK -->
+  // Inlined into the bundle for scripts/nvk-check-built.mjs.
+  env: { NVK_BUILD_RECORD: buildRecord(process.env) },
+  // NVK <--
   serverExternalPackages: ['isows'],
   allowedDevOrigins: ['192.168.2.120'],
   webpack: (config, { isServer }) => {
@@ -101,6 +119,11 @@ const nextConfig = {
             overtype: false,
           }
         : {}),
+      // NVK -->
+      ...Object.fromEntries(
+        nvkStubs.map(({ specifier, stub }) => [specifier, path.resolve(__dirname, stub)]),
+      ),
+      // NVK <--
     };
     return config;
   },
@@ -116,6 +139,9 @@ const nextConfig = {
       ...(appPlatform !== 'web'
         ? { '@readest/turso-database-wasm/webpack': './src/utils/stub.ts' }
         : {}),
+      // NVK -->
+      ...Object.fromEntries(nvkStubs.map(({ specifier, stub }) => [specifier, stub])),
+      // NVK <--
     },
   },
   transpilePackages: [
@@ -212,4 +238,17 @@ const withAnalyzer = withBundleAnalyzer({
   enabled: process.env.ANALYZE === 'true',
 });
 
-export default withPWA(withAnalyzer(nextConfig));
+// NVK -->
+// export default withPWA(withAnalyzer(nextConfig));
+const config = withPWA(withAnalyzer(nextConfig));
+
+// `next build` fails unless every flag is its channel's. The check needs the
+// phase, so the export is a function; vitest reads the config as an object, as
+// upstream's test does.
+export default process.env['VITEST']
+  ? config
+  : (phase) => {
+      if (phase === PHASE_PRODUCTION_BUILD) checkBuildEnv(process.env);
+      return config;
+    };
+// NVK <--

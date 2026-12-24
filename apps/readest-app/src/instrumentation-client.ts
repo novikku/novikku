@@ -1,4 +1,7 @@
 import { getOSPlatform } from '@/utils/misc';
+// NVK -->
+import '@/novikku/buildHook';
+// NVK <--
 
 // OverlayScrollbars moves its scrollbar handles with a ScrollTimeline animation
 // when the browser has ScrollTimeline. On iOS and iPadOS that handle jumps when
