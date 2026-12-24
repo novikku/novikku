@@ -3,6 +3,13 @@ import withBundleAnalyzer from '@next/bundle-analyzer';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from 'next/constants.js';
+import {
+  applyDevDefaults,
+  buildRecord,
+  checkBuildEnv,
+  stubbedModules,
+} from './scripts/nvk-channels.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -78,7 +85,22 @@ const nextConfig = {
   reactStrictMode: true,
   serverExternalPackages: ['isows'],
   allowedDevOrigins: ['192.168.2.120'],
-  webpack: (config, { isServer }) => {
+  // NVK -->
+  // webpack: (config, { isServer }) => {
+  webpack: (config, { isServer, webpack }) => {
+    // Build flags and absence (docs/novikku/architecture.md §3.8). Next's
+    // compiler rewrites an `@/…` specifier to a relative path before webpack
+    // sees it, so `resolve.alias` cannot do this: swap the resolved file.
+    for (const { specifier, stub } of stubbedModules(process.env)) {
+      const folder = specifier.replace('@/', 'src/').replaceAll('/', '[\\\\/]');
+      config.plugins.push(
+        new webpack.NormalModuleReplacementPlugin(
+          new RegExp(`[\\\\/]${folder}([\\\\/].*)?$`),
+          path.resolve(__dirname, stub),
+        ),
+      );
+    }
+    // NVK <--
     config.resolve.alias = {
       ...config.resolve.alias,
       nunjucks: 'nunjucks/browser/nunjucks.js',
@@ -212,4 +234,34 @@ const withAnalyzer = withBundleAnalyzer({
   enabled: process.env.ANALYZE === 'true',
 });
 
-export default withPWA(withAnalyzer(nextConfig));
+// NVK -->
+// export default withPWA(withAnalyzer(nextConfig));
+const config = withPWA(withAnalyzer(nextConfig));
+
+// What depends on the build flags: the stubs of the modules left out, for
+// Turbopack, and the record scripts/nvk-check-built.mjs reads.
+const withFlags = (base) => ({
+  ...base,
+  env: { ...base.env, NVK_BUILD_RECORD: buildRecord(process.env) },
+  turbopack: {
+    ...base.turbopack,
+    resolveAlias: {
+      ...base.turbopack?.resolveAlias,
+      ...Object.fromEntries(
+        stubbedModules(process.env).map(({ specifier, stub }) => [specifier, stub]),
+      ),
+    },
+  },
+});
+
+// `next dev` with no flag set takes its platform's channel. `next build` fails
+// unless every flag is its channel's. Both need the phase, so the export is a
+// function; vitest reads the config as an object, as upstream's test does.
+export default process.env['VITEST']
+  ? withFlags(config)
+  : (phase) => {
+      if (phase === PHASE_DEVELOPMENT_SERVER) applyDevDefaults(process.env);
+      if (phase === PHASE_PRODUCTION_BUILD) checkBuildEnv(process.env);
+      return withFlags(config);
+    };
+// NVK <--

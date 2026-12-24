@@ -118,6 +118,7 @@ JSON has no comments, so fork edits to upstream JSON files are listed here (prom
 | `src-tauri/capabilities/default.json` | Rebrand changes | Present. P0-02: list exactly what changed |
 | `public/manifest.json` | Icons | Present (name and artwork only) |
 | `package.json` | Script `i18n:extract:nvk`, which extracts Novikku's own strings | Present |
+| `package.json` | Script `build-web` runs `next build` through `scripts/nvk-build-env.mjs web`, so the web build gets its flags | Present |
 | `package.json` | `version` is Novikku's own (0.1.0), not Readest's; keep it in every merge. The Readest version is in `src/novikku/upstream.json` | Present |
 
 ## 7. What the automated checks cover
@@ -125,4 +126,5 @@ JSON has no comments, so fork edits to upstream JSON files are listed here (prom
 - `src/__tests__/i18n/brand-name.test.ts` and `.claude/skills/merge-upstream/brand-audit.mjs` check the app's name. The audit skips `(web|node|storage|assets|api|send|tts).readest.com` on purpose, and `auth-cf.readest.com` matches no rule, so neither is a server-contact check.
 - `src/__tests__/novikku/no-readest-hosts.test.ts` scans `src/`, `public/`, `worker.ts`, `/docker`, all of `src-tauri/` but build output, and the app's committed `.env*` files, for `readest.com` hosts and hosted Supabase projects. Each one left has an entry with a reason and a count in `readest-hosts-allowlist.json` beside it. The test's header lists what it can't see; it guards against accidents only.
 - `src/__tests__/novikku/readest-services-off.test.tsx` checks that every switch is off and what the app does then, and the guard in `release.yml`. `own-cloud-download.test.tsx` and `notion-old-markers.test.ts` check two things that broke without an account or with the new address. `stored-session.test.tsx` checks that a session left by an earlier build is not used or sent, and stays stored.
+- `scripts/nvk-check-built.mjs` checks a built app: the web, Node and Supabase addresses the build resolved must be the dead ones, whether they came from a tracked env file, a `.env*.local` file or an Actions secret, and no Sentry DSN or PostHog key may be in it. `scripts/nvk-check-absent.mjs` checks that the modules its channel leaves out are not in it. No workflow runs them before P0-09b.
 - `e2e/tests/novikku/no-readest-hosts.spec.ts` opens the library, a book and every settings tab in a browser, in English and Chinese, and fails on any request to `*.readest.com` or `*.supabase.co`. It can't see requests the web server makes.
