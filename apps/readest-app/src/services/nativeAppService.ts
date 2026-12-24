@@ -132,6 +132,11 @@ const forgetDirKnown = (base: BaseDir, dir: string) => {
 async function ensureDirExists(self: FileSystem, dir: string, base: BaseDir) {
   const key = dirCacheKey(base, dir);
   if (knownExistingDirs.has(key)) return;
+  // NVK -->
+  // Only the portable app has its settings at an absolute path: beside the program, in
+  // a folder that exists and that the page may not look up or create.
+  if (!dir && base === 'Settings' && !self.resolvePath(dir, base).baseDir) return;
+  // NVK <--
   if (!(await self.exists(dir, base))) {
     await self.createDir(dir, base, true);
   }

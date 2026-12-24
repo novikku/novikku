@@ -59,6 +59,8 @@ The content-security policy in `src-tauri/tauri.conf.json:19-25` still lists `*.
 
 Nearby BookDrop is not a service of Readest's, but Novikku changes its default (P0-14): upstream starts it on first launch, so the app listens on the local network (one TCP port from 53318 to 53327, and UDP 53317) and announces the device. Here it is off until the user turns it on in Settings (`NEARBY_BOOKDROP_ON_BY_DEFAULT` in `src/novikku/readestServices.ts`, read by `src/services/localsend/devicePrefs.ts`); a stored choice is kept. "Send to Nearby Device" is still offered while it is off, and the device picker asks to turn it on.
 
+The program's own folder is in the file scope only for the Windows portable app, and there only the app's data beside the program: the folders `Readest` and `obsidian`, `settings.json` and `feeds.json` with their backups (P0-21). Readest allows the whole folder, on every desktop system. Which app is the portable one is decided when it is built (`NEXT_PUBLIC_PORTABLE_APP`): a `settings.json` beside another build no longer makes it portable. See `src-tauri/src/novikku/program_folder.rs`; the overlay also leaves `$RESOURCE` out of the asset scope.
+
 ## 2. Sign-in entry points
 
 Nearly all go through `navigateToLogin` (`src/utils/nav.ts:134`). The page is `src/app/auth/page.tsx`.

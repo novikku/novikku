@@ -760,6 +760,9 @@ pub fn run() {
             nightly_update::install_nightly_update,
         ])
         .plugin(tauri_plugin_fs::init())
+        // NVK -->
+        .plugin(novikku::program_folder::init())
+        // NVK <--
         .plugin(tauri_plugin_persisted_scope::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_opener::init())
@@ -903,10 +906,13 @@ pub fn run() {
                 }
             }
 
-            #[cfg(desktop)]
-            {
-                allow_dir_in_scopes(app.handle(), &PathBuf::from(get_executable_dir()));
-            }
+            // NVK -->
+            // The plugin above allows what the Windows portable app needs of it.
+            // #[cfg(desktop)]
+            // {
+            //     allow_dir_in_scopes(app.handle(), &PathBuf::from(get_executable_dir()));
+            // }
+            // NVK <--
 
             #[cfg(target_os = "android")]
             register_select_directory_callback(app.handle(), move |app, path| {
