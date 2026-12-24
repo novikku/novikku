@@ -97,9 +97,10 @@ const findHosts = (text: string, file = 'a.ts'): string[] =>
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => !isCommentLine(line, file))
-    .map((line) => {
+    // A `*_BASE64` value of an env file is read decoded as well as as it stands.
+    .flatMap((line) => {
       const value = /\.env[^/]*$/.test(file) && line.match(BASE64_VALUE)?.[1];
-      return value ? Buffer.from(value, 'base64').toString('utf8') : line;
+      return value ? [line, Buffer.from(value, 'base64').toString('utf8')] : [line];
     })
     .flatMap((line) => line.match(HOST) ?? [])
     // Readest's project address isn't repeated here or in the allow-list.
@@ -277,6 +278,15 @@ describe('the scan of a tree', () => {
     ],
   ])('reports a base64 host in %s', (file, line, found) => {
     expect(scanTree({ [file]: `${line}\n` })).toEqual([{ file, found, count: 1 }]);
+  });
+
+  it.each([
+    `A_BASE64=${base64('nothing')} # https://web.readest.com`,
+    'A_BASE64=https://web.readest.com',
+  ])('still reads the line of a *_BASE64 value as it stands: %s', (line) => {
+    expect(scanTree({ '.env.web': `${line}\n` })).toEqual([
+      { file: '.env.web', found: 'web.readest.com', count: 1 },
+    ]);
   });
 
   it('does not decode a commented-out line', () => {
