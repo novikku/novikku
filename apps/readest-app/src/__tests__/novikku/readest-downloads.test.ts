@@ -5,6 +5,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // not fetch it: not through the native downloader, which has no deny list of its
 // own, and not through the proxy of a web build.
 
+// The app's own strings are loaded over fetch, and asked for again for seconds when
+// that fails, as it does here. A slow run would find them in a test's fake fetch.
+vi.mock('i18next-http-backend', () => ({
+  default: {
+    type: 'backend',
+    read: (_lng: string, _ns: string, done: (error: null, strings: object) => void) =>
+      done(null, {}),
+  },
+}));
+
 const platform = vi.hoisted(() => ({ tauri: true }));
 vi.mock('@/services/environment', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/environment')>()),
@@ -78,6 +88,10 @@ const sync = () =>
     [],
   );
 
+/** The requests of a fake `fetch` that name Readest, the ones through a proxy included. */
+const toReadest = (fetch: { mock: { calls: unknown[][] } }) =>
+  fetch.mock.calls.filter(([url]) => String(url).includes('readest.com'));
+
 beforeEach(() => {
   platform.tauri = true;
   imported = 0;
@@ -131,7 +145,7 @@ describe('a cover on Readest', () => {
     const book = { hash: 'a' } as Book;
     const coverUrl = 'https://assets.readest.com/a.png';
     expect(await applyOPDSCover({ appService, book, coverUrl })).toBe(false);
-    expect([...requested(), ...fetch.mock.calls]).toEqual([]);
+    expect([...requested(), ...toReadest(fetch)]).toEqual([]);
     expect(book.coverHash).toBeUndefined();
     vi.unstubAllGlobals();
   });
@@ -151,13 +165,13 @@ describe('a web build', () => {
 
   it('sends no link to Readest to its proxy', async () => {
     platform.tauri = false;
-    const fetch = vi.fn(async () => new Response(feed('')));
+    const fetch = vi.fn(async (_url: string) => new Response(feed('')));
     vi.stubGlobal('fetch', fetch);
     expect(() => getProxiedURL(link)).toThrow(REFUSED);
     // The catalogue page and a feed.
     await expect(fetchWithAuth(link, '', '', true)).rejects.toThrow(REFUSED);
     await expect(fetchFeedText(link)).rejects.toThrow(REFUSED);
-    expect(fetch).not.toHaveBeenCalled();
+    expect(toReadest(fetch)).toEqual([]);
     expect(getProxiedURL('https://example.com/opds')).toContain('example.com');
     vi.unstubAllGlobals();
   });
