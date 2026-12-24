@@ -3,7 +3,7 @@ import withBundleAnalyzer from '@next/bundle-analyzer';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { PHASE_PRODUCTION_BUILD } from 'next/constants.js';
+import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from 'next/constants.js';
 import {
   applyDevDefaults,
   buildRecord,
@@ -15,16 +15,6 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const isDev = process.env['NODE_ENV'] === 'development';
 const appPlatform = process.env['NEXT_PUBLIC_APP_PLATFORM'];
-
-// NVK -->
-// Build flags and absence (docs/novikku/architecture.md §3.8). The modules a
-// channel leaves out are replaced by stubs, in both bundlers.
-//
-// webpack cannot do it with `resolve.alias`: Next's compiler rewrites an `@/…`
-// specifier to a relative path first. So it swaps the resolved file.
-if (isDev) applyDevDefaults(process.env);
-const nvkStubs = stubbedModules(process.env);
-// NVK <--
 
 if (isDev) {
   const { initOpenNextCloudflareForDev } = await import('@opennextjs/cloudflare');
@@ -93,16 +83,15 @@ const nextConfig = {
   // Configure assetPrefix or else the server won't properly resolve your assets.
   assetPrefix: '',
   reactStrictMode: true,
-  // NVK -->
-  // Inlined into the bundle for scripts/nvk-check-built.mjs.
-  env: { NVK_BUILD_RECORD: buildRecord(process.env) },
-  // NVK <--
   serverExternalPackages: ['isows'],
   allowedDevOrigins: ['192.168.2.120'],
   // NVK -->
   // webpack: (config, { isServer }) => {
   webpack: (config, { isServer, webpack }) => {
-    for (const { specifier, stub } of nvkStubs) {
+    // Build flags and absence (docs/novikku/architecture.md §3.8). Next's
+    // compiler rewrites an `@/…` specifier to a relative path before webpack
+    // sees it, so `resolve.alias` cannot do this: swap the resolved file.
+    for (const { specifier, stub } of stubbedModules(process.env)) {
       const folder = specifier.replace('@/', 'src/').replaceAll('/', '[\\\\/]');
       config.plugins.push(
         new webpack.NormalModuleReplacementPlugin(
@@ -149,9 +138,6 @@ const nextConfig = {
       ...(appPlatform !== 'web'
         ? { '@readest/turso-database-wasm/webpack': './src/utils/stub.ts' }
         : {}),
-      // NVK -->
-      ...Object.fromEntries(nvkStubs.map(({ specifier, stub }) => [specifier, stub])),
-      // NVK <--
     },
   },
   transpilePackages: [
@@ -252,13 +238,30 @@ const withAnalyzer = withBundleAnalyzer({
 // export default withPWA(withAnalyzer(nextConfig));
 const config = withPWA(withAnalyzer(nextConfig));
 
-// `next build` fails unless every flag is its channel's. The check needs the
-// phase, so the export is a function; vitest reads the config as an object, as
-// upstream's test does.
+// What depends on the build flags: the stubs of the modules left out, for
+// Turbopack, and the record scripts/nvk-check-built.mjs reads.
+const withFlags = (base) => ({
+  ...base,
+  env: { ...base.env, NVK_BUILD_RECORD: buildRecord(process.env) },
+  turbopack: {
+    ...base.turbopack,
+    resolveAlias: {
+      ...base.turbopack?.resolveAlias,
+      ...Object.fromEntries(
+        stubbedModules(process.env).map(({ specifier, stub }) => [specifier, stub]),
+      ),
+    },
+  },
+});
+
+// `next dev` with no flag set takes its platform's channel. `next build` fails
+// unless every flag is its channel's. Both need the phase, so the export is a
+// function; vitest reads the config as an object, as upstream's test does.
 export default process.env['VITEST']
-  ? config
+  ? withFlags(config)
   : (phase) => {
+      if (phase === PHASE_DEVELOPMENT_SERVER) applyDevDefaults(process.env);
       if (phase === PHASE_PRODUCTION_BUILD) checkBuildEnv(process.env);
-      return config;
+      return withFlags(config);
     };
 // NVK <--

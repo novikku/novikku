@@ -10,7 +10,7 @@ import {
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative, resolve } from 'node:path';
+import { join, relative } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // The web build's service worker plugin wraps the webpack hook in its own.
@@ -226,51 +226,58 @@ describe('the sandbox stub alias', () => {
       ]);
     }
   });
-
-  it('is not bypassed: every import of the module uses the aliased specifier', () => {
-    const folder = join(APP_ROOT, 'src/novikku/source/sandbox');
-    const bypasses: string[] = [];
-    for (const name of sources()) {
-      const path = join(APP_ROOT, 'src', name);
-      if (path.startsWith(`${folder}/`)) continue;
-      const imports = readFileSync(path, 'utf8').matchAll(
-        /(?:\bfrom\s+|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)['"]([^'"]+)['"]/g,
-      );
-      for (const [, specifier] of imports) {
-        const target = specifier!.startsWith('.')
-          ? resolve(dirname(path), specifier!)
-          : specifier!.replace(/^@\//, `${APP_ROOT}/src/`);
-        const inside = target === folder || target.startsWith(`${folder}/`);
-        if (inside && specifier !== SANDBOX) bypasses.push(`${name}: ${specifier}`);
-      }
-    }
-    expect(bypasses).toEqual([]);
-  });
 });
 
 describe('the dev server', () => {
-  const dev = async (env: Record<string, string | undefined>) => {
+  const load = async (phase: string, nodeEnv: string, env: Record<string, string | undefined>) => {
     stubEnv(env);
-    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('VITEST', '');
+    vi.stubEnv('NODE_ENV', nodeEnv);
     vi.doMock('@opennextjs/cloudflare', () => ({ initOpenNextCloudflareForDev: () => {} }));
-    return (await importConfig()) as Config;
+    const config = (await importConfig()) as (phase: string) => Config;
+    return config(phase);
   };
+  const dev = (env: Record<string, string | undefined>) =>
+    load('phase-development-server', 'development', env);
 
   it.each([
     [{ NEXT_PUBLIC_APP_PLATFORM: 'tauri' }, 'github'],
     [{ NEXT_PUBLIC_APP_PLATFORM: 'tauri', TAURI_ENV_PLATFORM: 'ios' }, 'ios-ipa'],
     [{ NEXT_PUBLIC_APP_PLATFORM: 'web' }, 'web'],
   ])('takes the channel of its platform when none is set: %o', async (env, channel) => {
-    await dev(env);
+    const config = await dev(env);
     for (const [name, value] of Object.entries(flagsOf(channel))) {
       expect(process.env[name], name).toBe(value);
     }
+    expect(config.turbopack?.resolveAlias?.[SANDBOX]).toBe(channel === 'github' ? undefined : STUB);
   });
 
   it('refuses a partly set channel', async () => {
     await expect(
       dev({ NEXT_PUBLIC_APP_PLATFORM: 'tauri', NEXT_PUBLIC_NVK_UPDATER: 'off' }),
     ).rejects.toThrow(/NEXT_PUBLIC_NVK_CHANNEL/);
+  });
+
+  it('is told by the phase, not by NODE_ENV', async () => {
+    const env = { NEXT_PUBLIC_APP_PLATFORM: 'tauri' };
+    await load('phase-development-server', 'production', env);
+    expect(process.env['NEXT_PUBLIC_NVK_CHANNEL']).toBe('github');
+    await expect(load(BUILD, 'development', env)).rejects.toThrow(/CHANNEL is not set/);
+  });
+});
+
+describe('a flag that is not exactly an enabled value', () => {
+  it.each([undefined, 'OFF', 'On', 'true', ''])('leaves the module out: %j', async (value) => {
+    stubEnv({ NEXT_PUBLIC_NVK_PLUGIN_RUNTIME: value });
+    const config = (await importConfig()) as Config;
+    expect(config.turbopack?.resolveAlias?.[SANDBOX]).toBe(STUB);
+    await expect(webpackResolves(config, 'relative')).resolves.toEqual([STUB.slice(2)]);
+  });
+
+  it('keeps the module for "on"', async () => {
+    stubEnv({ NEXT_PUBLIC_NVK_PLUGIN_RUNTIME: 'on' });
+    const config = (await importConfig()) as Config;
+    expect(config.turbopack?.resolveAlias?.[SANDBOX]).toBeUndefined();
   });
 });
 

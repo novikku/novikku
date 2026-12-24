@@ -26,17 +26,34 @@ const TABLE = {
 };
 
 /**
- * Modules a build leaves out when their flag is `off`. The alias replaces
- * `specifier` with `stub`; `marker` is a string only the real module holds.
+ * Modules a build leaves out unless their flag is one of `enabled`. Turbopack
+ * replaces `specifier` with `stub` by an alias; webpack replaces the resolved
+ * file (next.config.mjs). `marker` is a string only the real module holds.
+ *
+ * Rules for a module's folder, held by src/__tests__/novikku/build-modules.test.ts:
+ *
+ * 1. One door. Code outside the folder names it only by the exact `specifier`:
+ *    no deep or relative import, `new URL(...)` or template literal into it.
+ *    The Turbopack alias matches nothing else. A worker of the module is
+ *    created inside the folder.
+ * 2. Every code file in the folder sets the marker in a top-level statement,
+ *    `(globalThis as …).__name = '<marker>';`, which no bundler may drop while
+ *    it keeps other code of the file.
+ * 3. Nothing but code. A JSON, CSS or wasm file cannot carry the marker: one
+ *    needs an entry here with its own way of being left out, or stays out.
  */
 export const MODULES = [
   {
     flag: `${PREFIX}PLUGIN_RUNTIME`,
+    enabled: ['on'],
     specifier: '@/novikku/source/sandbox',
     stub: './src/novikku/source/sandbox.stub.ts',
     marker: 'NVK_MODULE:source-sandbox',
   },
 ];
+
+/** A module's folder below the app's, as source maps name it. */
+export const moduleFolder = ({ specifier }) => `${specifier.replace('@/', 'src/')}/`;
 
 /** What a Phase 0 build resolves: hosts that can never exist. */
 export const DEAD_ADDRESSES = {
@@ -101,8 +118,12 @@ export const applyDevDefaults = (env) => {
   checkBuildEnv(env);
 };
 
-/** The modules the flags in `env` leave out. */
-export const stubbedModules = (env) => MODULES.filter(({ flag }) => env[flag] === 'off');
+/**
+ * The modules the flags in `env` leave out: all whose flag is not exactly an
+ * enabled value, so an unset or misspelt flag leaves the module out.
+ */
+export const stubbedModules = (env) =>
+  MODULES.filter(({ flag, enabled }) => !enabled.includes(env[flag]));
 
 /**
  * What this build resolved, as one string that next.config.mjs puts into the
