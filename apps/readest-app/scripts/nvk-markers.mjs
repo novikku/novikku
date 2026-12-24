@@ -4,7 +4,7 @@
 //
 // Compares the working tree with the Readest commit it is based on, and fails on:
 // - a marker without its pair, a pair in two styles, or a style that is no comment
-//   in that type of file;
+//   in that type of file, and a comment inside one that ends in `--!>`;
 // - a changed line outside a marker, unless only the app's name differs or it is
 //   an import that brings in names;
 // - a line of Readest that a marker replaced without keeping it as a comment
@@ -140,6 +140,14 @@ const readMarkers = (lines, file) => {
     }
   });
   if (open) errors.push([open.number, 'opens a marker that is never closed']);
+  // What follows is live in a browser, and still in the comment for XML and Markdown.
+  if ((allowed ?? ['<!-- -->']).includes('<!-- -->'))
+    for (const number of inside)
+      if (lines[number - 1].includes('--!>'))
+        errors.push([
+          number,
+          'ends a comment with "--!>", which only browsers read as an end. Use "-->".',
+        ]);
   return { inside, errors };
 };
 
@@ -197,7 +205,7 @@ const PROSE = /\.(md|txt)$/;
 const uncommented = (text) =>
   withoutName(text)
     .replace(/^(\s*(\{?\/\*+|\/\/+|#+|--|<!--|\*(?!\/)))*/, '')
-    .replace(/(\*\/\}?|-->)\s*$/, '')
+    .replace(/(\*\/\}?|--!?>)\s*$/, '')
     .replace(/\s+/g, ' ')
     .trim();
 /** Whether `part` is in `text`, but not as `size = 1` is in `size = 12`. */
