@@ -1,6 +1,15 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -47,12 +56,16 @@ const stubEnv = (env: Record<string, string | undefined>) => {
 };
 
 type Aliases = Record<string, unknown>;
+interface WebpackPart {
+  resolve: { alias: Aliases };
+  plugins: unknown[];
+}
+interface WebpackStats {
+  compilation: { errors: Error[]; modules: Set<{ resource?: string }> };
+}
 interface Config {
   turbopack?: { resolveAlias?: Aliases };
-  webpack?: (
-    config: { resolve: { alias: Aliases } },
-    options: { isServer: boolean },
-  ) => { resolve: { alias: Aliases } };
+  webpack?: (config: WebpackPart, options: { isServer: boolean; webpack: unknown }) => WebpackPart;
 }
 
 /** The paths below src/ of its source files, tests aside. */
@@ -76,10 +89,63 @@ const buildConfig = async (env: Record<string, string | undefined>): Promise<Con
   return typeof config === 'function' ? config(BUILD, {}) : (config as Config);
 };
 
-const aliasesOf = (config: Config) => ({
-  turbopack: config.turbopack?.resolveAlias?.[SANDBOX],
-  webpack: config.webpack?.({ resolve: { alias: {} } }, { isServer: false }).resolve.alias[SANDBOX],
-});
+/**
+ * The files below src/ that a webpack compile of an import of the module holds.
+ * Next's webpack resolves tsconfig paths before `resolve.alias`, so only a real
+ * compile shows which file a channel gets: this one has the config's webpack
+ * hook, Next's webpack and its paths plugin, and one import.
+ *
+ * The import comes in two forms. Next's compiler rewrites an `@/…` specifier to
+ * a relative path before webpack sees it, so an alias of the specifier alone
+ * does nothing in a real build.
+ */
+const webpackResolves = async (config: Config, form: 'alias' | 'relative'): Promise<string[]> => {
+  const require = createRequire(import.meta.url);
+  const next = require('next/dist/compiled/webpack/webpack.js');
+  const {
+    JsConfigPathsPlugin,
+  } = require('next/dist/build/webpack/plugins/jsconfig-paths-plugin.js');
+  const hooked = config.webpack!(
+    { resolve: { alias: {} }, plugins: [] },
+    { isServer: false, webpack: next.webpack },
+  );
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'nvk-webpack-')));
+  const specifier =
+    form === 'alias' ? SANDBOX : relative(dir, join(APP_ROOT, 'src/novikku/source/sandbox'));
+  writeFileSync(join(dir, 'entry.js'), `import '${specifier}';\n`);
+  const compiler = next.webpack({
+    mode: 'none',
+    context: APP_ROOT,
+    entry: join(dir, 'entry.js'),
+    output: { path: join(dir, 'out') },
+    // The TypeScript files are only resolved, not parsed.
+    module: { noParse: /\.ts$/, rules: [{ test: /\.js$/, resolve: { fullySpecified: false } }] },
+    resolve: {
+      alias: hooked.resolve.alias,
+      extensions: ['.ts', '.js'],
+      plugins: [
+        new JsConfigPathsPlugin({ '@/*': ['./src/*'] }, { baseUrl: APP_ROOT, isImplicit: false }),
+      ],
+    },
+    plugins: hooked.plugins,
+  });
+  try {
+    return await new Promise((done, fail) => {
+      compiler.run((error: Error | null, stats: WebpackStats) => {
+        if (error) return fail(error);
+        if (stats.compilation.errors.length) return fail(stats.compilation.errors[0]);
+        done(
+          [...stats.compilation.modules]
+            .map((module) => relative(APP_ROOT, module.resource ?? ''))
+            .filter((name) => name.startsWith('src/')),
+        );
+      });
+    });
+  } finally {
+    await new Promise((done) => compiler.close(done));
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -145,15 +211,20 @@ describe('the sandbox stub alias', () => {
       ...flagsOf(channel),
       NEXT_PUBLIC_APP_PLATFORM: platformOf(channel),
     });
-    expect(aliasesOf(config)).toEqual({
-      turbopack: STUB,
-      webpack: resolve(APP_ROOT, STUB),
-    });
+    expect(config.turbopack?.resolveAlias?.[SANDBOX]).toBe(STUB);
+    for (const form of ['alias', 'relative'] as const) {
+      await expect(webpackResolves(config, form), form).resolves.toEqual([STUB.slice(2)]);
+    }
   });
 
-  it.each(['github', 'foss'])('keeps the module for %s', async (channel) => {
+  it.each(['github', 'foss'])('keeps the module in both bundlers for %s', async (channel) => {
     const config = await buildConfig({ ...flagsOf(channel), NEXT_PUBLIC_APP_PLATFORM: 'tauri' });
-    expect(aliasesOf(config)).toEqual({ turbopack: undefined, webpack: undefined });
+    expect(config.turbopack?.resolveAlias?.[SANDBOX]).toBeUndefined();
+    for (const form of ['alias', 'relative'] as const) {
+      await expect(webpackResolves(config, form), form).resolves.toEqual([
+        'src/novikku/source/sandbox/index.ts',
+      ]);
+    }
   });
 
   it('is not bypassed: every import of the module uses the aliased specifier', () => {

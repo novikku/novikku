@@ -19,6 +19,9 @@ const appPlatform = process.env['NEXT_PUBLIC_APP_PLATFORM'];
 // NVK -->
 // Build flags and absence (docs/novikku/architecture.md §3.8). The modules a
 // channel leaves out are replaced by stubs, in both bundlers.
+//
+// webpack cannot do it with `resolve.alias`: Next's compiler rewrites an `@/…`
+// specifier to a relative path first. So it swaps the resolved file.
 if (isDev) applyDevDefaults(process.env);
 const nvkStubs = stubbedModules(process.env);
 // NVK <--
@@ -96,7 +99,19 @@ const nextConfig = {
   // NVK <--
   serverExternalPackages: ['isows'],
   allowedDevOrigins: ['192.168.2.120'],
-  webpack: (config, { isServer }) => {
+  // NVK -->
+  // webpack: (config, { isServer }) => {
+  webpack: (config, { isServer, webpack }) => {
+    for (const { specifier, stub } of nvkStubs) {
+      const folder = specifier.replace('@/', 'src/').replaceAll('/', '[\\\\/]');
+      config.plugins.push(
+        new webpack.NormalModuleReplacementPlugin(
+          new RegExp(`[\\\\/]${folder}([\\\\/].*)?$`),
+          path.resolve(__dirname, stub),
+        ),
+      );
+    }
+    // NVK <--
     config.resolve.alias = {
       ...config.resolve.alias,
       nunjucks: 'nunjucks/browser/nunjucks.js',
@@ -119,11 +134,6 @@ const nextConfig = {
             overtype: false,
           }
         : {}),
-      // NVK -->
-      ...Object.fromEntries(
-        nvkStubs.map(({ specifier, stub }) => [specifier, path.resolve(__dirname, stub)]),
-      ),
-      // NVK <--
     };
     return config;
   },
