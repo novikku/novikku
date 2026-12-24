@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "بر پایهٔ Readest {{version}}"
+  "Based on Readest {{version}}": "بر پایهٔ Readest {{version}}",
+  "OPDS catalog": "فهرست OPDS",
+  "Translation service": "سرویس ترجمه",
+  "Speech service": "سرویس گفتار",
+  "New connection": "اتصال جدید",
+  "Changes this device's connection": "اتصال این دستگاه را تغییر می‌دهد",
+  "Switches this connection on": "این اتصال را روشن می‌کند",
+  "Not encrypted (http)": "رمزگذاری‌نشده (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "نشانی پیش از نام سرور اطلاعات ورود دارد. سرور همان است که در بالا نشان داده شده.",
+  "The server name uses non-Latin characters, which can imitate another name.": "نام سرور از نویسه‌های غیرلاتین استفاده می‌کند که می‌تواند نام دیگری را تقلید کند.",
+  "The address can't be read, so it won't be restored.": "نشانی خوانا نیست، بنابراین بازیابی نمی‌شود.",
+  "Not a web address, so it won't be restored.": "نشانی وب نیست، بنابراین بازیابی نمی‌شود.",
+  "This backup connects to servers": "این نسخهٔ پشتیبان به سرورها وصل می‌شود",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "هر سرور را بررسی کنید. فقط موارد تیک‌خورده بازیابی می‌شوند. برای بقیه، این دستگاه تنظیمات خودش را نگه می‌دارد.",
+  "Continue Restore": "ادامهٔ بازیابی"
 }

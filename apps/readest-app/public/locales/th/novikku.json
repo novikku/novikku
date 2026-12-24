@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "พัฒนาจาก Readest {{version}}"
+  "Based on Readest {{version}}": "พัฒนาจาก Readest {{version}}",
+  "OPDS catalog": "แคตตาล็อก OPDS",
+  "Translation service": "บริการแปลภาษา",
+  "Speech service": "บริการเสียงพูด",
+  "New connection": "การเชื่อมต่อใหม่",
+  "Changes this device's connection": "เปลี่ยนการเชื่อมต่อของอุปกรณ์นี้",
+  "Switches this connection on": "เปิดใช้การเชื่อมต่อนี้",
+  "Not encrypted (http)": "ไม่ได้เข้ารหัส (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "ที่อยู่มีข้อมูลลงชื่อเข้าใช้อยู่หน้าชื่อเซิร์ฟเวอร์ เซิร์ฟเวอร์คือที่แสดงด้านบน",
+  "The server name uses non-Latin characters, which can imitate another name.": "ชื่อเซิร์ฟเวอร์ใช้อักขระที่ไม่ใช่อักษรละติน ซึ่งอาจเลียนแบบชื่ออื่นได้",
+  "The address can't be read, so it won't be restored.": "อ่านที่อยู่ไม่ได้ จึงจะไม่กู้คืน",
+  "Not a web address, so it won't be restored.": "ไม่ใช่ที่อยู่เว็บ จึงจะไม่กู้คืน",
+  "This backup connects to servers": "ข้อมูลสำรองนี้เชื่อมต่อกับเซิร์ฟเวอร์",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "ตรวจสอบเซิร์ฟเวอร์แต่ละรายการ จะกู้คืนเฉพาะรายการที่เลือก รายการอื่นอุปกรณ์นี้จะใช้การตั้งค่าเดิม",
+  "Continue Restore": "กู้คืนต่อ"
 }

@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "מבוסס על Readest {{version}}"
+  "Based on Readest {{version}}": "מבוסס על Readest {{version}}",
+  "OPDS catalog": "קטלוג OPDS",
+  "Translation service": "שירות תרגום",
+  "Speech service": "שירות דיבור",
+  "New connection": "חיבור חדש",
+  "Changes this device's connection": "משנה את החיבור של מכשיר זה",
+  "Switches this connection on": "מפעיל את החיבור הזה",
+  "Not encrypted (http)": "לא מוצפן (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "בכתובת יש פרטי התחברות לפני שם השרת. השרת הוא זה שמוצג למעלה.",
+  "The server name uses non-Latin characters, which can imitate another name.": "שם השרת מכיל תווים שאינם לטיניים, שיכולים לחקות שם אחר.",
+  "The address can't be read, so it won't be restored.": "לא ניתן לקרוא את הכתובת, ולכן היא לא תשוחזר.",
+  "Not a web address, so it won't be restored.": "זו אינה כתובת אינטרנט, ולכן היא לא תשוחזר.",
+  "This backup connects to servers": "הגיבוי הזה מתחבר לשרתים",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "בדקו כל שרת. רק המסומנים ישוחזרו. עבור האחרים, המכשיר שומר על ההגדרות שלו.",
+  "Continue Restore": "המשך שחזור"
 }

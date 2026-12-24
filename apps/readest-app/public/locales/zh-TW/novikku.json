@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "基於 Readest {{version}}"
+  "Based on Readest {{version}}": "基於 Readest {{version}}",
+  "OPDS catalog": "OPDS 書庫",
+  "Translation service": "翻譯服務",
+  "Speech service": "語音服務",
+  "New connection": "新連線",
+  "Changes this device's connection": "變更本裝置的連線",
+  "Switches this connection on": "開啟此連線",
+  "Not encrypted (http)": "未加密（http）",
+  "The address has a sign-in before the server name. The server is the one shown above.": "此網址在伺服器名稱前帶有登入資訊。實際伺服器是上方顯示的那個。",
+  "The server name uses non-Latin characters, which can imitate another name.": "伺服器名稱使用了非拉丁字元，可能在模仿其他名稱。",
+  "The address can't be read, so it won't be restored.": "無法讀取此網址，因此不會還原。",
+  "Not a web address, so it won't be restored.": "不是網頁網址，因此不會還原。",
+  "This backup connects to servers": "此備份會連線到伺服器",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "請檢查每個伺服器。只會還原您勾選的項目。其餘項目保留本裝置自己的設定。",
+  "Continue Restore": "繼續還原"
 }

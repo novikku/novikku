@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "Readest {{version}} पर आधारित"
+  "Based on Readest {{version}}": "Readest {{version}} पर आधारित",
+  "OPDS catalog": "OPDS कैटलॉग",
+  "Translation service": "अनुवाद सेवा",
+  "Speech service": "वाणी सेवा",
+  "New connection": "नया कनेक्शन",
+  "Changes this device's connection": "इस डिवाइस का कनेक्शन बदलता है",
+  "Switches this connection on": "यह कनेक्शन चालू करता है",
+  "Not encrypted (http)": "एन्क्रिप्ट नहीं (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "पते में सर्वर के नाम से पहले साइन-इन जानकारी है। सर्वर वही है जो ऊपर दिखाया गया है।",
+  "The server name uses non-Latin characters, which can imitate another name.": "सर्वर के नाम में गैर-लैटिन अक्षर हैं, जो किसी दूसरे नाम की नकल कर सकते हैं।",
+  "The address can't be read, so it won't be restored.": "पता पढ़ा नहीं जा सकता, इसलिए इसे पुनर्स्थापित नहीं किया जाएगा।",
+  "Not a web address, so it won't be restored.": "यह वेब पता नहीं है, इसलिए इसे पुनर्स्थापित नहीं किया जाएगा।",
+  "This backup connects to servers": "यह बैकअप सर्वरों से जुड़ता है",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "हर सर्वर जाँचें। केवल चुने गए ही पुनर्स्थापित होंगे। बाकी के लिए यह डिवाइस अपनी सेटिंग रखेगा।",
+  "Continue Restore": "पुनर्स्थापना जारी रखें"
 }

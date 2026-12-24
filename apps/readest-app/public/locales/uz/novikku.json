@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "Readest {{version}} asosida"
+  "Based on Readest {{version}}": "Readest {{version}} asosida",
+  "OPDS catalog": "OPDS katalogi",
+  "Translation service": "Tarjima xizmati",
+  "Speech service": "Nutq xizmati",
+  "New connection": "Yangi ulanish",
+  "Changes this device's connection": "Ushbu qurilma ulanishini o‘zgartiradi",
+  "Switches this connection on": "Ushbu ulanishni yoqadi",
+  "Not encrypted (http)": "Shifrlanmagan (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "Manzilda server nomidan oldin kirish ma’lumoti bor. Server yuqorida ko‘rsatilganidir.",
+  "The server name uses non-Latin characters, which can imitate another name.": "Server nomida lotincha bo‘lmagan belgilar bor, ular boshqa nomga o‘xshatilishi mumkin.",
+  "The address can't be read, so it won't be restored.": "Manzilni o‘qib bo‘lmaydi, shuning uchun u tiklanmaydi.",
+  "Not a web address, so it won't be restored.": "Bu veb-manzil emas, shuning uchun tiklanmaydi.",
+  "This backup connects to servers": "Ushbu zaxira nusxa serverlarga ulanadi",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "Har bir serverni tekshiring. Faqat belgilanganlari tiklanadi. Qolganlari uchun qurilma o‘z sozlamalarini saqlaydi.",
+  "Continue Restore": "Tiklashni davom ettirish"
 }

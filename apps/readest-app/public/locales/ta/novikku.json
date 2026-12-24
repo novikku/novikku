@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "Readest {{version}} அடிப்படையிலானது"
+  "Based on Readest {{version}}": "Readest {{version}} அடிப்படையிலானது",
+  "OPDS catalog": "OPDS பட்டியல்",
+  "Translation service": "மொழிபெயர்ப்புச் சேவை",
+  "Speech service": "பேச்சுச் சேவை",
+  "New connection": "புதிய இணைப்பு",
+  "Changes this device's connection": "இந்தச் சாதனத்தின் இணைப்பை மாற்றுகிறது",
+  "Switches this connection on": "இந்த இணைப்பை இயக்குகிறது",
+  "Not encrypted (http)": "குறியாக்கம் செய்யப்படவில்லை (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "முகவரியில் சேவையகப் பெயருக்கு முன் உள்நுழைவுத் தகவல் உள்ளது. சேவையகம் மேலே காட்டப்பட்டுள்ளதே.",
+  "The server name uses non-Latin characters, which can imitate another name.": "சேவையகப் பெயரில் லத்தீன் அல்லாத எழுத்துகள் உள்ளன; அவை வேறொரு பெயரைப் போலத் தோன்றலாம்.",
+  "The address can't be read, so it won't be restored.": "முகவரியைப் படிக்க முடியவில்லை, எனவே அது மீட்டமைக்கப்படாது.",
+  "Not a web address, so it won't be restored.": "இது இணைய முகவரி அல்ல, எனவே மீட்டமைக்கப்படாது.",
+  "This backup connects to servers": "இந்தக் காப்புப்பிரதி சேவையகங்களுடன் இணைகிறது",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "ஒவ்வொரு சேவையகத்தையும் சரிபார்க்கவும். நீங்கள் தேர்வு செய்தவை மட்டுமே மீட்டமைக்கப்படும். மற்றவற்றுக்கு, இந்தச் சாதனம் தன் அமைப்புகளையே வைத்திருக்கும்.",
+  "Continue Restore": "மீட்டமைப்பைத் தொடர்"
 }

@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "Βασισμένο στο Readest {{version}}"
+  "Based on Readest {{version}}": "Βασισμένο στο Readest {{version}}",
+  "OPDS catalog": "Κατάλογος OPDS",
+  "Translation service": "Υπηρεσία μετάφρασης",
+  "Speech service": "Υπηρεσία ομιλίας",
+  "New connection": "Νέα σύνδεση",
+  "Changes this device's connection": "Αλλάζει τη σύνδεση αυτής της συσκευής",
+  "Switches this connection on": "Ενεργοποιεί αυτή τη σύνδεση",
+  "Not encrypted (http)": "Χωρίς κρυπτογράφηση (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "Η διεύθυνση έχει στοιχεία σύνδεσης πριν από το όνομα του διακομιστή. Ο διακομιστής είναι αυτός που εμφανίζεται παραπάνω.",
+  "The server name uses non-Latin characters, which can imitate another name.": "Το όνομα του διακομιστή χρησιμοποιεί μη λατινικούς χαρακτήρες, που μπορούν να μιμηθούν άλλο όνομα.",
+  "The address can't be read, so it won't be restored.": "Η διεύθυνση δεν μπορεί να διαβαστεί, οπότε δεν θα επαναφερθεί.",
+  "Not a web address, so it won't be restored.": "Δεν είναι διεύθυνση ιστού, οπότε δεν θα επαναφερθεί.",
+  "This backup connects to servers": "Αυτό το αντίγραφο ασφαλείας συνδέεται σε διακομιστές",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "Ελέγξτε κάθε διακομιστή. Επαναφέρονται μόνο όσους επιλέξετε. Για τους υπόλοιπους, η συσκευή κρατά τις δικές της ρυθμίσεις.",
+  "Continue Restore": "Συνέχεια επαναφοράς"
 }

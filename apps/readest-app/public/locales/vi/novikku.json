@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "Dựa trên Readest {{version}}"
+  "Based on Readest {{version}}": "Dựa trên Readest {{version}}",
+  "OPDS catalog": "Danh mục OPDS",
+  "Translation service": "Dịch vụ dịch thuật",
+  "Speech service": "Dịch vụ giọng đọc",
+  "New connection": "Kết nối mới",
+  "Changes this device's connection": "Thay đổi kết nối của thiết bị này",
+  "Switches this connection on": "Bật kết nối này",
+  "Not encrypted (http)": "Không mã hóa (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "Địa chỉ có thông tin đăng nhập trước tên máy chủ. Máy chủ là tên hiển thị ở trên.",
+  "The server name uses non-Latin characters, which can imitate another name.": "Tên máy chủ dùng ký tự không phải Latinh, có thể giả mạo một tên khác.",
+  "The address can't be read, so it won't be restored.": "Không đọc được địa chỉ nên sẽ không được khôi phục.",
+  "Not a web address, so it won't be restored.": "Không phải địa chỉ web nên sẽ không được khôi phục.",
+  "This backup connects to servers": "Bản sao lưu này kết nối đến máy chủ",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "Hãy kiểm tra từng máy chủ. Chỉ những mục được chọn mới được khôi phục. Với các mục còn lại, thiết bị này giữ cài đặt của mình.",
+  "Continue Restore": "Tiếp tục khôi phục"
 }

@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "Temelji na Readest {{version}}"
+  "Based on Readest {{version}}": "Temelji na Readest {{version}}",
+  "OPDS catalog": "Katalog OPDS",
+  "Translation service": "Prevajalska storitev",
+  "Speech service": "Govorna storitev",
+  "New connection": "Nova povezava",
+  "Changes this device's connection": "Spremeni povezavo te naprave",
+  "Switches this connection on": "Vklopi to povezavo",
+  "Not encrypted (http)": "Ni šifrirano (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "Naslov ima pred imenom strežnika prijavne podatke. Strežnik je zgoraj prikazani.",
+  "The server name uses non-Latin characters, which can imitate another name.": "Ime strežnika uporablja nelatinične znake, ki lahko posnemajo drugo ime.",
+  "The address can't be read, so it won't be restored.": "Naslova ni mogoče prebrati, zato ne bo obnovljen.",
+  "Not a web address, so it won't be restored.": "Ni spletni naslov, zato ne bo obnovljen.",
+  "This backup connects to servers": "Ta varnostna kopija se povezuje s strežniki",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "Preverite vsak strežnik. Obnovijo se samo označeni. Za ostale naprava obdrži svoje nastavitve.",
+  "Continue Restore": "Nadaljuj obnovitev"
 }

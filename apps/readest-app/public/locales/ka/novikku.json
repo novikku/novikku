@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "დაფუძნებულია Readest {{version}}-ზე"
+  "Based on Readest {{version}}": "დაფუძნებულია Readest {{version}}-ზე",
+  "OPDS catalog": "OPDS კატალოგი",
+  "Translation service": "თარგმნის სერვისი",
+  "Speech service": "მეტყველების სერვისი",
+  "New connection": "ახალი კავშირი",
+  "Changes this device's connection": "ცვლის ამ მოწყობილობის კავშირს",
+  "Switches this connection on": "რთავს ამ კავშირს",
+  "Not encrypted (http)": "დაუშიფრავი (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "მისამართში სერვერის სახელის წინ შესვლის მონაცემებია. სერვერი არის ზემოთ ნაჩვენები.",
+  "The server name uses non-Latin characters, which can imitate another name.": "სერვერის სახელი შეიცავს არალათინურ სიმბოლოებს, რომლებმაც შესაძლოა სხვა სახელი მიბაძოს.",
+  "The address can't be read, so it won't be restored.": "მისამართის წაკითხვა ვერ ხერხდება, ამიტომ ის არ აღდგება.",
+  "Not a web address, so it won't be restored.": "ეს არ არის ვებმისამართი, ამიტომ ის არ აღდგება.",
+  "This backup connects to servers": "ეს სარეზერვო ასლი სერვერებს უკავშირდება",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "შეამოწმეთ თითოეული სერვერი. აღდგება მხოლოდ მონიშნული. დანარჩენებისთვის მოწყობილობა საკუთარ პარამეტრებს ინარჩუნებს.",
+  "Continue Restore": "აღდგენის გაგრძელება"
 }

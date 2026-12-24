@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "Bazat pe Readest {{version}}"
+  "Based on Readest {{version}}": "Bazat pe Readest {{version}}",
+  "OPDS catalog": "Catalog OPDS",
+  "Translation service": "Serviciu de traducere",
+  "Speech service": "Serviciu de voce",
+  "New connection": "Conexiune nouă",
+  "Changes this device's connection": "Modifică conexiunea acestui dispozitiv",
+  "Switches this connection on": "Activează această conexiune",
+  "Not encrypted (http)": "Necriptat (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "Adresa conține date de autentificare înaintea numelui serverului. Serverul este cel afișat mai sus.",
+  "The server name uses non-Latin characters, which can imitate another name.": "Numele serverului folosește caractere nelatine, care pot imita alt nume.",
+  "The address can't be read, so it won't be restored.": "Adresa nu poate fi citită, așa că nu va fi restaurată.",
+  "Not a web address, so it won't be restored.": "Nu este o adresă web, așa că nu va fi restaurată.",
+  "This backup connects to servers": "Această copie de rezervă se conectează la servere",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "Verificați fiecare server. Se restaurează doar cele bifate. Pentru celelalte, dispozitivul își păstrează setările.",
+  "Continue Restore": "Continuă restaurarea"
 }

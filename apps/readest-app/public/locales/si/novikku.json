@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "Readest {{version}} මත පදනම්ව"
+  "Based on Readest {{version}}": "Readest {{version}} මත පදනම්ව",
+  "OPDS catalog": "OPDS නාමාවලිය",
+  "Translation service": "පරිවර්තන සේවාව",
+  "Speech service": "කථන සේවාව",
+  "New connection": "නව සම්බන්ධතාවක්",
+  "Changes this device's connection": "මෙම උපාංගයේ සම්බන්ධතාව වෙනස් කරයි",
+  "Switches this connection on": "මෙම සම්බන්ධතාව ක්‍රියාත්මක කරයි",
+  "Not encrypted (http)": "සංකේතනය කර නැත (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "ලිපිනයේ සේවාදායක නමට පෙර පිවිසුම් තොරතුරු ඇත. සේවාදායකය ඉහත පෙන්වා ඇති එකයි.",
+  "The server name uses non-Latin characters, which can imitate another name.": "සේවාදායක නමේ ලතින් නොවන අක්ෂර ඇත, ඒවාට වෙනත් නමක් අනුකරණය කළ හැක.",
+  "The address can't be read, so it won't be restored.": "ලිපිනය කියවිය නොහැකි නිසා එය ප්‍රතිසාධනය නොකෙරේ.",
+  "Not a web address, so it won't be restored.": "වෙබ් ලිපිනයක් නොවන නිසා එය ප්‍රතිසාධනය නොකෙරේ.",
+  "This backup connects to servers": "මෙම උපස්ථය සේවාදායක වෙත සම්බන්ධ වේ",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "එක් එක් සේවාදායකය පරීක්ෂා කරන්න. ඔබ සලකුණු කළ ඒවා පමණක් ප්‍රතිසාධනය වේ. අනෙක් ඒවා සඳහා මෙම උපාංගය තමන්ගේම සැකසුම් තබා ගනී.",
+  "Continue Restore": "ප්‍රතිසාධනය දිගටම කරන්න"
 }

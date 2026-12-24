@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "Readest {{version}}-এর ওপর ভিত্তি করে তৈরি"
+  "Based on Readest {{version}}": "Readest {{version}}-এর ওপর ভিত্তি করে তৈরি",
+  "OPDS catalog": "OPDS ক্যাটালগ",
+  "Translation service": "অনুবাদ পরিষেবা",
+  "Speech service": "বাক্ পরিষেবা",
+  "New connection": "নতুন সংযোগ",
+  "Changes this device's connection": "এই ডিভাইসের সংযোগ বদলে দেয়",
+  "Switches this connection on": "এই সংযোগ চালু করে",
+  "Not encrypted (http)": "এনক্রিপ্ট করা নয় (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "ঠিকানায় সার্ভারের নামের আগে সাইন-ইন তথ্য আছে। সার্ভারটি হলো উপরে দেখানোটি।",
+  "The server name uses non-Latin characters, which can imitate another name.": "সার্ভারের নামে অ-লাতিন অক্ষর আছে, যা অন্য নামের অনুকরণ করতে পারে।",
+  "The address can't be read, so it won't be restored.": "ঠিকানাটি পড়া যাচ্ছে না, তাই এটি পুনরুদ্ধার করা হবে না।",
+  "Not a web address, so it won't be restored.": "এটি ওয়েব ঠিকানা নয়, তাই পুনরুদ্ধার করা হবে না।",
+  "This backup connects to servers": "এই ব্যাকআপ সার্ভারে সংযোগ করে",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "প্রতিটি সার্ভার যাচাই করুন। শুধু টিক দেওয়াগুলো পুনরুদ্ধার হবে। বাকিগুলোর জন্য এই ডিভাইস নিজের সেটিংস রাখবে।",
+  "Continue Restore": "পুনরুদ্ধার চালিয়ে যান"
 }

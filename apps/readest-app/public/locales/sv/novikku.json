@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "Baserad på Readest {{version}}"
+  "Based on Readest {{version}}": "Baserad på Readest {{version}}",
+  "OPDS catalog": "OPDS-katalog",
+  "Translation service": "Översättningstjänst",
+  "Speech service": "Taltjänst",
+  "New connection": "Ny anslutning",
+  "Changes this device's connection": "Ändrar den här enhetens anslutning",
+  "Switches this connection on": "Slår på den här anslutningen",
+  "Not encrypted (http)": "Inte krypterad (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "Adressen har en inloggning före servernamnet. Servern är den som visas ovan.",
+  "The server name uses non-Latin characters, which can imitate another name.": "Servernamnet använder icke-latinska tecken som kan härma ett annat namn.",
+  "The address can't be read, so it won't be restored.": "Adressen kan inte läsas och återställs därför inte.",
+  "Not a web address, so it won't be restored.": "Ingen webbadress, så den återställs inte.",
+  "This backup connects to servers": "Den här säkerhetskopian ansluter till servrar",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "Kontrollera varje server. Bara de du markerar återställs. För övriga behåller enheten sina egna inställningar.",
+  "Continue Restore": "Fortsätt återställa"
 }

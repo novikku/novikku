@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "Створено на основі Readest {{version}}"
+  "Based on Readest {{version}}": "Створено на основі Readest {{version}}",
+  "OPDS catalog": "Каталог OPDS",
+  "Translation service": "Служба перекладу",
+  "Speech service": "Служба озвучення",
+  "New connection": "Нове з’єднання",
+  "Changes this device's connection": "Змінює з’єднання цього пристрою",
+  "Switches this connection on": "Вмикає це з’єднання",
+  "Not encrypted (http)": "Без шифрування (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "Адреса містить дані входу перед назвою сервера. Сервер — той, що показаний вище.",
+  "The server name uses non-Latin characters, which can imitate another name.": "Назва сервера містить нелатинські символи, які можуть імітувати іншу назву.",
+  "The address can't be read, so it won't be restored.": "Адресу неможливо прочитати, тому її не буде відновлено.",
+  "Not a web address, so it won't be restored.": "Це не вебадреса, тому її не буде відновлено.",
+  "This backup connects to servers": "Ця резервна копія підключається до серверів",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "Перевірте кожен сервер. Відновлюються лише позначені. Для інших пристрій зберігає власні налаштування.",
+  "Continue Restore": "Продовжити відновлення"
 }

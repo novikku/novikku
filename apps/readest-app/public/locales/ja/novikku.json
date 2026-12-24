@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "Readest {{version}} をベースにしています"
+  "Based on Readest {{version}}": "Readest {{version}} をベースにしています",
+  "OPDS catalog": "OPDSカタログ",
+  "Translation service": "翻訳サービス",
+  "Speech service": "音声サービス",
+  "New connection": "新しい接続",
+  "Changes this device's connection": "この端末の接続を変更します",
+  "Switches this connection on": "この接続を有効にします",
+  "Not encrypted (http)": "暗号化されていません（http）",
+  "The address has a sign-in before the server name. The server is the one shown above.": "アドレスのサーバー名の前にサインイン情報があります。接続先は上に表示されているサーバーです。",
+  "The server name uses non-Latin characters, which can imitate another name.": "サーバー名にラテン文字以外が使われており、別の名前に似せている可能性があります。",
+  "The address can't be read, so it won't be restored.": "アドレスを読み取れないため、復元されません。",
+  "Not a web address, so it won't be restored.": "ウェブアドレスではないため、復元されません。",
+  "This backup connects to servers": "このバックアップはサーバーに接続します",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "各サーバーを確認してください。チェックしたものだけが復元されます。それ以外は、この端末の設定がそのまま残ります。",
+  "Continue Restore": "復元を続ける"
 }

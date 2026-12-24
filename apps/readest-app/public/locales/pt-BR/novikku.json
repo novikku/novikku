@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "Baseado no Readest {{version}}"
+  "Based on Readest {{version}}": "Baseado no Readest {{version}}",
+  "OPDS catalog": "Catálogo OPDS",
+  "Translation service": "Serviço de tradução",
+  "Speech service": "Serviço de voz",
+  "New connection": "Nova conexão",
+  "Changes this device's connection": "Altera a conexão deste dispositivo",
+  "Switches this connection on": "Ativa esta conexão",
+  "Not encrypted (http)": "Não criptografado (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "O endereço tem um login antes do nome do servidor. O servidor é o mostrado acima.",
+  "The server name uses non-Latin characters, which can imitate another name.": "O nome do servidor usa caracteres não latinos, que podem imitar outro nome.",
+  "The address can't be read, so it won't be restored.": "Não é possível ler o endereço, então ele não será restaurado.",
+  "Not a web address, so it won't be restored.": "Não é um endereço web, então não será restaurado.",
+  "This backup connects to servers": "Este backup se conecta a servidores",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "Confira cada servidor. Só os marcados são restaurados. Para os outros, este dispositivo mantém as próprias configurações.",
+  "Continue Restore": "Continuar restauração"
 }

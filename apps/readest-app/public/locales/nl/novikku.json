@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "Gebaseerd op Readest {{version}}"
+  "Based on Readest {{version}}": "Gebaseerd op Readest {{version}}",
+  "OPDS catalog": "OPDS-catalogus",
+  "Translation service": "Vertaaldienst",
+  "Speech service": "Spraakdienst",
+  "New connection": "Nieuwe verbinding",
+  "Changes this device's connection": "Wijzigt de verbinding van dit apparaat",
+  "Switches this connection on": "Zet deze verbinding aan",
+  "Not encrypted (http)": "Niet versleuteld (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "Het adres bevat aanmeldgegevens vóór de servernaam. De server is de hierboven getoonde.",
+  "The server name uses non-Latin characters, which can imitate another name.": "De servernaam gebruikt niet-Latijnse tekens, die een andere naam kunnen nabootsen.",
+  "The address can't be read, so it won't be restored.": "Het adres kan niet worden gelezen en wordt daarom niet hersteld.",
+  "Not a web address, so it won't be restored.": "Geen webadres, dus wordt het niet hersteld.",
+  "This backup connects to servers": "Deze back-up maakt verbinding met servers",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "Controleer elke server. Alleen de aangevinkte worden hersteld. Voor de andere behoudt dit apparaat zijn eigen instellingen.",
+  "Continue Restore": "Herstellen voortzetten"
 }

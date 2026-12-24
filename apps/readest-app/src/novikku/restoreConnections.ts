@@ -1,0 +1,528 @@
+/**
+ * What a restored backup would connect to (P0-13). A backup file can come from
+ * anyone, so restoring one asks before it adds, replaces or switches on a server
+ * connection. These functions compare the device's settings with the merged
+ * result of the restore, which is what would be written, and put the device's
+ * own values back for whatever was not approved.
+ */
+import type { FileEntry } from '@zip.js/zip.js';
+import { NEODB_DEFAULT_SERVER, READWISE_API_BASE_URL } from '@/services/constants';
+import { DEFAULT_AI_SETTINGS } from '@/services/ai/constants';
+import type { SystemSettings } from '@/types/settings';
+
+export type ConnectionKind =
+  | 'kosync'
+  | 'bookorbit'
+  | 'grimmory'
+  | 'readwise'
+  | 'hardcover'
+  | 'pagebound'
+  | 'notion'
+  | 's3'
+  | 'webdav'
+  | 'neodb'
+  | 'icloud'
+  | 'openrouter'
+  | 'aiGateway'
+  | 'ollama'
+  | 'opds'
+  | 'audiobookshelf'
+  | 'translator'
+  | 'tts';
+
+export interface ServerAddress {
+  /** As the request would name it: ASCII, with the port, without any sign-in. */
+  host: string;
+  scheme: string;
+  /** Has a sign-in before the host, which can pass for the server's name. */
+  userinfo: boolean;
+  /** Has a non-Latin name, which can look like another one. */
+  lookalike: boolean;
+  /** Set when there is no server to name; such a connection is never restored. */
+  problem: 'unreadable' | 'not-web' | null;
+}
+
+export interface ConnectionChange {
+  /** Identifies exactly this connection. Holds sign-ins: never show or log it. */
+  id: string;
+  kind: ConnectionKind;
+  /** Null for iCloud, which has no address. */
+  server: ServerAddress | null;
+  isNew: boolean;
+  turnsOn: boolean;
+  blocked: boolean;
+}
+
+type Loose = Record<string, unknown>;
+
+const isObject = (value: unknown): value is Loose =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const get = (from: unknown, path: string): unknown =>
+  path.split('.').reduce<unknown>((at, key) => (isObject(at) ? at[key] : undefined), from);
+
+const isBlank = (value: unknown) =>
+  value === undefined || value === null || (typeof value === 'string' && !value.trim());
+
+export function readAddress(input: unknown): ServerAddress {
+  const none = { host: '', scheme: '', userinfo: false, lookalike: false };
+  if (typeof input !== 'string') return { ...none, problem: 'unreadable' };
+  try {
+    const url = new URL(input);
+    const scheme = url.protocol.slice(0, -1);
+    if (scheme !== 'http' && scheme !== 'https') return { ...none, scheme, problem: 'not-web' };
+    // Clients append their paths to the address: that must not change the host.
+    const appended = new URL(`${input.replace(/\/+$/, '')}/p`);
+    if (!url.host || appended.host !== url.host) return { ...none, problem: 'unreadable' };
+    return {
+      host: url.host,
+      scheme,
+      userinfo: !!(url.username || url.password),
+      lookalike: url.hostname.split('.').some((label) => label.startsWith('xn--')),
+      problem: null,
+    };
+  } catch {
+    return { ...none, problem: 'unreadable' };
+  }
+}
+
+/** The same address written two ways compares equal. */
+const canonical = (address: unknown): unknown => {
+  if (typeof address !== 'string') return address;
+  try {
+    return new URL(address).href.replace(/\/+$/, '');
+  } catch {
+    return address;
+  }
+};
+
+/** Custom headers in one order; anything that isn't an object counts as it is. */
+const headersOf = (value: unknown) => {
+  if (!isObject(value)) return value || null;
+  const entries = Object.entries(value).sort(([a], [b]) => a.localeCompare(b));
+  return entries.length ? entries : null;
+};
+
+interface Group {
+  kind: ConnectionKind;
+  slice: keyof SystemSettings;
+  /** The setting that holds the address; absent for a service with a fixed one. */
+  address?: string;
+  /** Used when the address is left blank, or always when there is no setting. */
+  fallback?: string;
+  /** What names the account. */
+  account: string[];
+  /** The other credentials: they name it when the above are blank. */
+  secrets: string[];
+  /** Other settings that change where the data goes, and how to read a blank one. */
+  target?: [path: string, read: (value: unknown) => unknown][];
+  /** Settings the connection carries that change nothing about it. */
+  display?: string[];
+  /** Has `allowSelfSignedCert`. */
+  tls?: boolean;
+}
+
+// Each server connection `backupService` restores, plus the two it merges from
+// any backup: the AI Gateway key and the Ollama address.
+const GROUPS: Group[] = [
+  {
+    kind: 'kosync',
+    slice: 'kosync',
+    address: 'kosync.serverUrl',
+    account: ['kosync.username'],
+    secrets: ['kosync.userkey', 'kosync.password'],
+    tls: true,
+  },
+  {
+    kind: 'bookorbit',
+    slice: 'bookorbit',
+    address: 'bookorbit.serverUrl',
+    account: ['bookorbit.username', 'bookorbit.apiKey'],
+    secrets: ['bookorbit.userkey', 'bookorbit.password'],
+    tls: true,
+  },
+  {
+    kind: 'grimmory',
+    slice: 'grimmory',
+    address: 'grimmory.serverUrl',
+    account: ['grimmory.username'],
+    secrets: ['grimmory.password'],
+    tls: true,
+  },
+  {
+    kind: 'readwise',
+    slice: 'readwise',
+    address: 'readwise.baseUrl',
+    fallback: READWISE_API_BASE_URL,
+    account: ['readwise.accessToken'],
+    secrets: [],
+  },
+  {
+    kind: 'hardcover',
+    slice: 'hardcover',
+    fallback: 'https://api.hardcover.app',
+    account: ['hardcover.accessToken', 'hardcover.oauth.accessToken'],
+    secrets: ['hardcover.oauth'],
+  },
+  {
+    kind: 'pagebound',
+    slice: 'pagebound',
+    fallback: 'https://pagebound.co',
+    account: ['pagebound.refreshToken', 'pagebound.apiToken'],
+    secrets: [],
+    display: ['pagebound.email'],
+  },
+  {
+    kind: 'notion',
+    slice: 'notion',
+    fallback: 'https://api.notion.com',
+    account: ['notion.accessToken'],
+    secrets: [],
+    target: [['notion.databaseId', (value) => value]],
+  },
+  {
+    kind: 's3',
+    slice: 's3',
+    address: 's3.endpoint',
+    account: ['s3.accessKeyId'],
+    secrets: ['s3.secretAccessKey'],
+    target: [
+      ['s3.bucket', (value) => value],
+      ['s3.region', (value) => value || 'auto'],
+    ],
+  },
+  {
+    kind: 'webdav',
+    slice: 'webdav',
+    address: 'webdav.serverUrl',
+    account: ['webdav.username'],
+    secrets: ['webdav.password'],
+    target: [['webdav.rootPath', (value) => String(value ?? '').replace(/^\/+|\/+$/g, '')]],
+  },
+  {
+    kind: 'neodb',
+    slice: 'neodb',
+    address: 'neodb.server',
+    fallback: NEODB_DEFAULT_SERVER,
+    account: ['neodb.accessToken'],
+    secrets: ['neodb.client'],
+    display: ['neodb.username'],
+  },
+  {
+    kind: 'openrouter',
+    slice: 'aiSettings',
+    address: 'aiSettings.openrouterBaseUrl',
+    fallback: DEFAULT_AI_SETTINGS.openrouterBaseUrl,
+    account: ['aiSettings.openrouterApiKey'],
+    secrets: [],
+  },
+  {
+    kind: 'aiGateway',
+    slice: 'aiSettings',
+    fallback: 'https://ai-gateway.vercel.sh',
+    account: ['aiSettings.aiGatewayApiKey'],
+    secrets: [],
+  },
+  {
+    kind: 'ollama',
+    slice: 'aiSettings',
+    address: 'aiSettings.ollamaBaseUrl',
+    fallback: DEFAULT_AI_SETTINGS.ollamaBaseUrl,
+    account: [],
+    secrets: [],
+  },
+];
+
+// Every setting read above, so that a test notices one `backupService` adds.
+export const READ_PATHS: ReadonlySet<string> = new Set(
+  GROUPS.flatMap((group) => [
+    `${group.slice}.enabled`,
+    `${group.slice}.customHeaders`,
+    ...(group.address ? [group.address] : []),
+    ...group.account,
+    ...group.secrets,
+    ...(group.target ?? []).map(([path]) => path),
+    ...(group.display ?? []),
+  ]),
+);
+
+/** The settings that name the account, or all its credentials when they are blank. */
+const identity = (names: unknown[], secrets: unknown[]) => (names.some(Boolean) ? names : secrets);
+
+const readGroup = (group: Group, settings: SystemSettings) => {
+  const stored = group.address ? get(settings, group.address) : undefined;
+  const address = isBlank(stored) ? (group.fallback ?? '') : stored;
+  const values = (paths: string[]) => paths.map((path) => get(settings, path) || '');
+  const account = values(group.account);
+  const secrets = values(group.secrets);
+  const signedIn = [...account, ...secrets].some(Boolean);
+  const slice = get(settings, group.slice);
+  return {
+    address,
+    signature: JSON.stringify([
+      canonical(address),
+      identity(account, secrets),
+      group.target?.map(([path, read]) => read(get(settings, path))),
+    ]),
+    headers: JSON.stringify(headersOf(get(slice, 'customHeaders'))),
+    enabled: !!get(slice, 'enabled'),
+    relaxed: !!group.tls && get(slice, 'allowSelfSignedCert') !== false,
+    signedIn,
+    configured: signedIn || !isBlank(stored) || (!group.account.length && !!address),
+  };
+};
+
+const groupChange = (group: Group, current: SystemSettings, merged: SystemSettings) => {
+  const own = readGroup(group, current);
+  const next = readGroup(group, merged);
+  if (!next.configured) return null;
+  const isNew = !own.configured || (next.signedIn && !own.signedIn);
+  const turnsOn = next.enabled && !own.enabled;
+  const differs =
+    (next.signedIn && !own.signedIn) ||
+    own.signature !== next.signature ||
+    own.headers !== next.headers ||
+    (next.relaxed && !own.relaxed);
+  if (!turnsOn && !differs) return null;
+  const server = readAddress(next.address);
+  return {
+    id: JSON.stringify([group.kind, next.signature, next.headers, next.enabled, next.relaxed]),
+    kind: group.kind,
+    server,
+    isNew,
+    turnsOn,
+    blocked: !!server.problem,
+  } satisfies ConnectionChange;
+};
+
+interface List {
+  kind: ConnectionKind;
+  key: 'opdsCatalogs' | 'absServers' | 'customTranslators' | 'customTTSServices';
+  /** Undefined for an entry that runs on the device. */
+  address: (entry: Loose) => unknown;
+  account: string[];
+  secrets: string[];
+  tls?: boolean;
+}
+
+const LISTS: List[] = [
+  {
+    kind: 'opds',
+    key: 'opdsCatalogs',
+    address: (entry) => entry['url'] ?? '',
+    account: ['username', 'accessToken'],
+    secrets: ['password'],
+    tls: true,
+  },
+  {
+    kind: 'audiobookshelf',
+    key: 'absServers',
+    address: (entry) => entry['url'] ?? '',
+    // The tokens are what signs in, whatever the username says.
+    account: ['accessToken', 'refreshToken', 'username'],
+    secrets: ['password'],
+  },
+  {
+    kind: 'translator',
+    key: 'customTranslators',
+    address: (entry) => {
+      if (entry['type'] === 'apple-intelligence') return undefined;
+      return entry['type'] === 'deepl' ? 'https://api.deepl.com' : (entry['baseUrl'] ?? '');
+    },
+    account: ['apiKey'],
+    secrets: [],
+  },
+  {
+    kind: 'tts',
+    key: 'customTTSServices',
+    address: (entry) => entry['baseUrl'] ?? '',
+    account: ['apiKey'],
+    secrets: [],
+  },
+];
+
+const entriesOf = (list: unknown): Loose[] => (Array.isArray(list) ? list.filter(isObject) : []);
+
+const readEntry = (list: List, entry: Loose) => {
+  const address = list.address(entry);
+  return {
+    id: entry['id'],
+    address,
+    signature: JSON.stringify([
+      canonical(address),
+      entry['type'],
+      identity(
+        list.account.map((key) => entry[key] || ''),
+        list.secrets.map((key) => entry[key] || ''),
+      ),
+      headersOf(entry['customHeaders']),
+    ]),
+    enabled: !entry['disabled'],
+    relaxed: !!list.tls && entry['allowSelfSignedCert'] !== false,
+  };
+};
+
+/**
+ * A deleted entry is not asked about, but the app can still look one up by its
+ * id, so it is restored only for a connection the device already knows.
+ */
+const dropUnknownDeleted = (list: List, current: SystemSettings, entries: unknown) => {
+  if (!Array.isArray(entries)) return entries;
+  const known = new Set(entriesOf(current[list.key]).map((e) => readEntry(list, e).signature));
+  return entries.filter(
+    (entry) =>
+      !isObject(entry) || !entry['deletedAt'] || known.has(readEntry(list, entry).signature),
+  );
+};
+
+/** The entries of one list that would connect somewhere the device doesn't. */
+const listChanges = (list: List, current: SystemSettings, merged: SystemSettings) => {
+  const own = entriesOf(current[list.key])
+    .filter((entry) => !entry['deletedAt'])
+    .map((entry) => readEntry(list, entry));
+  return entriesOf(merged[list.key]).flatMap((entry) => {
+    if (entry['deletedAt']) return [];
+    const next = readEntry(list, entry);
+    if (next.address === undefined) return [];
+    const same = own.filter((o) => o.signature === next.signature);
+    if (same.some((o) => (o.enabled || !next.enabled) && (o.relaxed || !next.relaxed))) {
+      return [];
+    }
+    const known = own.filter(
+      (o) => o.id === next.id || canonical(o.address) === canonical(next.address),
+    );
+    const server = readAddress(next.address);
+    const change: ConnectionChange = {
+      id: JSON.stringify([list.kind, next.id, next.signature, next.enabled, next.relaxed]),
+      kind: list.kind,
+      server,
+      isNew: !known.length,
+      turnsOn: next.enabled && !known.some((o) => o.enabled),
+      blocked: !!server.problem,
+    };
+    return [{ change, entry }];
+  });
+};
+
+/** What JSON keeps is what gets written, so compare that. */
+const asWritten = (settings: SystemSettings): SystemSettings =>
+  JSON.parse(JSON.stringify(settings));
+
+export function findConnectionChanges(
+  current: SystemSettings,
+  restored: SystemSettings,
+): ConnectionChange[] {
+  const merged = asWritten(restored);
+  const changes: ConnectionChange[] = GROUPS.flatMap((group) => {
+    return groupChange(group, current, merged) ?? [];
+  });
+  // The OS account is the sign-in, so switching iCloud on is all there is to it.
+  if (merged.icloud?.enabled && !current.icloud?.enabled) {
+    changes.push({
+      id: 'icloud',
+      kind: 'icloud',
+      server: null,
+      isNew: false,
+      turnsOn: true,
+      blocked: false,
+    });
+  }
+  for (const list of LISTS) {
+    changes.push(...listChanges(list, current, merged).map(({ change }) => change));
+  }
+  // The same entry twice is one question.
+  return [...new Map(changes.map((change) => [change.id, change])).values()];
+}
+
+const putBack = (to: Loose, from: Loose, key: string) => {
+  if (from[key] === undefined) delete to[key];
+  else to[key] = structuredClone(from[key]);
+};
+
+/**
+ * The restore's result with the device's own values for every connection change
+ * that is not in `approved`. Works from what would be written now, so anything
+ * that wasn't asked about stays out.
+ */
+export function keepDeviceConnections(
+  current: SystemSettings,
+  restored: SystemSettings,
+  approved: ReadonlySet<string>,
+): SystemSettings {
+  const result = structuredClone(restored);
+  const out = result as unknown as Loose;
+  const own = current as unknown as Loose;
+  const declined = findConnectionChanges(current, restored).filter(
+    (change) => change.blocked || !approved.has(change.id),
+  );
+  const kinds = new Set(declined.map((change) => change.kind));
+
+  for (const group of GROUPS) {
+    if (!kinds.has(group.kind)) continue;
+    if (group.slice !== 'aiSettings') {
+      putBack(out, own, group.slice);
+      continue;
+    }
+    // AI shares one settings object with much else: put back its connection,
+    // and whether and where it is switched on.
+    const ai = (out['aiSettings'] ??= {}) as Loose;
+    const ownAi = (own['aiSettings'] ?? {}) as Loose;
+    const paths = [...(group.address ? [group.address] : []), ...group.account];
+    for (const path of paths) putBack(ai, ownAi, path.split('.')[1]!);
+    putBack(ai, ownAi, 'enabled');
+    putBack(ai, ownAi, 'provider');
+  }
+  if (kinds.has('icloud')) putBack(out, own, 'icloud');
+
+  // A list with anything declined stays the device's, plus the approved entries.
+  const written = asWritten(restored);
+  for (const list of LISTS) {
+    if (!kinds.has(list.kind)) continue;
+    const kept = [...((own[list.key] as Loose[] | undefined) ?? [])];
+    for (const { change, entry } of listChanges(list, current, written)) {
+      if (change.blocked || !approved.has(change.id)) continue;
+      const at = kept.findIndex((existing) => existing['id'] === entry['id']);
+      if (at < 0) kept.push(entry);
+      else kept[at] = entry;
+    }
+    out[list.key] = kept;
+  }
+  for (const list of LISTS) {
+    if (out[list.key] !== undefined) {
+      out[list.key] = dropUnknownDeleted(list, current, out[list.key]);
+    }
+  }
+  return result;
+}
+
+/** Asks about the connections; resolves to the approved ids, or null to cancel. */
+export type ConfirmConnections = (
+  changes: ConnectionChange[],
+) => Promise<ReadonlySet<string> | null>;
+
+/**
+ * Runs before a restore writes anything. Without someone to ask, nothing is
+ * approved. A settings file that can't be read or merged asks nothing: the
+ * restore reports it when it gets there.
+ */
+export async function askAboutConnections(
+  entry: FileEntry | undefined,
+  loadSettings: () => Promise<SystemSettings>,
+  merge: (current: SystemSettings, backup: Partial<SystemSettings>) => SystemSettings,
+  confirm?: ConfirmConnections,
+): Promise<ReadonlySet<string> | null> {
+  const none = new Set<string>();
+  if (!entry || !confirm) return none;
+  let changes: ConnectionChange[];
+  try {
+    const { Uint8ArrayWriter } = await import('@zip.js/zip.js');
+    const data = await entry.getData!(new Uint8ArrayWriter());
+    const backup: Partial<SystemSettings> = JSON.parse(new TextDecoder().decode(data));
+    const current = await loadSettings();
+    changes = findConnectionChanges(current, merge(current, backup));
+  } catch (error) {
+    console.warn('Could not read the connections in the backup:', error);
+    return none;
+  }
+  return changes.length ? confirm(changes) : none;
+}

@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "A Readest {{version}} alapján"
+  "Based on Readest {{version}}": "A Readest {{version}} alapján",
+  "OPDS catalog": "OPDS-katalógus",
+  "Translation service": "Fordítószolgáltatás",
+  "Speech service": "Beszédszolgáltatás",
+  "New connection": "Új kapcsolat",
+  "Changes this device's connection": "Módosítja az eszköz kapcsolatát",
+  "Switches this connection on": "Bekapcsolja ezt a kapcsolatot",
+  "Not encrypted (http)": "Nincs titkosítva (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "A címben bejelentkezési adat áll a kiszolgáló neve előtt. A kiszolgáló a fent látható.",
+  "The server name uses non-Latin characters, which can imitate another name.": "A kiszolgáló neve nem latin karaktereket használ, amelyek más nevet utánozhatnak.",
+  "The address can't be read, so it won't be restored.": "A cím nem olvasható, ezért nem lesz visszaállítva.",
+  "Not a web address, so it won't be restored.": "Nem webcím, ezért nem lesz visszaállítva.",
+  "This backup connects to servers": "Ez a biztonsági mentés kiszolgálókhoz csatlakozik",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "Ellenőrizze az összes kiszolgálót. Csak a bejelöltek állnak vissza. A többinél az eszköz megtartja a saját beállításait.",
+  "Continue Restore": "Visszaállítás folytatása"
 }

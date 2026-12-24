@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "Berbasis Readest {{version}}"
+  "Based on Readest {{version}}": "Berbasis Readest {{version}}",
+  "OPDS catalog": "Katalog OPDS",
+  "Translation service": "Layanan terjemahan",
+  "Speech service": "Layanan suara",
+  "New connection": "Koneksi baru",
+  "Changes this device's connection": "Mengubah koneksi perangkat ini",
+  "Switches this connection on": "Mengaktifkan koneksi ini",
+  "Not encrypted (http)": "Tidak terenkripsi (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "Alamat memiliki data masuk sebelum nama server. Servernya adalah yang ditampilkan di atas.",
+  "The server name uses non-Latin characters, which can imitate another name.": "Nama server memakai karakter non-Latin, yang dapat meniru nama lain.",
+  "The address can't be read, so it won't be restored.": "Alamat tidak dapat dibaca, sehingga tidak akan dipulihkan.",
+  "Not a web address, so it won't be restored.": "Bukan alamat web, sehingga tidak akan dipulihkan.",
+  "This backup connects to servers": "Cadangan ini terhubung ke server",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "Periksa setiap server. Hanya yang Anda centang yang dipulihkan. Untuk yang lain, perangkat ini mempertahankan pengaturannya sendiri.",
+  "Continue Restore": "Lanjutkan pemulihan"
 }

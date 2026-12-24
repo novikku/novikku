@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "基于 Readest {{version}}"
+  "Based on Readest {{version}}": "基于 Readest {{version}}",
+  "OPDS catalog": "OPDS 书库",
+  "Translation service": "翻译服务",
+  "Speech service": "语音服务",
+  "New connection": "新连接",
+  "Changes this device's connection": "更改本设备的连接",
+  "Switches this connection on": "开启此连接",
+  "Not encrypted (http)": "未加密（http）",
+  "The address has a sign-in before the server name. The server is the one shown above.": "该地址在服务器名称前带有登录信息。实际服务器是上面显示的那个。",
+  "The server name uses non-Latin characters, which can imitate another name.": "服务器名称使用了非拉丁字符，可能在模仿其他名称。",
+  "The address can't be read, so it won't be restored.": "无法读取该地址，因此不会恢复。",
+  "Not a web address, so it won't be restored.": "不是网页地址，因此不会恢复。",
+  "This backup connects to servers": "此备份会连接到服务器",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "请检查每个服务器。只恢复您勾选的项目。其余项目保留本设备自己的设置。",
+  "Continue Restore": "继续恢复"
 }

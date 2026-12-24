@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "مبني على Readest {{version}}"
+  "Based on Readest {{version}}": "مبني على Readest {{version}}",
+  "OPDS catalog": "فهرس OPDS",
+  "Translation service": "خدمة الترجمة",
+  "Speech service": "خدمة النطق",
+  "New connection": "اتصال جديد",
+  "Changes this device's connection": "يغيّر اتصال هذا الجهاز",
+  "Switches this connection on": "يشغّل هذا الاتصال",
+  "Not encrypted (http)": "غير مشفّر (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "يحتوي العنوان على بيانات دخول قبل اسم الخادم. الخادم هو المعروض أعلاه.",
+  "The server name uses non-Latin characters, which can imitate another name.": "يستخدم اسم الخادم أحرفًا غير لاتينية قد تقلّد اسمًا آخر.",
+  "The address can't be read, so it won't be restored.": "تتعذر قراءة العنوان، لذا لن تتم استعادته.",
+  "Not a web address, so it won't be restored.": "ليس عنوان ويب، لذا لن تتم استعادته.",
+  "This backup connects to servers": "تتصل هذه النسخة الاحتياطية بخوادم",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "تحقّق من كل خادم. لا يُستعاد إلا ما تحدّده. أما البقية فيحتفظ هذا الجهاز بإعداداته الخاصة.",
+  "Continue Restore": "متابعة الاستعادة"
 }

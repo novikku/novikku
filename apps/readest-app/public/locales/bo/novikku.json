@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "Readest {{version}} གཞིར་བཟུང་བ།"
+  "Based on Readest {{version}}": "Readest {{version}} གཞིར་བཟུང་བ།",
+  "OPDS catalog": "OPDS དཀར་ཆག",
+  "Translation service": "ཡིག་སྒྱུར་ཞབས་ཞུ།",
+  "Speech service": "སྐད་སྒྲའི་ཞབས་ཞུ།",
+  "New connection": "མཐུད་ལམ་གསར་པ།",
+  "Changes this device's connection": "སྒྲིག་ཆས་འདིའི་མཐུད་ལམ་བརྗེ་བ།",
+  "Switches this connection on": "མཐུད་ལམ་འདི་ཁ་ཕྱེ་བ།",
+  "Not encrypted (http)": "གསང་སྡོམ་མེད། (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "ཁ་བྱང་ནང་ཞབས་ཞུ་ཆས་ཀྱི་མིང་སྔོན་དུ་ནང་འཛུལ་ཆ་འཕྲིན་འདུག ཞབས་ཞུ་ཆས་ནི་གོང་དུ་བསྟན་པ་དེ་རེད།",
+  "The server name uses non-Latin characters, which can imitate another name.": "ཞབས་ཞུ་ཆས་ཀྱི་མིང་ནང་ལ་ཏིན་མིན་པའི་ཡིག་འབྲུ་བེད་སྤྱད་འདུག དེས་མིང་གཞན་ཞིག་ལ་ལད་ཟློས་བྱེད་སྲིད།",
+  "The address can't be read, so it won't be restored.": "ཁ་བྱང་ཀློག་མི་ཐུབ་པས་སླར་གསོ་མི་བྱེད།",
+  "Not a web address, so it won't be restored.": "དྲ་བའི་ཁ་བྱང་མིན་པས་སླར་གསོ་མི་བྱེད།",
+  "This backup connects to servers": "གྲབས་ཉར་འདི་ཞབས་ཞུ་ཆས་ལ་མཐུད་ཀྱི་འདུག",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "ཞབས་ཞུ་ཆས་རེ་རེར་ཞིབ་བཤེར་བྱོས། འདེམས་པ་དག་ཁོ་ན་སླར་གསོ་བྱེད། གཞན་དག་གི་དོན་དུ་སྒྲིག་ཆས་འདིས་རང་གི་སྒྲིག་འགོད་ཉར་རྒྱུ་རེད།",
+  "Continue Restore": "སླར་གསོ་མུ་མཐུད་པ།"
 }

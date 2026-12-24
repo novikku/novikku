@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "Berdasarkan Readest {{version}}"
+  "Based on Readest {{version}}": "Berdasarkan Readest {{version}}",
+  "OPDS catalog": "Katalog OPDS",
+  "Translation service": "Perkhidmatan terjemahan",
+  "Speech service": "Perkhidmatan suara",
+  "New connection": "Sambungan baharu",
+  "Changes this device's connection": "Menukar sambungan peranti ini",
+  "Switches this connection on": "Menghidupkan sambungan ini",
+  "Not encrypted (http)": "Tidak disulitkan (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "Alamat mempunyai maklumat log masuk sebelum nama pelayan. Pelayan ialah yang ditunjukkan di atas.",
+  "The server name uses non-Latin characters, which can imitate another name.": "Nama pelayan menggunakan aksara bukan Latin yang boleh meniru nama lain.",
+  "The address can't be read, so it won't be restored.": "Alamat tidak dapat dibaca, jadi ia tidak akan dipulihkan.",
+  "Not a web address, so it won't be restored.": "Bukan alamat web, jadi ia tidak akan dipulihkan.",
+  "This backup connects to servers": "Sandaran ini bersambung ke pelayan",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "Semak setiap pelayan. Hanya yang anda tandakan dipulihkan. Untuk yang lain, peranti ini mengekalkan tetapannya sendiri.",
+  "Continue Restore": "Teruskan pemulihan"
 }

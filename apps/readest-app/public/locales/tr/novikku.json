@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "Readest {{version}} tabanlıdır"
+  "Based on Readest {{version}}": "Readest {{version}} tabanlıdır",
+  "OPDS catalog": "OPDS kataloğu",
+  "Translation service": "Çeviri hizmeti",
+  "Speech service": "Konuşma hizmeti",
+  "New connection": "Yeni bağlantı",
+  "Changes this device's connection": "Bu cihazın bağlantısını değiştirir",
+  "Switches this connection on": "Bu bağlantıyı açar",
+  "Not encrypted (http)": "Şifrelenmemiş (http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "Adreste sunucu adından önce oturum bilgisi var. Sunucu yukarıda gösterilendir.",
+  "The server name uses non-Latin characters, which can imitate another name.": "Sunucu adı, başka bir adı taklit edebilecek Latin dışı karakterler içeriyor.",
+  "The address can't be read, so it won't be restored.": "Adres okunamadığı için geri yüklenmeyecek.",
+  "Not a web address, so it won't be restored.": "Web adresi olmadığı için geri yüklenmeyecek.",
+  "This backup connects to servers": "Bu yedek sunuculara bağlanıyor",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "Her sunucuyu kontrol edin. Yalnızca işaretledikleriniz geri yüklenir. Diğerleri için bu cihaz kendi ayarlarını korur.",
+  "Continue Restore": "Geri yüklemeye devam et"
 }

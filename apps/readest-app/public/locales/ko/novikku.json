@@ -1,3 +1,17 @@
 {
-  "Based on Readest {{version}}": "Readest {{version}} 기반"
+  "Based on Readest {{version}}": "Readest {{version}} 기반",
+  "OPDS catalog": "OPDS 카탈로그",
+  "Translation service": "번역 서비스",
+  "Speech service": "음성 서비스",
+  "New connection": "새 연결",
+  "Changes this device's connection": "이 기기의 연결을 변경합니다",
+  "Switches this connection on": "이 연결을 켭니다",
+  "Not encrypted (http)": "암호화되지 않음(http)",
+  "The address has a sign-in before the server name. The server is the one shown above.": "주소의 서버 이름 앞에 로그인 정보가 있습니다. 서버는 위에 표시된 서버입니다.",
+  "The server name uses non-Latin characters, which can imitate another name.": "서버 이름에 라틴 문자가 아닌 문자가 있어 다른 이름을 흉내 낼 수 있습니다.",
+  "The address can't be read, so it won't be restored.": "주소를 읽을 수 없어 복원되지 않습니다.",
+  "Not a web address, so it won't be restored.": "웹 주소가 아니므로 복원되지 않습니다.",
+  "This backup connects to servers": "이 백업은 서버에 연결합니다",
+  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "각 서버를 확인하세요. 선택한 항목만 복원됩니다. 나머지는 이 기기의 설정이 그대로 유지됩니다.",
+  "Continue Restore": "복원 계속"
 }
