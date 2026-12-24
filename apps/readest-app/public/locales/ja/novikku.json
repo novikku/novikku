@@ -13,9 +13,18 @@
   "Not encrypted (http)": "暗号化されていません（http）",
   "The address has a sign-in before the server name. The server is the one shown above.": "アドレスのサーバー名の前にサインイン情報があります。接続先は上に表示されているサーバーです。",
   "The server name uses non-Latin characters, which can imitate another name.": "サーバー名にラテン文字以外が使われており、別の名前に似せている可能性があります。",
-  "The address can't be read, so it won't be restored.": "アドレスを読み取れないため、復元されません。",
-  "Not a web address, so it won't be restored.": "ウェブアドレスではないため、復元されません。",
-  "This backup connects to servers": "このバックアップはサーバーに接続します",
-  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "各サーバーを確認してください。チェックしたものだけが復元されます。それ以外は、この端末の設定がそのまま残ります。",
-  "Continue Restore": "復元を続ける"
+  "Continue Restore": "復元を続ける",
+  "Custom style for the app": "アプリ用のカスタムスタイル",
+  "Custom style for books": "書籍用のカスタムスタイル",
+  "Signs in with a different account or key": "別のアカウントまたはキーでサインインします",
+  "Stores your data in a different place": "データを別の場所に保存します",
+  "Accepts certificates that can't be verified": "検証できない証明書を受け入れます",
+  "Sends extra headers with each request": "リクエストのたびに追加のヘッダーを送信します",
+  "Can load pictures and fonts from the internet": "インターネットから画像やフォントを読み込む可能性があります",
+  "Changes how the app looks": "アプリの外観が変わります",
+  "The address can't be used, so it won't be restored. It may be missing https://.": "このアドレスは使用できないため、復元されません。https:// が抜けている可能性があります。",
+  "Check before restoring": "復元する前に確認",
+  "This backup connects to servers or changes custom styles. Only what you tick is restored. For the rest, this device keeps its own settings.": "このバックアップはサーバーに接続するか、カスタムスタイルを変更します。チェックしたものだけが復元されます。それ以外は、この端末の設定がそのまま残ります。",
+  "{{count}} connections were not restored. This device kept its own settings._other": "{{count}} 件の接続は復元されませんでした。この端末の設定はそのままです。",
+  "Custom styles you did not tick were not restored.": "チェックしなかったカスタムスタイルは復元されませんでした。"
 }

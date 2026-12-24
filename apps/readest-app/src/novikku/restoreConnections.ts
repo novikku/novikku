@@ -1,13 +1,15 @@
 /**
  * What a restored backup would connect to (P0-13). A backup file can come from
  * anyone, so restoring one asks before it adds, replaces or switches on a server
- * connection. These functions compare the device's settings with the merged
+ * connection, or adds custom CSS, which can load from anywhere. These functions compare the device's settings with the merged
  * result of the restore, which is what would be written, and put the device's
  * own values back for whatever was not approved.
  */
 import type { FileEntry } from '@zip.js/zip.js';
 import { NEODB_DEFAULT_SERVER, READWISE_API_BASE_URL } from '@/services/constants';
 import { DEFAULT_AI_SETTINGS } from '@/services/ai/constants';
+import { keepSafeSettings } from './restoreSafety';
+import type { AIProviderName } from '@/services/ai/types';
 import type { SystemSettings } from '@/types/settings';
 
 export type ConnectionKind =
@@ -28,7 +30,9 @@ export type ConnectionKind =
   | 'opds'
   | 'audiobookshelf'
   | 'translator'
-  | 'tts';
+  | 'tts'
+  | 'appStyle'
+  | 'bookStyle';
 
 export interface ServerAddress {
   /** As the request would name it: ASCII, with the port, without any sign-in. */
@@ -46,11 +50,17 @@ export interface ConnectionChange {
   /** Identifies exactly this connection. Holds sign-ins: never show or log it. */
   id: string;
   kind: ConnectionKind;
-  /** Null for iCloud, which has no address. */
+  /** Null for iCloud and the stylesheets, which have no address. */
   server: ServerAddress | null;
   isNew: boolean;
   turnsOn: boolean;
   blocked: boolean;
+  /** The device signs in here as someone else. */
+  otherAccount?: boolean;
+  /** The data goes somewhere else on the server: a bucket, folder or database. */
+  otherPlace?: boolean;
+  unverifiedCert?: boolean;
+  extraHeaders?: boolean;
 }
 
 type Loose = Record<string, unknown>;
@@ -66,7 +76,11 @@ const isBlank = (value: unknown) =>
 
 export function readAddress(input: unknown): ServerAddress {
   const none = { host: '', scheme: '', userinfo: false, lookalike: false };
-  if (typeof input !== 'string') return { ...none, problem: 'unreadable' };
+  // The URL parser reads a backslash as a slash and drops tabs and newlines, so
+  // such an address names another host than it seems to.
+  if (typeof input !== 'string' || /[\\\t\n\r]/.test(input)) {
+    return { ...none, problem: 'unreadable' };
+  }
   try {
     const url = new URL(input);
     const scheme = url.protocol.slice(0, -1);
@@ -120,6 +134,8 @@ interface Group {
   display?: string[];
   /** Has `allowSelfSignedCert`. */
   tls?: boolean;
+  /** For AI: the connection is on only while AI is on and uses this provider. */
+  provider?: AIProviderName;
 }
 
 // Each server connection `backupService` restores, plus the two it merges from
@@ -211,6 +227,7 @@ const GROUPS: Group[] = [
   {
     kind: 'openrouter',
     slice: 'aiSettings',
+    provider: 'openrouter',
     address: 'aiSettings.openrouterBaseUrl',
     fallback: DEFAULT_AI_SETTINGS.openrouterBaseUrl,
     account: ['aiSettings.openrouterApiKey'],
@@ -219,6 +236,7 @@ const GROUPS: Group[] = [
   {
     kind: 'aiGateway',
     slice: 'aiSettings',
+    provider: 'ai-gateway',
     fallback: 'https://ai-gateway.vercel.sh',
     account: ['aiSettings.aiGatewayApiKey'],
     secrets: [],
@@ -226,6 +244,7 @@ const GROUPS: Group[] = [
   {
     kind: 'ollama',
     slice: 'aiSettings',
+    provider: 'ollama',
     address: 'aiSettings.ollamaBaseUrl',
     fallback: DEFAULT_AI_SETTINGS.ollamaBaseUrl,
     account: [],
@@ -257,15 +276,16 @@ const readGroup = (group: Group, settings: SystemSettings) => {
   const secrets = values(group.secrets);
   const signedIn = [...account, ...secrets].some(Boolean);
   const slice = get(settings, group.slice);
+  const place = JSON.stringify(group.target?.map(([path, read]) => read(get(settings, path))));
+  const who = JSON.stringify(identity(account, secrets));
   return {
     address,
-    signature: JSON.stringify([
-      canonical(address),
-      identity(account, secrets),
-      group.target?.map(([path, read]) => read(get(settings, path))),
-    ]),
+    who,
+    place,
+    signature: JSON.stringify([canonical(address), who, place]),
     headers: JSON.stringify(headersOf(get(slice, 'customHeaders'))),
-    enabled: !!get(slice, 'enabled'),
+    enabled:
+      !!get(slice, 'enabled') && (!group.provider || get(slice, 'provider') === group.provider),
     relaxed: !!group.tls && get(slice, 'allowSelfSignedCert') !== false,
     signedIn,
     configured: signedIn || !isBlank(stored) || (!group.account.length && !!address),
@@ -292,6 +312,10 @@ const groupChange = (group: Group, current: SystemSettings, merged: SystemSettin
     isNew,
     turnsOn,
     blocked: !!server.problem,
+    otherAccount: own.signedIn && next.signedIn && own.who !== next.who,
+    otherPlace: own.signedIn && own.place !== next.place,
+    unverifiedCert: next.relaxed && server.scheme !== 'http',
+    extraHeaders: next.headers !== 'null',
   } satisfies ConnectionChange;
 };
 
@@ -321,6 +345,7 @@ const LISTS: List[] = [
     // The tokens are what signs in, whatever the username says.
     account: ['accessToken', 'refreshToken', 'username'],
     secrets: ['password'],
+    tls: true,
   },
   {
     kind: 'translator',
@@ -345,18 +370,17 @@ const entriesOf = (list: unknown): Loose[] => (Array.isArray(list) ? list.filter
 
 const readEntry = (list: List, entry: Loose) => {
   const address = list.address(entry);
+  const account = list.account.map((key) => entry[key] || '');
+  const secrets = list.secrets.map((key) => entry[key] || '');
+  const who = JSON.stringify(identity(account, secrets));
+  const headers = headersOf(entry['customHeaders']);
   return {
     id: entry['id'],
     address,
-    signature: JSON.stringify([
-      canonical(address),
-      entry['type'],
-      identity(
-        list.account.map((key) => entry[key] || ''),
-        list.secrets.map((key) => entry[key] || ''),
-      ),
-      headersOf(entry['customHeaders']),
-    ]),
+    who,
+    headers,
+    signedIn: [...account, ...secrets].some(Boolean),
+    signature: JSON.stringify([canonical(address), entry['type'], who, headers]),
     enabled: !entry['disabled'],
     relaxed: !!list.tls && entry['allowSelfSignedCert'] !== false,
   };
@@ -399,10 +423,29 @@ const listChanges = (list: List, current: SystemSettings, merged: SystemSettings
       isNew: !known.length,
       turnsOn: next.enabled && !known.some((o) => o.enabled),
       blocked: !!server.problem,
+      otherAccount:
+        next.signedIn && known.some((o) => o.signedIn) && !known.some((o) => o.who === next.who),
+      unverifiedCert: next.relaxed && server.scheme !== 'http',
+      extraHeaders: !!next.headers,
     };
     return [{ change, entry }];
   });
 };
+
+/** Custom CSS can load from any address, so a restore asks before changing it. */
+const STYLES = [
+  { kind: 'appStyle', key: 'userUIStylesheet' },
+  { kind: 'bookStyle', key: 'userStylesheet' },
+] as const;
+
+const styleChanges = (current: SystemSettings, merged: SystemSettings): ConnectionChange[] =>
+  STYLES.flatMap(({ kind, key }) => {
+    const next: unknown = merged.globalViewSettings?.[key];
+    // Removing a style loads nothing.
+    if (!next || next === current.globalViewSettings?.[key]) return [];
+    const id = JSON.stringify([kind, next]);
+    return [{ id, kind, server: null, isNew: false, turnsOn: false, blocked: false }];
+  });
 
 /** What JSON keeps is what gets written, so compare that. */
 const asWritten = (settings: SystemSettings): SystemSettings =>
@@ -430,6 +473,7 @@ export function findConnectionChanges(
   for (const list of LISTS) {
     changes.push(...listChanges(list, current, merged).map(({ change }) => change));
   }
+  changes.push(...styleChanges(current, merged));
   // The same entry twice is one question.
   return [...new Map(changes.map((change) => [change.id, change])).values()];
 }
@@ -463,27 +507,35 @@ export function keepDeviceConnections(
       putBack(out, own, group.slice);
       continue;
     }
-    // AI shares one settings object with much else: put back its connection,
-    // and whether and where it is switched on.
+    // AI shares one settings object with much else: put back its connection.
     const ai = (out['aiSettings'] ??= {}) as Loose;
     const ownAi = (own['aiSettings'] ?? {}) as Loose;
     const paths = [...(group.address ? [group.address] : []), ...group.account];
     for (const path of paths) putBack(ai, ownAi, path.split('.')[1]!);
-    putBack(ai, ownAi, 'enabled');
-    putBack(ai, ownAi, 'provider');
+    // Whether and where AI is on goes with the provider the backup selects.
+    if (restored.aiSettings?.provider === group.provider) {
+      putBack(ai, ownAi, 'enabled');
+      putBack(ai, ownAi, 'provider');
+    }
   }
   if (kinds.has('icloud')) putBack(out, own, 'icloud');
 
-  // A list with anything declined stays the device's, plus the approved entries.
+  // A list with anything declined stays the device's, plus the backup's entries
+  // that were approved or raised no question.
   const written = asWritten(restored);
   for (const list of LISTS) {
     if (!kinds.has(list.kind)) continue;
     const kept = [...((own[list.key] as Loose[] | undefined) ?? [])];
-    for (const { change, entry } of listChanges(list, current, written)) {
-      if (change.blocked || !approved.has(change.id)) continue;
+    const asked = new Map(
+      listChanges(list, current, written).map(({ change, entry }) => [entry, change]),
+    );
+    for (const entry of entriesOf(dropUnknownDeleted(list, current, written[list.key]))) {
+      const change = asked.get(entry);
+      if (change && (change.blocked || !approved.has(change.id))) continue;
       const at = kept.findIndex((existing) => existing['id'] === entry['id']);
-      if (at < 0) kept.push(entry);
-      else kept[at] = entry;
+      if (at >= 0) kept[at] = entry;
+      // Unasked and not on the device by id: only what runs on the device is new.
+      else if (change || list.address(entry) === undefined) kept.push(entry);
     }
     out[list.key] = kept;
   }
@@ -492,6 +544,14 @@ export function keepDeviceConnections(
       out[list.key] = dropUnknownDeleted(list, current, out[list.key]);
     }
   }
+  for (const { kind, key } of STYLES) {
+    if (!kinds.has(kind)) continue;
+    const view = out['globalViewSettings'] as Loose;
+    const ownView = (own['globalViewSettings'] ?? {}) as Loose;
+    putBack(view, ownView, key);
+    if (kind === 'bookStyle') putBack(view, ownView, 'userStylesheetsUpdatedAt');
+  }
+  keepSafeSettings(current, result);
   return result;
 }
 

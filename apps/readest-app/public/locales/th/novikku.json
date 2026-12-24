@@ -13,9 +13,18 @@
   "Not encrypted (http)": "ไม่ได้เข้ารหัส (http)",
   "The address has a sign-in before the server name. The server is the one shown above.": "ที่อยู่มีข้อมูลลงชื่อเข้าใช้อยู่หน้าชื่อเซิร์ฟเวอร์ เซิร์ฟเวอร์คือที่แสดงด้านบน",
   "The server name uses non-Latin characters, which can imitate another name.": "ชื่อเซิร์ฟเวอร์ใช้อักขระที่ไม่ใช่อักษรละติน ซึ่งอาจเลียนแบบชื่ออื่นได้",
-  "The address can't be read, so it won't be restored.": "อ่านที่อยู่ไม่ได้ จึงจะไม่กู้คืน",
-  "Not a web address, so it won't be restored.": "ไม่ใช่ที่อยู่เว็บ จึงจะไม่กู้คืน",
-  "This backup connects to servers": "ข้อมูลสำรองนี้เชื่อมต่อกับเซิร์ฟเวอร์",
-  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "ตรวจสอบเซิร์ฟเวอร์แต่ละรายการ จะกู้คืนเฉพาะรายการที่เลือก รายการอื่นอุปกรณ์นี้จะใช้การตั้งค่าเดิม",
-  "Continue Restore": "กู้คืนต่อ"
+  "Continue Restore": "กู้คืนต่อ",
+  "Custom style for the app": "สไตล์กำหนดเองสำหรับแอป",
+  "Custom style for books": "สไตล์กำหนดเองสำหรับหนังสือ",
+  "Signs in with a different account or key": "ลงชื่อเข้าใช้ด้วยบัญชีหรือคีย์อื่น",
+  "Stores your data in a different place": "เก็บข้อมูลของคุณไว้ที่อื่น",
+  "Accepts certificates that can't be verified": "ยอมรับใบรับรองที่ตรวจสอบไม่ได้",
+  "Sends extra headers with each request": "ส่งส่วนหัวเพิ่มเติมไปกับทุกคำขอ",
+  "Can load pictures and fonts from the internet": "อาจโหลดรูปภาพและแบบอักษรจากอินเทอร์เน็ต",
+  "Changes how the app looks": "เปลี่ยนหน้าตาของแอป",
+  "The address can't be used, so it won't be restored. It may be missing https://.": "ใช้ที่อยู่นี้ไม่ได้ จึงจะไม่กู้คืน อาจขาด https://",
+  "Check before restoring": "ตรวจสอบก่อนกู้คืน",
+  "This backup connects to servers or changes custom styles. Only what you tick is restored. For the rest, this device keeps its own settings.": "ข้อมูลสำรองนี้เชื่อมต่อกับเซิร์ฟเวอร์หรือเปลี่ยนสไตล์กำหนดเอง จะกู้คืนเฉพาะรายการที่เลือก ส่วนที่เหลืออุปกรณ์นี้จะใช้การตั้งค่าเดิม",
+  "{{count}} connections were not restored. This device kept its own settings._other": "ไม่ได้กู้คืนการเชื่อมต่อ {{count}} รายการ อุปกรณ์นี้ใช้การตั้งค่าเดิม",
+  "Custom styles you did not tick were not restored.": "ไม่ได้กู้คืนสไตล์กำหนดเองที่คุณไม่ได้เลือก"
 }

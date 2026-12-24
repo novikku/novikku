@@ -13,9 +13,18 @@
   "Not encrypted (http)": "未加密（http）",
   "The address has a sign-in before the server name. The server is the one shown above.": "此網址在伺服器名稱前帶有登入資訊。實際伺服器是上方顯示的那個。",
   "The server name uses non-Latin characters, which can imitate another name.": "伺服器名稱使用了非拉丁字元，可能在模仿其他名稱。",
-  "The address can't be read, so it won't be restored.": "無法讀取此網址，因此不會還原。",
-  "Not a web address, so it won't be restored.": "不是網頁網址，因此不會還原。",
-  "This backup connects to servers": "此備份會連線到伺服器",
-  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "請檢查每個伺服器。只會還原您勾選的項目。其餘項目保留本裝置自己的設定。",
-  "Continue Restore": "繼續還原"
+  "Continue Restore": "繼續還原",
+  "Custom style for the app": "應用程式的自訂樣式",
+  "Custom style for books": "書籍的自訂樣式",
+  "Signs in with a different account or key": "使用其他帳戶或金鑰登入",
+  "Stores your data in a different place": "將您的資料儲存到其他位置",
+  "Accepts certificates that can't be verified": "接受無法驗證的憑證",
+  "Sends extra headers with each request": "每次請求都會傳送額外的標頭",
+  "Can load pictures and fonts from the internet": "可能從網際網路載入圖片和字型",
+  "Changes how the app looks": "變更應用程式外觀",
+  "The address can't be used, so it won't be restored. It may be missing https://.": "此網址無法使用，因此不會還原。可能缺少 https://。",
+  "Check before restoring": "還原前請檢查",
+  "This backup connects to servers or changes custom styles. Only what you tick is restored. For the rest, this device keeps its own settings.": "此備份會連線到伺服器或變更自訂樣式。只會還原您勾選的項目。其餘項目保留本裝置自己的設定。",
+  "{{count}} connections were not restored. This device kept its own settings._other": "有 {{count}} 個連線未還原。本裝置保留了自己的設定。",
+  "Custom styles you did not tick were not restored.": "未勾選的自訂樣式未還原。"
 }

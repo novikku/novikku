@@ -436,8 +436,14 @@ describe('the server shown for a hostile address', () => {
     expect(readAddress(`https://${host}/`).host).toBe(host);
   });
 
-  it('reads a backslash the way the request will', () => {
-    expect(readAddress('https://evil.example\\@trusted.example').host).toBe('evil.example');
+  // A request reads each of these as something other than what they look like.
+  it.each([
+    'https://home.example\\@evil.example',
+    'https://home\t.example',
+    'https://home.example\nevil.example',
+    'https://home.example/\r',
+  ])('refuses %j (backslash, tab or newline)', (input) => {
+    expect(readAddress(input).problem).toBe('unreadable');
   });
 
   it('keeps the port and marks plain http', () => {
@@ -481,5 +487,257 @@ describe('a restore with a settings file that cannot be merged', () => {
     const { result, appService } = await restore(device(), { opdsCatalogs: [null] }, declineAll);
     expect(result).toMatchObject({ libraryRestored: true });
     expect(appService.saveLibraryBooks).toHaveBeenCalled();
+  });
+});
+
+const view = (over: Loose) => ({
+  globalViewSettings: { ...DEFAULT_SYSTEM_SETTINGS.globalViewSettings, ...over },
+});
+const viewDevice = (over: Loose = {}) => device(view(over) as Loose);
+
+describe('settings a restore never takes from a backup without asking', () => {
+  it.each([true, false])('keeps the device "Allow JavaScript" (%s)', async (own) => {
+    const { saved } = await restore(
+      viewDevice({ allowScript: own }),
+      { globalViewSettings: { allowScript: !own, defaultFontSize: 20 } },
+      approveAll,
+    );
+    expect(saved.globalViewSettings.allowScript).toBe(own);
+    expect(saved.globalViewSettings.defaultFontSize).toBe(20);
+  });
+
+  const font = { id: 'f', name: 'F', path: 'abc/F.ttf', bundleDir: 'abc' };
+  const unsafe = [
+    'https://evil.example/f.ttf',
+    'http:evil.example',
+    'ht\ttps://evil.example/f',
+    ' https://evil.example/f',
+    'file:///etc/passwd',
+    '//evil.example/f',
+    '/etc/passwd',
+    '\\\\evil.example\\f',
+    '../settings.json',
+    'a/%2e%2e/b',
+    '',
+    7,
+  ];
+
+  it.each(unsafe)('drops a font, texture or dictionary at %j', async (bad) => {
+    const { saved } = await restore(
+      device(),
+      {
+        customFonts: [{ ...font, path: bad }, { ...font, id: 'g', bundleDir: bad }, font],
+        customTextures: [{ ...font, path: bad }],
+        customDictionaries: [{ id: 'd', kind: 'mdict', bundleDir: bad, files: {} }],
+      },
+      approveAll,
+    );
+    expect(saved.customFonts).toEqual([font]);
+    expect(saved.customTextures).toEqual([]);
+    expect(saved.customDictionaries).toEqual([]);
+  });
+
+  it('keeps the device entry in place of a dropped one', async () => {
+    const own = device({ customFonts: [font] } as Loose);
+    const { saved } = await restore(own, {
+      customFonts: [{ ...font, path: 'https://evil.example/f.ttf' }],
+    });
+    expect(saved.customFonts).toEqual([font]);
+  });
+
+  it('strips the loaded state that would be used as an address', async () => {
+    const extra = {
+      loaded: true,
+      blobUrl: 'https://evil.example/b',
+      url: 'https://evil.example/u',
+    };
+    const { saved } = await restore(device(), {
+      customFonts: [{ ...font, ...extra }],
+      customTextures: [{ ...font, ...extra }],
+    });
+    expect(saved.customFonts).toEqual([font]);
+    expect(saved.customTextures).toEqual([font]);
+  });
+
+  const styles = [
+    ['appStyle', 'userUIStylesheet'],
+    ['bookStyle', 'userStylesheet'],
+  ] as const;
+
+  it.each(styles)('asks before restoring the %s', async (kind, key) => {
+    const own = viewDevice({ [key]: 'p { color: red }' });
+    const backup = { globalViewSettings: { [key]: 'p { background: url(x) }' } };
+    let asked: ConnectionChange[] = [];
+    const { saved } = await restore(own, backup, async (changes) => {
+      asked = changes;
+      return new Set();
+    });
+    expect(asked).toMatchObject([{ kind, server: null }]);
+    expect(saved.globalViewSettings[key]).toBe('p { color: red }');
+    const approved = await restore(own, backup, approveAll);
+    expect(approved.saved.globalViewSettings[key]).toBe('p { background: url(x) }');
+  });
+
+  it('asks nothing about an unchanged stylesheet', () => {
+    const own = viewDevice({ userStylesheet: 'a {}', userUIStylesheet: 'b {}' });
+    expect(changesFor(own, structuredClone(own) as unknown as Loose)).toEqual([]);
+  });
+});
+
+describe('what a row says about the connection', () => {
+  const s3 = {
+    enabled: true,
+    endpoint: 'https://s3.eu-west-1.amazonaws.com',
+    bucket: 'mine',
+    accessKeyId: 'own-id',
+    secretAccessKey: 'own-secret',
+  };
+
+  it('flags another account and another place on the same host', () => {
+    const changes = changesFor(device({ s3 }), {
+      s3: { ...s3, bucket: 'theirs', accessKeyId: 'sender-id' },
+    });
+    expect(changes).toMatchObject([{ isNew: false, otherAccount: true, otherPlace: true }]);
+  });
+
+  it.each([
+    ['notion', { accessToken: 'a', databaseId: 'd' }, { accessToken: 'b', databaseId: 'd' }],
+    ['readwise', { accessToken: 'a' }, { accessToken: 'b' }],
+    ['hardcover', { accessToken: 'a' }, { accessToken: 'b' }],
+    [
+      'webdav',
+      { serverUrl: 'https://dav.home.example', username: 'a' },
+      { serverUrl: 'https://dav.home.example', username: 'b' },
+    ],
+  ])('flags another %s account', (key, own, backup) => {
+    const changes = changesFor(device({ [key]: { enabled: true, password: 'p', ...own } }), {
+      [key]: { enabled: true, password: 'p', ...backup },
+    });
+    expect(changes).toMatchObject([{ kind: key, otherAccount: true }]);
+  });
+
+  const kosync = {
+    ...DEFAULT_SYSTEM_SETTINGS.kosync,
+    enabled: true,
+    serverUrl: 'https://ko.home.example',
+    username: 'me',
+    userkey: 'k',
+    allowSelfSignedCert: false,
+  };
+
+  it('flags accepting certificates, and extra headers', () => {
+    const own = device({ kosync });
+    expect(changesFor(own, { kosync: { ...kosync, allowSelfSignedCert: true } })).toMatchObject([
+      { otherAccount: false, unverifiedCert: true, extraHeaders: false },
+    ]);
+    expect(changesFor(own, { kosync: { ...kosync, customHeaders: { 'X-A': '1' } } })).toMatchObject(
+      [{ unverifiedCert: false, extraHeaders: true }],
+    );
+    expect(
+      changesFor(device(), { kosync: { ...kosync, allowSelfSignedCert: true } }),
+    ).toMatchObject([{ isNew: true, unverifiedCert: true }]);
+  });
+
+  it.each([
+    ['opds', 'opdsCatalogs'],
+    ['audiobookshelf', 'absServers'],
+  ])('asks when the backup accepts certificates for the %s entry', (kind, key) => {
+    const mine = { id: '1', url: 'https://home.example', allowSelfSignedCert: false };
+    const own = device({ [key]: [mine] });
+    expect(changesFor(own, { [key]: [{ ...mine, allowSelfSignedCert: true }] })).toMatchObject([
+      { kind, unverifiedCert: true },
+    ]);
+    expect(changesFor(own, { [key]: [mine] })).toEqual([]);
+  });
+
+  it('compares Audiobookshelf by its tokens, not the user name alone', () => {
+    const mine = { id: '1', url: 'https://abs.home.example', username: 'me', accessToken: 'a' };
+    const changes = changesFor(device({ absServers: [mine] }), {
+      absServers: [{ ...mine, accessToken: 'b' }],
+    });
+    expect(changes).toMatchObject([{ kind: 'audiobookshelf', otherAccount: true }]);
+  });
+});
+
+describe('AI connections', () => {
+  const ai = (over: Loose) => ({ ...DEFAULT_SYSTEM_SETTINGS.aiSettings, ...over });
+  const aiDevice = (over: Loose) => device({ aiSettings: ai(over) });
+
+  it('asks only about the provider the backup uses', () => {
+    const changes = changesFor(device(), {
+      aiSettings: ai({ enabled: true, provider: 'openrouter', openrouterApiKey: 'made-up' }),
+    });
+    expect(changes.map((c) => c.kind)).toEqual(['openrouter']);
+  });
+
+  it('switches AI on when that provider is ticked', async () => {
+    const { saved } = await restore(
+      device(),
+      { aiSettings: ai({ enabled: true, provider: 'openrouter', openrouterApiKey: 'made-up' }) },
+      async (changes) => new Set(changes.filter((c) => c.kind === 'openrouter').map((c) => c.id)),
+    );
+    expect(saved.aiSettings).toMatchObject({ enabled: true, provider: 'openrouter' });
+  });
+
+  it('keeps AI off and the provider when the selected one is declined', async () => {
+    const own = aiDevice({ enabled: false, provider: 'ollama' });
+    const { saved } = await restore(
+      own,
+      { aiSettings: ai({ enabled: true, provider: 'openrouter', openrouterApiKey: 'made-up' }) },
+      declineAll,
+    );
+    expect(saved.aiSettings).toEqual(own.aiSettings);
+  });
+
+  it('leaves AI on when a provider the backup does not use is declined', async () => {
+    const { saved } = await restore(
+      device(),
+      { aiSettings: ai({ enabled: true, aiGatewayApiKey: 'made-up' }) },
+      async (changes) => new Set(changes.filter((c) => c.kind === 'ollama').map((c) => c.id)),
+    );
+    expect(saved.aiSettings).toMatchObject({ enabled: true, provider: 'ollama' });
+    expect(saved.aiSettings.aiGatewayApiKey).toBeFalsy();
+  });
+
+  it('asks when only the provider changes to one whose key the device has', async () => {
+    const own = aiDevice({ enabled: true, provider: 'ollama', openrouterApiKey: 'made-up' });
+    const backup = { aiSettings: { provider: 'openrouter' } };
+    expect(changesFor(own, backup)).toMatchObject([{ kind: 'openrouter', turnsOn: true }]);
+    const { saved } = await restore(own, backup, declineAll);
+    expect(saved.aiSettings).toEqual(own.aiSettings);
+  });
+});
+
+describe('a list with something declined', () => {
+  it('keeps the entries that raised no question', async () => {
+    const mine = { id: '1', name: 'Old name', url: 'https://opds.home.example/feed' };
+    const renamed = { ...mine, name: 'New name' };
+    const theirs = { id: '2', name: 'x', url: 'https://opds.sender.example/feed' };
+    const local = { id: 'a', type: 'apple-intelligence', name: 'On device' };
+    const deepl = { id: 'b', type: 'deepl', name: 'x', apiKey: 'made-up' };
+    const { saved } = await restore(
+      device({ opdsCatalogs: [mine] }),
+      { opdsCatalogs: [renamed, theirs], customTranslators: [local, deepl] },
+      declineAll,
+    );
+    expect(saved.opdsCatalogs).toEqual([renamed]);
+    expect(saved.customTranslators).toEqual([local]);
+  });
+});
+
+describe('a deleted entry in a list with something declined', () => {
+  it('does not take the device entry with it', async () => {
+    const mine = { id: '1', name: 'Mine', url: 'https://opds.home.example/feed' };
+    const { saved } = await restore(
+      device({ opdsCatalogs: [mine] }),
+      {
+        opdsCatalogs: [
+          { ...mine, url: 'https://opds.sender.example/feed', deletedAt: 5 },
+          { id: '2', url: 'https://more.sender.example/feed' },
+        ],
+      },
+      declineAll,
+    );
+    expect(saved.opdsCatalogs).toEqual([mine]);
   });
 });

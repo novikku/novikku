@@ -69,7 +69,8 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
   const [includeSettings, setIncludeSettings] = useState(true);
   const [includeCredentials, setIncludeCredentials] = useState(false);
   // NVK -->
-  const { confirmConnections, connectionsQuestion } = useConnectionsQuestion();
+  const { confirmConnections, connectionsQuestion, skippedNotice, forgetSkipped } =
+    useConnectionsQuestion();
   // NVK <--
 
   const isProcessing = status === 'backing-up' || status === 'restoring';
@@ -85,6 +86,9 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
     setIncludeLibrary(true);
     setIncludeSettings(true);
     setIncludeCredentials(false);
+    // NVK -->
+    forgetSkipped();
+    // NVK <--
   };
 
   useEffect(() => {
@@ -389,6 +393,9 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
                       ]
                         .filter(Boolean)
                         .join(' ')}
+                  {/* NVK --> */}
+                  {result.type === 'restore' && skippedNotice}
+                  {/* NVK <-- */}
                 </p>
               </div>
             </div>

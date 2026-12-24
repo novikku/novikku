@@ -25,8 +25,15 @@ vi.mock('@/store/libraryStore', () => ({
     select({ setLibrary: vi.fn() }),
 }));
 vi.mock('@/hooks/useTranslation', () => ({
-  useTranslation: () => (key: string, options?: Record<string, string | number>) =>
-    options ? key.replace(/{{(\w+)}}/g, (_m, name) => String(options[name] ?? '')) : key,
+  useTranslation: () => (key: string, options?: Record<string, string | number>) => {
+    if (!options) return key;
+    const plural = key.startsWith('{{count}} connections')
+      ? options['count'] === 1
+        ? key.replace('connections were', 'connection was')
+        : key
+      : key;
+    return plural.replace(/{{(\w+)}}/g, (_m, name) => String(options[name] ?? ''));
+  },
 }));
 
 const appService = {
@@ -73,13 +80,17 @@ const hostile = {
 
 const onPullLibrary = vi.fn();
 
-const startRestore = async (backup: Record<string, unknown>) => {
+const startRestore = async (backup: Record<string, unknown>, own: Record<string, unknown> = {}) => {
   const { BlobWriter, TextReader, ZipWriter } = await import('@zip.js/zip.js');
   const blobWriter = new BlobWriter('application/zip');
   const writer = new ZipWriter(blobWriter);
   await writer.add('settings.json', new TextReader(JSON.stringify(backup)));
   await writer.close();
-  let stored = structuredClone({ ...DEFAULT_SYSTEM_SETTINGS, libraryColumns: 3 }) as SystemSettings;
+  let stored = structuredClone({
+    ...DEFAULT_SYSTEM_SETTINGS,
+    libraryColumns: 3,
+    ...own,
+  }) as SystemSettings;
   appService.loadSettings.mockImplementation(async () => structuredClone(stored));
   appService.saveSettings.mockImplementation(async (next: SystemSettings) => {
     stored = next;
@@ -148,12 +159,98 @@ describe('BackupWindow restoring server connections', () => {
     expect(onPullLibrary).not.toHaveBeenCalled();
   });
 
-  it('offers no tick box for an address it cannot read', async () => {
-    await startRestore({ webdav: { ...hostile.webdav, serverUrl: 'https://' } });
+  it.each([
+    'https://',
+    'ftp://dav.sender.example',
+  ])('offers no tick box for the address %s, and says https:// may be missing', async (serverUrl) => {
+    await startRestore({ webdav: { ...hostile.webdav, serverUrl } });
     expect(
-      await screen.findByText("The address can't be read, so it won't be restored."),
+      await screen.findByText(
+        "The address can't be used, so it won't be restored. It may be missing https://.",
+      ),
     ).toBeTruthy();
     expect(screen.queryByRole('checkbox', { name: /WebDAV/ })).toBeNull();
+  });
+
+  it('says what the restore does to a host the device already uses', async () => {
+    await startRestore(hostile);
+    await screen.findByText('dav.sender.example');
+    expect(screen.queryByText('Signs in with a different account or key')).toBeNull();
+    cleanup();
+    await startRestore(
+      {
+        s3: { ...hostile.s3, endpoint: 'https://s3.example', accessKeyId: 'other', bucket: 'x' },
+        kosync: {
+          serverUrl: 'https://ko.example',
+          username: 'me',
+          userkey: 'k',
+          allowSelfSignedCert: true,
+          customHeaders: { 'X-Secret-Header': 'made-up-header-value' },
+        },
+      },
+      {
+        s3: { ...hostile.s3, endpoint: 'https://s3.example' },
+        kosync: {
+          ...DEFAULT_SYSTEM_SETTINGS.kosync,
+          serverUrl: 'https://ko.example',
+          username: 'me',
+          userkey: 'k',
+          allowSelfSignedCert: false,
+        },
+      },
+    );
+    await screen.findByText('s3.example');
+    for (const line of [
+      'Signs in with a different account or key',
+      'Stores your data in a different place',
+      "Accepts certificates that can't be verified",
+      'Sends extra headers with each request',
+    ]) {
+      expect(screen.getByText(line)).toBeTruthy();
+    }
+    expect(document.body.innerHTML).not.toContain('X-Secret-Header');
+    expect(document.body.innerHTML).not.toContain('made-up-header-value');
+  });
+
+  it('asks about each custom stylesheet, unticked', async () => {
+    await startRestore({
+      globalViewSettings: { userUIStylesheet: 'a {}', userStylesheet: 'b {}' },
+    });
+    const app = await screen.findByRole('checkbox', { name: /Custom style for the app/ });
+    const books = screen.getByRole('checkbox', { name: /Custom style for books/ });
+    expect(app).toHaveProperty('checked', false);
+    expect(books).toHaveProperty('checked', false);
+    expect(screen.getAllByText('Can load pictures and fonts from the internet')).toHaveLength(2);
+    expect(screen.getAllByText('Changes how the app looks')).toHaveLength(1);
+    await press('Continue Restore');
+    expect(await done()).toBeTruthy();
+    expect(screen.getByText('Custom styles you did not tick were not restored.')).toBeTruthy();
+    expect(screen.queryByText(/connections? (was|were) not restored/)).toBeNull();
+  });
+
+  it('says how many connections were not restored', async () => {
+    await startRestore(hostile);
+    fireEvent.click(await screen.findByRole('checkbox', { name: /S3/ }));
+    await press('Continue Restore');
+    expect(await done()).toBeTruthy();
+    expect(
+      screen.getByText('1 connection was not restored. This device kept its own settings.'),
+    ).toBeTruthy();
+  });
+
+  it('says nothing was skipped when everything is ticked', async () => {
+    await startRestore(hostile);
+    fireEvent.click(await screen.findByRole('checkbox', { name: /S3/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /WebDAV/ }));
+    await press('Continue Restore');
+    expect(await done()).toBeTruthy();
+    expect(screen.queryByText(/not restored/)).toBeNull();
+  });
+
+  it('moves focus to the question', async () => {
+    await startRestore(hostile);
+    const heading = await screen.findByRole('heading', { name: 'Check before restoring' });
+    expect(document.activeElement).toBe(heading);
   });
 
   it('asks nothing for a backup with no connections', async () => {

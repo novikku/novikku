@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useNvkTranslation } from './i18n';
 import type { ConfirmConnections, ConnectionChange, ConnectionKind } from './restoreConnections';
@@ -37,8 +37,14 @@ const ConnectionsQuestion = ({ changes, answer }: QuestionProps) => {
     if (kind === 'opds') return _nvk('OPDS catalog');
     if (kind === 'translator') return _nvk('Translation service');
     if (kind === 'tts') return _nvk('Speech service');
+    if (kind === 'appStyle') return _nvk('Custom style for the app');
+    if (kind === 'bookStyle') return _nvk('Custom style for books');
     return NAMES[kind];
   };
+
+  // The button that was pressed is gone: carry the focus over to the question.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
 
   const toggle = (id: string, on: boolean) => {
     const next = new Set(ticked);
@@ -47,7 +53,16 @@ const ConnectionsQuestion = ({ changes, answer }: QuestionProps) => {
     setTicked(next);
   };
 
-  const describe = ({ kind, server, isNew, turnsOn }: ConnectionChange) => (
+  const describe = ({
+    kind,
+    server,
+    isNew,
+    turnsOn,
+    otherAccount,
+    otherPlace,
+    unverifiedCert,
+    extraHeaders,
+  }: ConnectionChange) => (
     <span className='flex min-w-0 flex-col gap-1 text-sm'>
       <span className='font-medium'>{nameOf(kind)}</span>
       {server && !server.problem && (
@@ -64,6 +79,30 @@ const ConnectionsQuestion = ({ changes, answer }: QuestionProps) => {
       {turnsOn && (
         <span className='text-base-content/70'>{_nvk('Switches this connection on')}</span>
       )}
+      {server && !server.problem && (
+        <>
+          {otherAccount && (
+            <span className='font-medium'>{_nvk('Signs in with a different account or key')}</span>
+          )}
+          {otherPlace && (
+            <span className='font-medium'>{_nvk('Stores your data in a different place')}</span>
+          )}
+          {unverifiedCert && (
+            <span className='font-medium'>
+              {_nvk("Accepts certificates that can't be verified")}
+            </span>
+          )}
+          {extraHeaders && (
+            <span className='font-medium'>{_nvk('Sends extra headers with each request')}</span>
+          )}
+        </>
+      )}
+      {(kind === 'appStyle' || kind === 'bookStyle') && (
+        <span className='font-medium'>{_nvk('Can load pictures and fonts from the internet')}</span>
+      )}
+      {kind === 'appStyle' && (
+        <span className='text-base-content/70'>{_nvk('Changes how the app looks')}</span>
+      )}
       {server?.scheme === 'http' && (
         <span className='font-medium'>{_nvk('Not encrypted (http)')}</span>
       )}
@@ -79,23 +118,22 @@ const ConnectionsQuestion = ({ changes, answer }: QuestionProps) => {
           {_nvk('The server name uses non-Latin characters, which can imitate another name.')}
         </span>
       )}
-      {server?.problem === 'unreadable' && (
+      {server?.problem && (
         <span className='font-medium'>
-          {_nvk("The address can't be read, so it won't be restored.")}
+          {_nvk("The address can't be used, so it won't be restored. It may be missing https://.")}
         </span>
-      )}
-      {server?.problem === 'not-web' && (
-        <span className='font-medium'>{_nvk("Not a web address, so it won't be restored.")}</span>
       )}
     </span>
   );
 
   return (
     <div className='space-y-3'>
-      <h3 className='font-bold'>{_nvk('This backup connects to servers')}</h3>
+      <h3 ref={heading} tabIndex={-1} className='font-bold focus:outline-hidden'>
+        {_nvk('Check before restoring')}
+      </h3>
       <p className='text-base-content/70 text-sm'>
         {_nvk(
-          'Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.',
+          'This backup connects to servers or changes custom styles. Only what you tick is restored. For the rest, this device keeps its own settings.',
         )}
       </p>
       <ul className='space-y-2'>
@@ -131,13 +169,18 @@ const ConnectionsQuestion = ({ changes, answer }: QuestionProps) => {
 
 /** The restore window's question: pass `confirmConnections` to the restore. */
 export function useConnectionsQuestion() {
+  const _nvk = useNvkTranslation();
   const [question, setQuestion] = useState<QuestionProps | null>(null);
+  const [skipped, setSkipped] = useState({ connections: 0, styles: 0 });
   const confirmConnections: ConfirmConnections = (changes) =>
     new Promise((resolve) => {
       setQuestion({
         changes,
         answer: (approved) => {
           setQuestion(null);
+          const left = changes.filter((c) => c.blocked || !approved?.has(c.id));
+          const styles = left.filter((c) => c.kind === 'appStyle' || c.kind === 'bookStyle');
+          setSkipped({ connections: left.length - styles.length, styles: styles.length });
           resolve(approved);
         },
       });
@@ -145,5 +188,21 @@ export function useConnectionsQuestion() {
   return {
     confirmConnections,
     connectionsQuestion: question && <ConnectionsQuestion {...question} />,
+    /** What the finished restore left out, for the success message. */
+    skippedNotice: (!!skipped.connections || !!skipped.styles) && (
+      <span className='mt-2 block'>
+        {!!skipped.connections && (
+          <span className='block'>
+            {_nvk('{{count}} connections were not restored. This device kept its own settings.', {
+              count: skipped.connections,
+            })}
+          </span>
+        )}
+        {!!skipped.styles && (
+          <span className='block'>{_nvk('Custom styles you did not tick were not restored.')}</span>
+        )}
+      </span>
+    ),
+    forgetSkipped: () => setSkipped({ connections: 0, styles: 0 }),
   };
 }

@@ -13,9 +13,18 @@
   "Not encrypted (http)": "未加密（http）",
   "The address has a sign-in before the server name. The server is the one shown above.": "该地址在服务器名称前带有登录信息。实际服务器是上面显示的那个。",
   "The server name uses non-Latin characters, which can imitate another name.": "服务器名称使用了非拉丁字符，可能在模仿其他名称。",
-  "The address can't be read, so it won't be restored.": "无法读取该地址，因此不会恢复。",
-  "Not a web address, so it won't be restored.": "不是网页地址，因此不会恢复。",
-  "This backup connects to servers": "此备份会连接到服务器",
-  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "请检查每个服务器。只恢复您勾选的项目。其余项目保留本设备自己的设置。",
-  "Continue Restore": "继续恢复"
+  "Continue Restore": "继续恢复",
+  "Custom style for the app": "应用的自定义样式",
+  "Custom style for books": "书籍的自定义样式",
+  "Signs in with a different account or key": "使用其他账户或密钥登录",
+  "Stores your data in a different place": "将您的数据存储到其他位置",
+  "Accepts certificates that can't be verified": "接受无法验证的证书",
+  "Sends extra headers with each request": "每次请求都会发送额外的请求头",
+  "Can load pictures and fonts from the internet": "可能从互联网加载图片和字体",
+  "Changes how the app looks": "更改应用外观",
+  "The address can't be used, so it won't be restored. It may be missing https://.": "该地址无法使用，因此不会恢复。可能缺少 https://。",
+  "Check before restoring": "恢复前请检查",
+  "This backup connects to servers or changes custom styles. Only what you tick is restored. For the rest, this device keeps its own settings.": "此备份会连接到服务器或更改自定义样式。只恢复您勾选的项目。其余项目保留本设备自己的设置。",
+  "{{count}} connections were not restored. This device kept its own settings._other": "有 {{count}} 个连接未恢复。本设备保留了自己的设置。",
+  "Custom styles you did not tick were not restored.": "未勾选的自定义样式未恢复。"
 }

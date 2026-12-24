@@ -13,9 +13,18 @@
   "Not encrypted (http)": "Tidak disulitkan (http)",
   "The address has a sign-in before the server name. The server is the one shown above.": "Alamat mempunyai maklumat log masuk sebelum nama pelayan. Pelayan ialah yang ditunjukkan di atas.",
   "The server name uses non-Latin characters, which can imitate another name.": "Nama pelayan menggunakan aksara bukan Latin yang boleh meniru nama lain.",
-  "The address can't be read, so it won't be restored.": "Alamat tidak dapat dibaca, jadi ia tidak akan dipulihkan.",
-  "Not a web address, so it won't be restored.": "Bukan alamat web, jadi ia tidak akan dipulihkan.",
-  "This backup connects to servers": "Sandaran ini bersambung ke pelayan",
-  "Check each server. Only the ones you tick are restored. For the others, this device keeps its own settings.": "Semak setiap pelayan. Hanya yang anda tandakan dipulihkan. Untuk yang lain, peranti ini mengekalkan tetapannya sendiri.",
-  "Continue Restore": "Teruskan pemulihan"
+  "Continue Restore": "Teruskan pemulihan",
+  "Custom style for the app": "Gaya tersuai untuk aplikasi",
+  "Custom style for books": "Gaya tersuai untuk buku",
+  "Signs in with a different account or key": "Log masuk dengan akaun atau kunci lain",
+  "Stores your data in a different place": "Menyimpan data anda di tempat lain",
+  "Accepts certificates that can't be verified": "Menerima sijil yang tidak dapat disahkan",
+  "Sends extra headers with each request": "Menghantar pengepala tambahan dengan setiap permintaan",
+  "Can load pictures and fonts from the internet": "Boleh memuatkan gambar dan fon dari internet",
+  "Changes how the app looks": "Menukar rupa aplikasi",
+  "The address can't be used, so it won't be restored. It may be missing https://.": "Alamat tidak boleh digunakan, jadi ia tidak akan dipulihkan. Mungkin https:// tertinggal.",
+  "Check before restoring": "Semak sebelum memulihkan",
+  "This backup connects to servers or changes custom styles. Only what you tick is restored. For the rest, this device keeps its own settings.": "Sandaran ini bersambung ke pelayan atau mengubah gaya tersuai. Hanya yang anda tandakan dipulihkan. Untuk yang lain, peranti ini mengekalkan tetapannya sendiri.",
+  "{{count}} connections were not restored. This device kept its own settings._other": "{{count}} sambungan tidak dipulihkan. Peranti ini mengekalkan tetapannya sendiri.",
+  "Custom styles you did not tick were not restored.": "Gaya tersuai yang tidak anda tandakan tidak dipulihkan."
 }
