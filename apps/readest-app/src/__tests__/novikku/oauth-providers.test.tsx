@@ -10,6 +10,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.unmock('@/novikku/readestServices');
 vi.unmock('@/novikku/oauthClients');
 
+// The app's own strings are loaded over fetch, and asked for again for seconds when
+// that fails, as it does here. A slow run would find them in a test's fake fetch.
+vi.mock('i18next-http-backend', () => ({
+  default: {
+    type: 'backend',
+    read: (_lng: string, _ns: string, done: (error: null, strings: object) => void) =>
+      done(null, {}),
+  },
+}));
+
 const platform = vi.hoisted(() => ({ tauri: true }));
 vi.mock('@/services/environment', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/environment')>()),
@@ -272,6 +282,8 @@ describe('Hardcover', () => {
     vi.stubGlobal('fetch', request);
   });
   afterEach(() => vi.unstubAllGlobals());
+  const toHardcover = () =>
+    request.mock.calls.filter(([url]) => String(url).startsWith('https://api.hardcover.app/'));
 
   it('has no row, page or connector without a client of our own', async () => {
     render(<IntegrationsPanel />);
@@ -322,7 +334,7 @@ describe('Hardcover', () => {
     await expect(oauth.startDeviceAuth()).rejects.toThrow('not_configured');
     await expect(oauth.refreshHardcoverTokens(tokens)).rejects.toThrow('not_configured');
     await oauth.revokeHardcoverTokens(tokens);
-    expect(request).not.toHaveBeenCalled();
+    expect(toHardcover()).toEqual([]);
   });
 
   it('is offered with a client of our own, and signs in with it', async () => {
@@ -336,10 +348,11 @@ describe('Hardcover', () => {
     expect(screen.getByText('hardcover page')).toBeTruthy();
 
     const oauth = await loadOAuth();
+    expect(toHardcover()).toEqual([]);
     await oauth.startDeviceAuth();
     await oauth.refreshHardcoverTokens(tokens);
     await oauth.revokeHardcoverTokens(tokens);
-    const clients = request.mock.calls.map(([, { body }]) =>
+    const clients = toHardcover().map(([, { body }]) =>
       new URLSearchParams(String(body)).get('client_id'),
     );
     expect(clients).toEqual(['ours', 'ours', 'ours']);

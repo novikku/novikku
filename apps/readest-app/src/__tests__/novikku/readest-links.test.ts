@@ -5,6 +5,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // A link to Readest's web site that reaches the app is not fetched: not the kinds
 // Readest's own code recognises, and not one it takes for an article.
 
+// The app's own strings are loaded over fetch, and asked for again for seconds when
+// that fails, as it does here. A slow run would find them in a test's fake fetch.
+vi.mock('i18next-http-backend', () => ({
+  default: {
+    type: 'backend',
+    read: (_lng: string, _ns: string, done: (error: null, strings: object) => void) =>
+      done(null, {}),
+  },
+}));
+
 const invoke = vi.hoisted(() => vi.fn());
 const convert = vi.hoisted(() => vi.fn());
 vi.mock('@tauri-apps/api/core', () => ({ invoke }));
@@ -167,13 +177,14 @@ describe('a link typed or pasted', () => {
   });
 
   it('is not imported as a book by the web app', async () => {
-    const fetch = vi.fn(async () => new Response(null, { status: 404 }));
+    const fetch = vi.fn(async (_url: string) => new Response(null, { status: 404 }));
     vi.stubGlobal('fetch', fetch);
+    const requests = (host: string) => fetch.mock.calls.filter(([url]) => url.includes(host));
     const app = new WebAppService();
     await expect(app.openFile(link, 'None')).rejects.toThrow(/Readest's web site/);
-    expect(fetch).not.toHaveBeenCalled();
+    expect(requests('readest.com')).toEqual([]);
     await app.openFile('https://example.com/a.epub', 'None').catch(() => {});
-    expect(fetch).toHaveBeenCalled();
+    expect(requests('example.com')).not.toEqual([]);
     vi.unstubAllGlobals();
   });
 
