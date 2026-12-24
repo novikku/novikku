@@ -8,6 +8,7 @@
 import type { FileEntry } from '@zip.js/zip.js';
 import { NEODB_DEFAULT_SERVER, READWISE_API_BASE_URL } from '@/services/constants';
 import { DEFAULT_AI_SETTINGS } from '@/services/ai/constants';
+import { isKindOffered } from './offeredKinds';
 import { keepSafeSettings } from './restoreSafety';
 import type { AIProviderName } from '@/services/ai/types';
 import type { SystemSettings } from '@/types/settings';
@@ -501,8 +502,9 @@ export function findConnectionChanges(
     changes.push(...listChanges(list, current, merged).map(({ change }) => change));
   }
   changes.push(...styleChanges(current, merged));
-  // The same entry twice is one question.
-  return [...new Map(changes.map((change) => [change.id, change])).values()];
+  // The same entry twice is one question. A kind that isn't offered is none.
+  const offered = changes.filter((change) => isKindOffered(change.kind));
+  return [...new Map(offered.map((change) => [change.id, change])).values()];
 }
 
 const putBack = (to: Loose, from: Loose, key: string) => {
@@ -527,6 +529,9 @@ export function keepDeviceConnections(
     (change) => change.blocked || !approved.has(change.id),
   );
   const kinds = new Set(declined.map((change) => change.kind));
+  // What isn't offered is never restored, whether or not anything changed.
+  for (const { kind } of [...GROUPS, ...LISTS]) if (!isKindOffered(kind)) kinds.add(kind);
+  if (!isKindOffered('icloud')) kinds.add('icloud');
 
   for (const group of GROUPS) {
     if (!kinds.has(group.kind)) continue;
