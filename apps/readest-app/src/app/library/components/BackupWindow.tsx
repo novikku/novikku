@@ -1,5 +1,6 @@
 import clsx from 'clsx';
-import React, { useEffect, useState } from 'react';
+// import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   RiCheckboxCircleFill,
   RiErrorWarningFill,
@@ -69,8 +70,18 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
   const [includeSettings, setIncludeSettings] = useState(true);
   const [includeCredentials, setIncludeCredentials] = useState(false);
   // NVK -->
-  const { confirmConnections, connectionsQuestion, skippedNotice, forgetSkipped } =
-    useConnectionsQuestion(isOpen, () => setStatus('idle'));
+  const {
+    confirmConnections,
+    connectionsQuestion,
+    skippedNotice,
+    forgetSkipped,
+    noteLeftOut,
+    isAsking,
+    stillOpen,
+  } = useConnectionsQuestion(isOpen);
+  // A ref, because `Dialog` calls the `onClose` it was opened with for Escape
+  // and Back, which knows nothing of a run started since.
+  const busy = useRef(false);
   // NVK <--
 
   const isProcessing = status === 'backing-up' || status === 'restoring';
@@ -94,7 +105,11 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
   useEffect(() => {
     const handleCustomEvent = (event: CustomEvent) => {
       setIsOpen(event.detail.visible);
-      if (event.detail.visible) {
+      // NVK -->
+      // if (event.detail.visible) {
+      // A run in progress keeps its view.
+      if (event.detail.visible && !busy.current) {
+        // NVK <--
         resetState();
       }
     };
@@ -113,6 +128,10 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
 
   const handleBackup = async () => {
     if (!appService) return;
+    // NVK -->
+    if (busy.current) return;
+    busy.current = true;
+    // NVK <--
 
     setStatus('backing-up');
     setErrorMessage('');
@@ -144,11 +163,18 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
       console.error('Backup failed:', error);
       setErrorMessage(_('Backup failed: {{error}}', { error: String(error) }));
       setStatus('error');
+      // NVK -->
+    } finally {
+      busy.current = false;
+      // NVK <--
     }
   };
 
   const handleRestore = async () => {
     if (!appService) return;
+    // NVK -->
+    let started = false;
+    // NVK <--
 
     try {
       const result = await selectFiles({
@@ -158,6 +184,12 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
         dialogTitle: _('Select Backup'),
       });
       if (!result.files.length) return;
+      // NVK -->
+      // The window may have been closed, or a run started, behind the picker.
+      if (!stillOpen() || busy.current) return;
+      busy.current = true;
+      started = true;
+      // NVK <--
 
       setStatus('restoring');
       setErrorMessage('');
@@ -169,7 +201,7 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
 
       // NVK -->
       // const { booksAdded, booksUpdated, libraryRestored, settingsRestored } =
-      const { booksAdded, booksUpdated, libraryRestored, settingsRestored, cancelled } =
+      const { booksAdded, booksUpdated, libraryRestored, settingsRestored, cancelled, leftOut } =
         // NVK <--
         await restoreFromBackupZip(
           appService,
@@ -183,8 +215,12 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
           // NVK <--
         );
       // NVK -->
-      // Whatever cancelled it has set the window up already.
-      if (cancelled) return;
+      noteLeftOut(leftOut);
+      // Nothing else can have started meanwhile, so the view is this run's.
+      if (cancelled) {
+        setStatus('idle');
+        return;
+      }
       // NVK <--
 
       // The restore wrote settings.json; load it so the next save doesn't
@@ -230,10 +266,19 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
       console.error('Restore failed:', error);
       setErrorMessage(_('Restore failed: {{error}}', { error: String(error) }));
       setStatus('error');
+      // NVK -->
+    } finally {
+      // A run that never started leaves another's flag alone.
+      if (started) busy.current = false;
+      // NVK <--
     }
   };
 
   const handleClose = () => {
+    // NVK -->
+    // While it asks, closing cancels; once it works, the window stays.
+    if (busy.current && !isAsking()) return;
+    // NVK <--
     if (status === 'backing-up' || status === 'restoring') {
       return;
     }

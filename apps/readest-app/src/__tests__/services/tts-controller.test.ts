@@ -2505,11 +2505,25 @@ describe('TTSController', () => {
         });
 
         test('a step still waiting when the session closes loads nothing', async () => {
+          // NVK -->
+          // Page two stays loading until the session has closed: on a busy machine a
+          // 30 ms timer can end first, and then the queued step loads page three.
+          let finishLoad = () => {};
+          const pageTwo = new Promise<void>((resolve) => {
+            finishLoad = resolve;
+          });
+          load = async (index) => {
+            if (index === 2) await pageTwo;
+          };
+          // NVK <--
           const first = controller.forward();
           await wait(2);
           const second = controller.forward();
           await wait(2);
           await controller.shutdown();
+          // NVK -->
+          finishLoad();
+          // NVK <--
           await Promise.all([first, second]);
           expect(loads).toEqual([2]);
         });

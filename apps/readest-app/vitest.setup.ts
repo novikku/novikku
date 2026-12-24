@@ -21,6 +21,8 @@ vi.mock('./src/novikku/oauthClients', () => ({
   },
   OAUTH_SCHEME_PREFIX: 'readest',
 }));
+// Readest's restore tests use short book hashes.
+vi.mock('./src/novikku/bookHash', () => ({ STRICT_BOOK_HASHES: false }));
 // The build flags, which src/novikku/flags.ts will not do without: those of the
 // channel with the most in it.
 for (const [name, value] of Object.entries(channelEnv('github'))) process.env[name] ??= value;

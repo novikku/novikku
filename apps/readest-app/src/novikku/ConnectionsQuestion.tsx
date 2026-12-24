@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useNvkTranslation } from './i18n';
 import type { ConfirmConnections, ConnectionChange, ConnectionKind } from './restoreConnections';
+import type { LeftOut } from './restoreValues';
 
 // Names of products are the same in every language.
 const NAMES: Partial<Record<ConnectionKind, string>> = {
@@ -200,12 +201,37 @@ const ConnectionsQuestion = ({ changes, answer }: QuestionProps) => {
 /**
  * The restore window's question: pass `confirmConnections` to the restore.
  * Closing the window by any route, or unmounting it, cancels a restore that has
- * asked or is about to; `onCancel` is only for the question's Cancel button.
+ * asked or is about to.
  */
-export function useConnectionsQuestion(isOpen: boolean, onCancel: () => void) {
+export function useConnectionsQuestion(isOpen: boolean) {
   const _nvk = useNvkTranslation();
   const [question, setQuestion] = useState<QuestionProps | null>(null);
   const [skipped, setSkipped] = useState({ connections: 0, styles: 0 });
+  const [leftOut, setLeftOut] = useState<LeftOut[]>([]);
+  const nameOfLeft = (kind: LeftOut) => {
+    switch (kind) {
+      case 'appLock':
+        return _nvk('app lock');
+      case 'translation':
+        return _nvk('automatic translation');
+      case 'discord':
+        return _nvk('Discord presence');
+      case 'scripts':
+        return _nvk('scripts in books');
+      case 'templates':
+        return _nvk('note templates');
+      case 'bookStyles':
+        return _nvk('styles saved with a book');
+      case 'patternRules':
+        return _nvk('pattern rules for proofreading');
+      case 'connections':
+        return _nvk('connections this version does not offer');
+      case 'sending':
+        return _nvk('sync and update choices');
+      case 'networkPaths':
+        return _nvk('files on network shares');
+    }
+  };
   const pending = useRef<QuestionProps['answer'] | null>(null);
   const closings = useRef(0);
   // A restore belongs to the opening of the window that started it.
@@ -237,8 +263,6 @@ export function useConnectionsQuestion(isOpen: boolean, onCancel: () => void) {
             const left = changes.filter((c) => c.blocked || !approved.has(c.id));
             const styles = left.filter((c) => c.kind === 'appStyle' || c.kind === 'bookStyle');
             setSkipped({ connections: left.length - styles.length, styles: styles.length });
-          } else {
-            onCancel();
           }
           settle(approved);
         },
@@ -246,9 +270,13 @@ export function useConnectionsQuestion(isOpen: boolean, onCancel: () => void) {
     });
   return {
     confirmConnections,
+    isAsking: () => pending.current !== null,
+    /** Whether the window has stayed open since this render, as at a click. */
+    stillOpen: () => openedAt === closings.current,
     connectionsQuestion: question && <ConnectionsQuestion {...question} />,
     /** What the finished restore left out, for the success message. */
-    skippedNotice: (!!skipped.connections || !!skipped.styles) && (
+    noteLeftOut: (kinds: LeftOut[] = []) => setLeftOut(kinds),
+    skippedNotice: (!!skipped.connections || !!skipped.styles || !!leftOut.length) && (
       <span className='mt-2 block'>
         {!!skipped.connections && (
           <span className='block'>
@@ -260,8 +288,18 @@ export function useConnectionsQuestion(isOpen: boolean, onCancel: () => void) {
         {!!skipped.styles && (
           <span className='block'>{_nvk('Custom styles you did not tick were not restored.')}</span>
         )}
+        {!!leftOut.length && (
+          <span className='block'>
+            {_nvk('Not restored from the backup: {{items}}. Set them again if you used them.', {
+              items: leftOut.map(nameOfLeft).join(', '),
+            })}
+          </span>
+        )}
       </span>
     ),
-    forgetSkipped: () => setSkipped({ connections: 0, styles: 0 }),
+    forgetSkipped: () => {
+      setSkipped({ connections: 0, styles: 0 });
+      setLeftOut([]);
+    },
   };
 }

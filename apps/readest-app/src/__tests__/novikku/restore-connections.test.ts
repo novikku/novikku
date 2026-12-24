@@ -379,7 +379,7 @@ describe('every kind of connection', () => {
     expect(unread).toEqual([]);
   });
 
-  // The app looks an entry up by id without checking that it was deleted.
+  // A deleted entry is restored only for a connection the device knows.
   it('drops a deleted entry that names a server the device never had', async () => {
     const mine = { id: '1', name: 'Mine', url: 'https://abs.home.example', accessToken: 'mine' };
     const own = device({ absServers: [mine] });
@@ -834,4 +834,81 @@ it('clears a stylesheet the backup left empty without asking', async () => {
   );
   expect(confirm).not.toHaveBeenCalled();
   expect(saved.globalViewSettings).toMatchObject({ userUIStylesheet: '', userStylesheet: '' });
+});
+
+describe('an address as the request will use it', () => {
+  const dav = { enabled: true, username: 'me', password: 'made-up' };
+  const mine = 'https://dav.shared.example/u/me';
+
+  it.each([' ', '\u0001', ' \u001f'])('asks when %j is added at the end', (tail) => {
+    const current = device({ webdav: { ...dav, serverUrl: mine } });
+    const changes = changesFor(current, { webdav: { ...dav, serverUrl: `${mine}${tail}` } });
+    expect(changes).toMatchObject([{ kind: 'webdav', otherPlace: true }]);
+  });
+
+  it('flags another path behind a host written with a trailing dot', () => {
+    const current = device({ webdav: { ...dav, serverUrl: mine } });
+    const changes = changesFor(current, {
+      webdav: { ...dav, serverUrl: 'https://dav.shared.example./u/other' },
+    });
+    expect(changes).toMatchObject([{ otherPlace: true }]);
+  });
+});
+
+describe.each([
+  ['opds', 'opdsCatalogs'],
+  ['audiobookshelf', 'absServers'],
+])('two %s entries on one origin', (kind, key) => {
+  const first = {
+    id: '1',
+    url: 'https://home.example/a',
+    username: 'me',
+    accessToken: 'one',
+    allowSelfSignedCert: false,
+  };
+  const second = { id: '2', url: 'https://home.example/b', disabled: true };
+  const own = () => device({ [key]: [first, second] });
+
+  it('compares an entry with its own id for the certificate line', () => {
+    const changes = changesFor(own(), {
+      [key]: [{ ...first, allowSelfSignedCert: true }, second],
+    });
+    expect(changes).toMatchObject([{ kind, unverifiedCert: true }]);
+  });
+
+  it('compares an entry with its own id for the path line', () => {
+    const changes = changesFor(own(), { [key]: [{ ...first, url: second.url }, second] });
+    expect(changes).toMatchObject([{ kind, otherPlace: true }]);
+  });
+});
+
+describe('the certificate line across origins', () => {
+  const kosync = {
+    ...DEFAULT_SYSTEM_SETTINGS.kosync,
+    enabled: true,
+    serverUrl: 'http://ko.home.example',
+    username: 'me',
+    userkey: 'k',
+    allowSelfSignedCert: true,
+  };
+  const secure = { ...kosync, serverUrl: 'https://ko.home.example' };
+
+  it.each([
+    ['another port', secure, 'https://ko.home.example:8443'],
+    ['https in place of http', kosync, 'https://ko.home.example'],
+  ])('is shown for %s on the same host', (_label, mine, serverUrl) => {
+    const changes = changesFor(device({ kosync: mine }), { kosync: { ...mine, serverUrl } });
+    expect(changes).toMatchObject([{ unverifiedCert: true }]);
+  });
+});
+
+it.each([
+  ['opds', 'opdsCatalogs'],
+  ['audiobookshelf', 'absServers'],
+])('shows the certificate line when only the scheme of an %s entry changes', (kind, key) => {
+  const mine = { id: '1', url: 'http://home.example/a', allowSelfSignedCert: true };
+  const changes = changesFor(device({ [key]: [mine] }), {
+    [key]: [{ ...mine, url: 'https://home.example/a' }],
+  });
+  expect(changes).toMatchObject([{ kind, unverifiedCert: true }]);
 });

@@ -88,9 +88,20 @@ const sync = () =>
     [],
   );
 
+/** Whether an address is on a Readest host, or carries one in its query as a proxy's does. */
+const namesReadest = (address: string): boolean => {
+  if (!URL.canParse(address, 'http://localhost')) return false;
+  const url = new URL(address, 'http://localhost');
+  return (
+    url.hostname === 'readest.com' ||
+    url.hostname.endsWith('.readest.com') ||
+    [...url.searchParams.values()].some((value) => /^https?:/i.test(value) && namesReadest(value))
+  );
+};
+
 /** The requests of a fake `fetch` that name Readest, the ones through a proxy included. */
 const toReadest = (fetch: { mock: { calls: unknown[][] } }) =>
-  fetch.mock.calls.filter(([url]) => String(url).includes('readest.com'));
+  fetch.mock.calls.filter(([url]) => namesReadest(String(url)));
 
 beforeEach(() => {
   platform.tauri = true;
