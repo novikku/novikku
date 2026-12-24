@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { restoreFromBackupZip } from '@/services/backupService';
 import type { Book } from '@/types/book';
-import type { AppService } from '@/types/system';
-import { type Loose, zipOf } from './restoreHarness';
+import { HASH, type Loose, OTHER_HASH, restoreLibrary } from './restoreHarness';
 
 /** P0-16: what the library part of a restore accepts. */
 
 const mocks = vi.hoisted(() => ({ native: false, invoke: vi.fn() }));
 
+// As shipped: vitest.setup.ts turns it off for Readest's tests.
+vi.unmock('@/novikku/bookHash');
 vi.mock('@/utils/zip', async () => {
   const { configure } = await import('@zip.js/zip.js');
   return {
@@ -29,50 +29,13 @@ vi.mock('@tauri-apps/api/core', async (importOriginal) => ({
 
 const book = (over: Loose = {}) =>
   ({
-    hash: 'abc',
+    hash: HASH,
     title: 'Book',
     format: 'EPUB',
     createdAt: 1,
     updatedAt: 1,
     ...over,
   }) as Book;
-
-/** Restores a library backup onto a device and reports what was written. */
-const restore = async (
-  books: unknown[],
-  files: Record<string, string>,
-  own: { books?: Book[]; files?: Record<string, string> } = {},
-) => {
-  const zip = await zipOf({ 'library.json': JSON.stringify(books), ...files });
-  const written: Record<string, string> = {};
-  let saved: Book[] = [];
-  const appService = {
-    loadLibraryBooks: async () => structuredClone(own.books ?? []),
-    saveLibraryBooks: async (next: Book[]) => {
-      saved = next;
-    },
-    exists: async () => false,
-    createDir: async () => {},
-    resolveFilePath: async (path: string) => `/data/Books/${path}`,
-    readFile: async (path: string) => {
-      const text = own.files?.[path];
-      if (text === undefined) throw new Error('not found');
-      return text;
-    },
-    writeFile: async (path: string, _base: string, content: string | ArrayBuffer) => {
-      written[path] = typeof content === 'string' ? content : new TextDecoder().decode(content);
-    },
-    importBook: async () => null,
-  };
-  await restoreFromBackupZip(
-    appService as unknown as AppService,
-    zip,
-    undefined,
-    mocks.native ? '/tmp/backup.zip' : undefined,
-  );
-  const config = (hash = 'abc') => JSON.parse(written[`${hash}/config.json`] ?? 'null');
-  return { written, saved, config };
-};
 
 const unsafeView = {
   allowScript: true,
@@ -89,26 +52,38 @@ afterEach(() => {
   mocks.invoke.mockReset();
 });
 
+const restoreOnto = (
+  books: unknown[],
+  files: Record<string, string>,
+  own?: Parameters<typeof restoreLibrary>[2],
+) => restoreLibrary(books, files, own, mocks.native ? '/tmp/backup.zip' : undefined);
+
 describe("a restored book's config", () => {
   const stored = JSON.stringify({ viewSettings: unsafeView, location: 'here' });
   const clean = { noteExportConfig: { includeTitle: true }, zoomLevel: 120 };
 
   it('brings no scripts, styles, templates or automatic translation to a new book', async () => {
-    const { config } = await restore([book()], { 'abc/config.json': stored });
+    const { config } = await restoreOnto([book()], { [`${HASH}/config.json`]: stored });
     expect(config()).toEqual({ viewSettings: clean, location: 'here' });
   });
 
   it('is checked for a book the list does not name', async () => {
-    const { config } = await restore([], { 'def/config.json': stored, 'def/b.epub': 'x' });
-    expect(config('def')).toEqual({ viewSettings: clean, location: 'here' });
+    const { config } = await restoreOnto([], {
+      [`${OTHER_HASH}/config.json`]: stored,
+      [`${OTHER_HASH}/b.epub`]: 'x',
+    });
+    expect(config(OTHER_HASH)).toEqual({ viewSettings: clean, location: 'here' });
   });
 
   it("keeps the device's own values for a book it has", async () => {
     const mine = { allowScript: false, userStylesheet: 'mine {}', serifFont: 'Mine' };
-    const { config } = await restore(
+    const { config } = await restoreOnto(
       [book()],
-      { 'abc/config.json': JSON.stringify({ viewSettings: unsafeView, progress: [9, 10] }) },
-      { books: [book()], files: { 'abc/config.json': JSON.stringify({ viewSettings: mine }) } },
+      { [`${HASH}/config.json`]: JSON.stringify({ viewSettings: unsafeView, progress: [9, 10] }) },
+      {
+        books: [book()],
+        files: { [`${HASH}/config.json`]: JSON.stringify({ viewSettings: mine }) },
+      },
     );
     expect(config().viewSettings).toMatchObject({ ...mine, zoomLevel: 120 });
     expect(config().viewSettings.userUIStylesheet).toBeUndefined();
@@ -121,8 +96,8 @@ describe("a restored book's config", () => {
       { id: '1', color: 'red; } body {', style: 'x; }' },
       { id: '2', color: '#112233', style: 'underline' },
     ];
-    const { config } = await restore([book()], {
-      'abc/config.json': JSON.stringify({ booknotes }),
+    const { config } = await restoreOnto([book()], {
+      [`${HASH}/config.json`]: JSON.stringify({ booknotes }),
     });
     expect(config().booknotes).toEqual([{ id: '1' }, booknotes[1]]);
   });
@@ -130,22 +105,22 @@ describe("a restored book's config", () => {
   it.each([
     ['a file outside the book', { files: [{ path: 'other/a.mp3' }] }],
     ['a file at an address', { files: [{ path: 'https://restore.example/a.mp3' }] }],
-    ['a climbing file', { files: [{ path: 'abc/../other/a.mp3' }] }],
+    ['a climbing file', { files: [{ path: `${HASH}/../other/a.mp3` }] }],
     [
       'a track address that is not a path on its server',
       { files: [], source: { tracks: [{ contentUrl: '@restore.example/a' }] } },
     ],
   ])('drops a paired audiobook with %s', async (_label, audiobook) => {
-    const { config } = await restore([book()], {
-      'abc/config.json': JSON.stringify({ audiobook }),
+    const { config } = await restoreOnto([book()], {
+      [`${HASH}/config.json`]: JSON.stringify({ audiobook }),
     });
     expect(config().audiobook).toBeUndefined();
   });
 
   it('keeps an ordinary config byte for byte', async () => {
     const text = '{"location":"here",  "viewSettings":{"zoomLevel":120}}';
-    const { written } = await restore([book()], { 'abc/config.json': text });
-    expect(written['abc/config.json']).toBe(text);
+    const { written } = await restoreOnto([book()], { [`${HASH}/config.json`]: text });
+    expect(written[`${HASH}/config.json`]).toBe(text);
   });
 });
 
@@ -153,7 +128,7 @@ describe('the restored library list', () => {
   const remote = 'https://restore.example/cover.png';
 
   it('brings no remote cover, book or file address', async () => {
-    const { saved } = await restore(
+    const { saved } = await restoreOnto(
       [
         book({
           coverImageUrl: remote,
@@ -174,7 +149,7 @@ describe('the restored library list', () => {
       metadata: { coverImageUrl: 'https://mine.example/c.png' },
       url: 'https://mine.example/b.epub',
     });
-    const { saved } = await restore(
+    const { saved } = await restoreOnto(
       [book({ updatedAt: 5, metadata: { coverImageUrl: remote }, url: remote })],
       {},
       { books: [mine] },
@@ -187,14 +162,14 @@ describe('the restored library list', () => {
     ' HTTPS://restore.example/b',
     'https:restore.example',
   ])('reads %j as the address a request would use', async (filePath) => {
-    const { saved } = await restore([book({ filePath, url: filePath })], {});
+    const { saved } = await restoreOnto([book({ filePath, url: filePath })], {});
     expect(saved[0]!.filePath).toBeUndefined();
     expect(saved[0]!.url).toBeUndefined();
   });
 
   it.each(['..', '.', 'a/b', 'a\\b', '', 'x.', 7])('skips a row with the hash %j', async (hash) => {
-    const { saved, written } = await restore([book({ hash }), book()], {});
-    expect(saved.map((row) => row.hash)).toEqual(['abc']);
+    const { saved, written } = await restoreOnto([book({ hash }), book()], {});
+    expect(saved.map((row) => row.hash)).toEqual([HASH]);
     expect(Object.keys(written)).toEqual([]);
   });
 });
@@ -204,27 +179,27 @@ describe('the names of restored files', () => {
     '../settings.json',
     '/abs.json',
     './library.json',
-    'abc/../../e.json',
+    `${HASH}/../../e.json`,
     './abc/config.json',
-    'abc/./config.json',
-    'abc//config.json',
-    'abc/CONFIG.JSON',
-    'abc/config.json.',
+    `${HASH}/./config.json`,
+    `${HASH}//config.json`,
+    `${HASH}/CONFIG.JSON`,
+    `${HASH}/config.json.`,
     'abc\\config.json',
-    'abc/abs-offline/manifest.json',
+    `${HASH}/abs-offline/manifest.json`,
   ];
   const files = Object.fromEntries(bad.map((name) => [name, '{}']));
 
   it('writes none that is not a plain name inside the Books folder', async () => {
-    const { written } = await restore([book()], { ...files, 'abc/cover.png': 'png' });
-    expect(Object.keys(written)).toEqual(['abc/cover.png']);
+    const { written } = await restoreOnto([book()], { ...files, [`${HASH}/cover.png`]: 'png' });
+    expect(Object.keys(written)).toEqual([`${HASH}/cover.png`]);
   });
 
   it('passes none to the native writer, or to the other one when it fails', async () => {
     mocks.native = true;
     mocks.invoke.mockRejectedValue(new Error('refused'));
-    const { written } = await restore([book()], { ...files, 'abc/cover.png': 'png' });
-    expect(mocks.invoke.mock.calls[0]![1]).toMatchObject({ entries: ['abc/cover.png'] });
-    expect(Object.keys(written)).toEqual(['abc/cover.png']);
+    const { written } = await restoreOnto([book()], { ...files, [`${HASH}/cover.png`]: 'png' });
+    expect(mocks.invoke.mock.calls[0]![1]).toMatchObject({ entries: [`${HASH}/cover.png`] });
+    expect(Object.keys(written)).toEqual([`${HASH}/cover.png`]);
   });
 });

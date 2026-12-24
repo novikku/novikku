@@ -128,6 +128,13 @@ function applyReplacementMulti(
     let match: RegExpExecArray | null;
 
     while ((match = regex.exec(text)) !== null) {
+      // NVK -->
+      // An empty match doesn't move the regex on, so step over it.
+      if (match[0] === '') {
+        regex.lastIndex += (text.codePointAt(match.index) ?? 0) > 0xffff ? 2 : 1;
+        continue;
+      }
+      // NVK <--
       if (!isValidMatch(text, match, rule)) continue;
       matches.push({ index: match.index, length: match[0].length });
     }

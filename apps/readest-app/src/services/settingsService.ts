@@ -154,7 +154,9 @@ export async function loadSettings(ctx: Context): Promise<SystemSettings> {
     );
   } while (saves !== saveCount);
   // NVK -->
-  // A damaged or restored file must not stop the app from starting.
+  // A damaged or restored file must not stop the app from starting. This runs
+  // before Readest's migrations: a merge that changes a default from a string or
+  // number to an object or list must check it.
   settings = repairSettings(settings, defaultSettings);
   // NVK <--
 

@@ -1,135 +1,123 @@
 /**
  * What the library part of a restore accepts (P0-16): names that stay inside
- * the Books folder, rows without addresses of someone else's choosing, and book
- * configs that bring no code, styles or settings that send text out.
+ * the Books folder, rows of the types the app writes without addresses of
+ * someone else's choosing, and book configs that bring no code, styles or
+ * settings that send text out.
  */
 import type { FileEntry } from '@zip.js/zip.js';
-import { checkViewSettings, isPlainColour, isPlainName } from './restoreCss';
-import { dropWrongViewTypes } from './settingsTypes';
+import { makeBookOrbitAudioFilePath } from '@/services/bookorbit/audiobookId';
+import type { AppService } from '@/types/system';
 import type { Book, BookConfig } from '@/types/book';
-
-type Loose = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Loose =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+import { makeAbsFilePath } from '@/utils/audiobook';
+import { STRICT_BOOK_HASHES } from './bookHash';
+import { cleanRow } from './restoreRows';
+import { checkViewSettings, isPlainColour, isPlainName } from './restoreCss';
+import {
+  isObject,
+  keepOwn,
+  keepPlainRules,
+  type LeftOut,
+  type Loose,
+  putBack,
+} from './restoreValues';
+import { dropWrongViewTypes } from './settingsTypes';
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 const CONTROL_OR_BACKSLASH = /[\u0000-\u001f\u007f\\]/;
 
 /** One folder or file name, as every platform will write it. */
-const isPlainSegment = (name: string) =>
+export const isPlainSegment = (name: unknown): name is string =>
+  typeof name === 'string' &&
   !!name &&
   !CONTROL_OR_BACKSLASH.test(name) &&
   !name.includes('/') &&
   // Also refuses `.` and `..`: Windows drops a trailing dot or space.
   !/[. ]$/.test(name);
 
-/** A book's folder is its hash. */
-const isPlainHash = (hash: unknown): hash is string =>
-  typeof hash === 'string' && isPlainSegment(hash) && !hash.includes(':');
+/** A book's folder is its hash, an MD5 in lower case. */
+export const isBookHash = (hash: unknown): hash is string =>
+  STRICT_BOOK_HASHES
+    ? typeof hash === 'string' && /^[0-9a-f]{32}$/.test(hash)
+    : isPlainSegment(hash) && !hash.includes(':');
 
 export const isBookConfigName = (name: string) => name.endsWith('/config.json');
+
+/** Whether a file system could take this name for `config.json`. */
+const readsAsConfig = (name: string) =>
+  name
+    .normalize('NFKC')
+    .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
+    .toLowerCase()
+    .split(':')[0]!
+    .replace(/[. ]+$/, '') === 'config.json';
 
 /** A zip entry the restore may write: a plain relative path. */
 export function isSafeEntryName(name: string): boolean {
   const segments = name.split('/');
   if (!segments.every(isPlainSegment) || /^[a-z]:/i.test(name)) return false;
-  // A file system that ignores case would read another spelling as the config.
+  if (segments.length === 1) return true;
   const file = segments.at(-1)!;
-  return file === 'config.json' || file.normalize('NFKC').toLowerCase() !== 'config.json';
+  return isBookHash(segments[0]) && (file === 'config.json' || !readsAsConfig(file));
 }
 
-/** Read as a request would, which drops tabs, newlines and outer spaces. */
-const isRemote = (address: unknown) => {
-  if (typeof address !== 'string') return false;
-  if (/^[\s\u0000-\u0020]*[/\\]{2}/.test(address)) return true;
-  try {
-    return /^https?:$/.test(new URL(address).protocol);
-  } catch {
-    return false;
-  }
-};
-
-/** Puts `own[key]` back over a restored address the device didn't choose. */
-const keepOwnAddress = (row: Loose, own: Loose | undefined, key: string) => {
-  if (own?.[key] === undefined) delete row[key];
-  else row[key] = own[key];
-};
-
 /**
- * The rows of a restored library list. A remote cover, book or file address is
- * only ever the device's own, and so is where a book the device has comes from.
+ * The rows of a restored library list, each with fields of the types the app
+ * writes. A remote cover, book or file address is only ever the device's own,
+ * and so is where a book the device has comes from.
  */
-export function cleanBackupBooks(books: Book[], current: Book[]): Book[] {
+export function cleanBackupBooks(books: Book[], current: Book[], leftOut: Set<LeftOut>): Book[] {
   if (!Array.isArray(books)) return books;
   const known = new Map(current.map((book) => [book.hash, book as unknown as Loose]));
   return books.flatMap((book) => {
-    if (!isObject(book) || !isPlainHash(book['hash'])) return [];
-    const row: Loose = { ...(book as unknown as Loose) };
-    const own = known.get(row['hash'] as string);
-    delete row['coverImageUrl'];
-    for (const key of ['url', 'filePath']) {
-      const moved = own && row[key] !== undefined && row[key] !== own[key];
-      if (isRemote(row[key]) ? row[key] !== own?.[key] : key === 'url' && moved) {
-        keepOwnAddress(row, own, key);
-      }
-    }
-    if (Array.isArray(row['altFilePaths'])) {
-      row['altFilePaths'] = row['altFilePaths'].filter((path) => !isRemote(path));
-    }
-    if (isObject(row['metadata'])) {
-      const metadata = { ...row['metadata'] };
-      const ownMetadata = own && isObject(own['metadata']) ? own['metadata'] : undefined;
-      const cover = metadata['coverImageUrl'];
-      if (
-        cover &&
-        !/^data:image\//i.test(String(cover)) &&
-        cover !== ownMetadata?.['coverImageUrl']
-      ) {
-        keepOwnAddress(metadata, ownMetadata, 'coverImageUrl');
-      }
-      if (own && metadata['feedUrl'] !== ownMetadata?.['feedUrl']) {
-        keepOwnAddress(metadata, ownMetadata, 'feedUrl');
-      }
-      row['metadata'] = metadata;
-    }
-    return [row as unknown as Book];
+    if (!isObject(book) || !isBookHash(book['hash'])) return [];
+    const row = cleanRow(book as unknown as Loose, known.get(book['hash']), leftOut);
+    return row ? [row as unknown as Book] : [];
   });
 }
 
 /** Per-book settings a restore takes from the device or not at all. */
-const DEVICE_ONLY_VIEW = [
-  'allowScript',
-  'userStylesheet',
-  'userUIStylesheet',
-  'userStylesheetsUpdatedAt',
-  'translationEnabled',
+const DEVICE_ONLY_VIEW: [key: string, kind: LeftOut][] = [
+  ['allowScript', 'scripts'],
+  ['userStylesheet', 'bookStyles'],
+  ['userUIStylesheet', 'bookStyles'],
+  ['userStylesheetsUpdatedAt', 'bookStyles'],
+  ['translationEnabled', 'translation'],
+  ['translationProvider', 'sending'],
 ];
 
-/** Puts the device's value back, or removes the restored one. */
-const keepOwn = (restored: Loose, own: Loose, key: string) => {
-  if (own[key] === undefined) delete restored[key];
-  else restored[key] = structuredClone(own[key]);
-};
-
-const cleanViewSettings = (restored: unknown, own: unknown): Loose | undefined => {
+const cleanViewSettings = (
+  restored: unknown,
+  own: unknown,
+  leftOut: Set<LeftOut>,
+): Loose | undefined => {
   if (!isObject(restored)) return undefined;
   const device = isObject(own) ? own : {};
   const view = dropWrongViewTypes(structuredClone(restored), device);
-  for (const key of DEVICE_ONLY_VIEW) keepOwn(view, device, key);
+  for (const [key, kind] of DEVICE_ONLY_VIEW) {
+    // The clock of a stylesheet is no loss of its own.
+    keepOwn(view, device, key, kind, key.endsWith('At') ? new Set() : leftOut);
+  }
+  if (view['proofreadRules'] !== undefined) {
+    view['proofreadRules'] = keepPlainRules(
+      view['proofreadRules'],
+      device['proofreadRules'],
+      leftOut,
+    );
+  }
   // A value that fails the check goes, so that the book follows the device.
   for (const [key, value] of Object.entries(view)) {
     const checked = checkViewSettings({ [key]: value }, device) as Loose;
-    if (!same(checked[key], value)) keepOwn(view, device, key);
+    if (!same(checked[key], value)) putBack(view, device, key);
   }
   const notes = view['noteExportConfig'];
   if (isObject(notes)) {
     const ownNotes = isObject(device['noteExportConfig']) ? device['noteExportConfig'] : {};
-    keepOwn(notes, ownNotes, 'useCustomTemplate');
-    keepOwn(notes, ownNotes, 'customTemplate');
+    keepOwn(notes, ownNotes, 'useCustomTemplate', 'templates', leftOut);
+    keepOwn(notes, ownNotes, 'customTemplate', 'templates', leftOut);
+    keepOwn(notes, ownNotes, 'includeCoverImage', 'sending', leftOut);
   } else {
-    keepOwn(view, device, 'noteExportConfig');
+    putBack(view, device, 'noteExportConfig');
   }
   return view;
 };
@@ -145,23 +133,34 @@ const cleanNotes = (notes: unknown) => {
   });
 };
 
+/** The one path a pairing that streams gives its files, built as the app does. */
+const streamedPath = (source: Loose) => {
+  if (source['kind'] === 'audiobookshelf') {
+    return makeAbsFilePath(String(source['serverId']), String(source['itemId']));
+  }
+  if (source['kind'] === 'bookorbit') return makeBookOrbitAudioFilePath(Number(source['bookId']));
+  return undefined;
+};
+
 /**
  * Whether a paired audiobook only names files of this book, which unpairing
- * deletes, and paths on its server.
+ * deletes, or streams from paths on its server.
  */
 const isOwnAudiobook = (audiobook: unknown, hash: string) => {
   if (!isObject(audiobook) || !Array.isArray(audiobook['files'])) return false;
-  const inBook = audiobook['files'].every((file) => {
-    const path = isObject(file) ? file['path'] : undefined;
-    return typeof path === 'string' && path.startsWith(`${hash}/`) && isSafeEntryName(path);
-  });
+  const paths = audiobook['files'].map((file) => (isObject(file) ? file['path'] : undefined));
   const source = audiobook['source'];
-  if (source === undefined) return inBook;
-  const tracks = isObject(source) ? source['tracks'] : undefined;
+  if (source === undefined) {
+    return paths.every(
+      (path) => typeof path === 'string' && path.startsWith(`${hash}/`) && isSafeEntryName(path),
+    );
+  }
+  if (!isObject(source) || !Array.isArray(source['tracks'])) return false;
+  const expected = streamedPath(source);
   return (
-    inBook &&
-    Array.isArray(tracks) &&
-    tracks.every((track) => {
+    !!expected &&
+    paths.every((path) => path === expected) &&
+    source['tracks'].every((track) => {
       const url = isObject(track) ? track['contentUrl'] : undefined;
       return typeof url === 'string' && /^\/(?![/\\])/.test(url) && !CONTROL_OR_BACKSLASH.test(url);
     })
@@ -173,6 +172,7 @@ export function cleanBookConfig(
   restored: unknown,
   own: Partial<BookConfig>,
   hash: string,
+  leftOut: Set<LeftOut> = new Set(),
 ): Partial<BookConfig> {
   if (!isObject(restored)) return {};
   const config: Loose = { ...restored };
@@ -181,7 +181,7 @@ export function cleanBookConfig(
     if (value === undefined) delete config[key];
     else config[key] = value;
   };
-  set('viewSettings', cleanViewSettings(config['viewSettings'], own.viewSettings));
+  set('viewSettings', cleanViewSettings(config['viewSettings'], own.viewSettings, leftOut));
   set('booknotes', cleanNotes(config['booknotes']));
   if (config['audiobook'] !== undefined && !same(config['audiobook'], own.audiobook)) {
     if (!isOwnAudiobook(config['audiobook'], hash)) set('audiobook', own.audiobook);
@@ -189,33 +189,67 @@ export function cleanBookConfig(
   return config as Partial<BookConfig>;
 }
 
-/**
- * Takes the configs that need changing out of the entries to be extracted, and
- * returns what to write instead. An ordinary config stays, byte for byte.
- */
-export async function takeUncleanConfigs(
-  entries: FileEntry[],
-): Promise<{ filename: string; json: string }[]> {
-  const { Uint8ArrayWriter } = await import('@zip.js/zip.js');
-  const keep: FileEntry[] = [];
-  const rewritten: { filename: string; json: string }[] = [];
-  for (const entry of entries) {
-    if (!isBookConfigName(entry.filename)) {
-      keep.push(entry);
-      continue;
-    }
-    let parsed: unknown;
-    try {
-      const data = await entry.getData!(new Uint8ArrayWriter());
-      parsed = JSON.parse(new TextDecoder().decode(data));
-    } catch {
-      continue;
-    }
-    const hash = entry.filename.slice(0, entry.filename.indexOf('/'));
-    const clean = cleanBookConfig(parsed, {}, hash);
-    if (same(clean, parsed)) keep.push(entry);
-    else rewritten.push({ filename: entry.filename, json: JSON.stringify(clean) });
+const parse = (data: Uint8Array | string): unknown => {
+  try {
+    return JSON.parse(typeof data === 'string' ? data : new TextDecoder().decode(data));
+  } catch {
+    return undefined;
   }
+};
+
+/**
+ * Takes every book's config out of the entries to be extracted, and returns
+ * what writes it once all the other files are in place: the checked config of
+ * the backup, else the one the device had, else none. The config on disk is
+ * always one the page wrote.
+ */
+export async function prepareBookConfigs(
+  appService: AppService,
+  entries: FileEntry[],
+  /** Configs the merge writes itself. */
+  merged: { filename: string }[],
+  leftOut: Set<LeftOut>,
+): Promise<() => Promise<void>> {
+  const { Uint8ArrayWriter } = await import('@zip.js/zip.js');
+  const configs = new Map<string, FileEntry>();
+  const hashes = new Set<string>();
+  const keep = entries.filter((entry) => {
+    const [hash, ...rest] = entry.filename.split('/');
+    if (!rest.length) return true;
+    hashes.add(hash!);
+    if (rest.join('/') !== 'config.json') return true;
+    configs.set(hash!, entry);
+    return false;
+  });
   entries.splice(0, entries.length, ...keep);
-  return rewritten;
+
+  const writes: { path: string; content: string | ArrayBuffer | null }[] = [];
+  for (const hash of hashes) {
+    const path = `${hash}/config.json`;
+    if (merged.some((config) => config.filename === path)) continue;
+    const before = (await appService.exists(path, 'Books'))
+      ? ((await appService.readFile(path, 'Books', 'text')) as string)
+      : null;
+    let content: string | ArrayBuffer | null = before;
+    const entry = configs.get(hash);
+    if (entry) {
+      const data = await entry.getData!(new Uint8ArrayWriter());
+      const restored = parse(data);
+      if (restored !== undefined) {
+        const own = (before && parse(before)) || {};
+        const clean = cleanBookConfig(restored, own as Partial<BookConfig>, hash, leftOut);
+        content = same(clean, restored)
+          ? (data.slice().buffer as ArrayBuffer)
+          : JSON.stringify(clean);
+      }
+    }
+    writes.push({ path, content });
+  }
+
+  return async () => {
+    for (const { path, content } of writes) {
+      if (content !== null) await appService.writeFile(path, 'Books', content);
+      else if (await appService.exists(path, 'Books')) await appService.deleteFile(path, 'Books');
+    }
+  };
 }

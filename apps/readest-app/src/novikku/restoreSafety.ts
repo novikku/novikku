@@ -3,61 +3,52 @@
  * There is nothing to ask: an honest backup loses nothing by it.
  */
 import { isPlainFont, keepPlainCss } from './restoreCss';
+import type { AIProviderName } from '@/services/ai/types';
 import type { SystemSettings } from '@/types/settings';
-
-type Loose = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Loose =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const decoded = (path: string) => {
-  try {
-    return decodeURIComponent(path);
-  } catch {
-    return path;
-  }
-};
-
-/**
- * A path inside the app's own folder. Anything that reads as a URL is fetched
- * when the file is opened, and `..` or a leading slash leaves the folder.
- */
-const isPlainRelative = (path: unknown) =>
-  typeof path === 'string' &&
-  // No control characters, which the URL parser drops, or backslashes.
-  !/[\u0000-\u001f\\]/.test(path) &&
-  [path, decoded(path)].every(
-    (form) =>
-      !!form.trim() &&
-      !/^\s|^\/|^[a-z][a-z0-9+.-]*:/i.test(form) &&
-      !form.split('/').includes('..'),
-  );
+import { isPlainSegment } from './restoreLibrary';
+import { isObject, keepOwn, keepPlainRules, type LeftOut, type Loose } from './restoreValues';
 
 /** Lists of files the app opens, and the settings that say where each one is. */
 const FILE_LISTS = [
-  { key: 'customFonts', paths: ['path'] },
-  { key: 'customTextures', paths: ['path'] },
-  { key: 'customDictionaries', paths: ['bundleDir'] },
+  { key: 'customFonts', needed: 'path' },
+  { key: 'customTextures', needed: 'path' },
+  { key: 'customDictionaries', needed: 'bundleDir' },
 ] as const;
 
 /** Set while the app runs, never saved; each would be used as an address. */
 const RUNTIME_FIELDS = ['blobUrl', 'url', 'loaded', 'error'];
 
-/** One folder or file name, never `.`, `..` or a path. */
-const isPlainFileName = (name: unknown) =>
-  typeof name === 'string' && isPlainRelative(name) && !name.includes('/') && !/[. ]$/.test(name);
+/** A plain name, also once its percent escapes are read, as iOS reads them. */
+const isPlainFileName = (name: unknown) => {
+  if (!isPlainSegment(name)) return false;
+  try {
+    return isPlainSegment(decodeURIComponent(name));
+  } catch {
+    return true;
+  }
+};
 
 /**
  * The app deletes an entry's whole folder with it, and opens the files it names
- * inside that folder.
+ * inside that folder. A file without a folder must not read as a web address.
  */
-const staysInItsFolder = (entry: Loose) => {
-  const { bundleDir, path, files } = entry;
-  if (bundleDir !== undefined && !isPlainFileName(bundleDir)) return false;
-  if (typeof path === 'string') {
-    const name = bundleDir === undefined ? path : path.slice(String(bundleDir).length + 1);
-    if (bundleDir !== undefined && !path.startsWith(`${bundleDir}/`)) return false;
-    if (!isPlainFileName(name)) return false;
+const staysInItsFolder = (entry: Loose, needed: string) => {
+  const { bundleDir, files } = entry;
+  const path = entry['path'];
+  if (entry[needed] === undefined) return false;
+  // The folder, or a file without one, begins the path that is opened.
+  const readsAsAddress = (first: unknown) => /^\s*https?:/i.test(String(first));
+  if (bundleDir !== undefined && (!isPlainFileName(bundleDir) || readsAsAddress(bundleDir))) {
+    return false;
+  }
+  if (path !== undefined) {
+    if (typeof path !== 'string') return false;
+    if (bundleDir !== undefined) {
+      if (!path.startsWith(`${bundleDir}/`)) return false;
+      if (!isPlainFileName(path.slice(String(bundleDir).length + 1))) return false;
+    } else if (!isPlainFileName(path) || readsAsAddress(path)) {
+      return false;
+    }
   }
   return (
     files === undefined || (isObject(files) && Object.values(files).flat().every(isPlainFileName))
@@ -67,7 +58,7 @@ const staysInItsFolder = (entry: Loose) => {
 const safeFiles = (
   own: unknown,
   restored: unknown,
-  paths: readonly string[],
+  needed: string,
   isValid: (entry: Loose) => boolean,
 ) => {
   const device = Array.isArray(own) ? own.filter(isObject) : [];
@@ -80,12 +71,10 @@ const safeFiles = (
     if (unchanged.has(JSON.stringify(entry))) return [entry];
     const safe =
       isValid(entry) &&
-      staysInItsFolder(entry) &&
+      staysInItsFolder(entry, needed) &&
       (entry['bundleDir'] === undefined ||
         !folders.has(entry['bundleDir']) ||
-        folders.get(entry['bundleDir']) === entry['id']) &&
-      paths.every((key) => isPlainRelative(entry[key])) &&
-      (entry['bundleDir'] === undefined || isPlainRelative(entry['bundleDir']));
+        folders.get(entry['bundleDir']) === entry['id']);
     if (!safe) return device.filter((mine) => mine['id'] === entry['id']);
     const copy = { ...entry };
     for (const field of RUNTIME_FIELDS) delete copy[field];
@@ -94,30 +83,48 @@ const safeFiles = (
 };
 
 /** Settings a restore always takes from the device, never from a backup. */
-export const DEVICE_ONLY = [
-  // Runs a book's scripts inside the app. The settings screen only saves it per
-  // book, so the device's global value is never a backup's.
-  'globalViewSettings.allowScript',
-  // Note templates are evaluated as code, so neither they nor their switches
-  // are restored.
-  'globalViewSettings.noteExportConfig.useCustomTemplate',
-  'globalViewSettings.noteExportConfig.customTemplate',
-  'notion.useCustomTemplate',
-  'notion.customTemplate',
-  // Sends the text of an opened book, or what is being read, to a service.
-  'globalViewSettings.translationEnabled',
-  'discordRichPresenceEnabled',
-  // A lock the restoring user doesn't know the PIN of would shut them out.
-  'pinCodeEnabled',
-  'pinCodeHash',
-  'pinCodeSalt',
-  'biometricUnlockEnabled',
+const DEVICE_ONLY: [path: string, kind: LeftOut][] = [
+  // Saved only per book by the settings screen, so never a backup's globally.
+  ['globalViewSettings.allowScript', 'scripts'],
+  // Note templates are evaluated as code, so neither they nor their switches.
+  ['globalViewSettings.noteExportConfig.useCustomTemplate', 'templates'],
+  ['globalViewSettings.noteExportConfig.customTemplate', 'templates'],
+  ['notion.useCustomTemplate', 'templates'],
+  ['notion.customTemplate', 'templates'],
+  // What sends text, activity or secrets out, or changes where updates come from.
+  ['globalViewSettings.translationEnabled', 'translation'],
+  ['discordRichPresenceEnabled', 'discord'],
+  ['globalViewSettings.translationProvider', 'sending'],
+  ['globalReadSettings.translationProvider', 'sending'],
+  ['globalViewSettings.noteExportConfig.includeCoverImage', 'sending'],
+  ['dictionarySettings.xrayAutoUpdate', 'sending'],
+  ['dictionarySettings.xrayFallback', 'sending'],
+  ['syncCategories.credentials', 'sending'],
+  ['telemetryEnabled', 'sending'],
+  ['updateChannel', 'sending'],
+  ['autoCheckUpdates', 'sending'],
+  // The app lock.
+  ['pinCodeEnabled', 'appLock'],
+  ['pinCodeHash', 'appLock'],
+  ['pinCodeSalt', 'appLock'],
+  ['biometricUnlockEnabled', 'appLock'],
 ];
 
-const AI_PROVIDERS: unknown[] = ['ollama', 'ai-gateway', 'openrouter'];
+/** The compiler asks for each provider Readest adds. */
+const AI_PROVIDERS: Record<AIProviderName, true> = {
+  ollama: true,
+  'ai-gateway': true,
+  openrouter: true,
+};
 
-/** Puts the device's value at `path` into `out`, or removes what `out` has there. */
-export const keepDeviceValue = (own: Loose, out: Loose, path: string) => {
+/** `keepOwn` for a dot path. */
+const keepDeviceValue = (
+  own: Loose,
+  out: Loose,
+  path: string,
+  kind: LeftOut,
+  leftOut: Set<LeftOut>,
+) => {
   const keys = path.split('.');
   const last = keys.pop()!;
   let from: unknown = own;
@@ -130,27 +137,48 @@ export const keepDeviceValue = (own: Loose, out: Loose, path: string) => {
     }
     to = to[key] as Loose;
   }
-  const value = isObject(from) ? from[last] : undefined;
-  if (value === undefined) delete to[last];
-  else to[last] = structuredClone(value);
+  keepOwn(to, isObject(from) ? from : undefined, last, kind, leftOut);
+};
+
+/** Web searches open in the browser, so only web addresses. */
+const keepWebSearches = (dictionary: unknown) => {
+  if (!isObject(dictionary) || !Array.isArray(dictionary['webSearches'])) return;
+  dictionary['webSearches'] = dictionary['webSearches'].filter(
+    (entry) => isObject(entry) && /^https?:\/\//i.test(String(entry['urlTemplate']).trim()),
+  );
 };
 
 /** Changes `restored`, the settings about to be written. */
-export function keepSafeSettings(current: SystemSettings, restored: SystemSettings): void {
+export function keepSafeSettings(
+  current: SystemSettings,
+  restored: SystemSettings,
+  leftOut: Set<LeftOut>,
+): void {
   const out = restored as unknown as Loose;
   const own = current as unknown as Loose;
 
-  for (const path of DEVICE_ONLY) keepDeviceValue(own, out, path);
+  for (const [path, kind] of DEVICE_ONLY) keepDeviceValue(own, out, path, kind, leftOut);
 
-  // An unknown provider throws when the assistant opens.
+  // Only a provider the app knows.
   const ai = out['aiSettings'];
-  if (isObject(ai) && !AI_PROVIDERS.includes(ai['provider'])) {
-    keepDeviceValue(own, out, 'aiSettings.provider');
+  if (isObject(ai) && !Object.hasOwn(AI_PROVIDERS, String(ai['provider']))) {
+    keepDeviceValue(own, out, 'aiSettings.provider', 'sending', leftOut);
   }
 
-  for (const { key, paths } of FILE_LISTS) {
+  const view = out['globalViewSettings'];
+  if (isObject(view) && view['proofreadRules'] !== undefined) {
+    const mine = isObject(own['globalViewSettings']) ? own['globalViewSettings'] : {};
+    view['proofreadRules'] = keepPlainRules(
+      view['proofreadRules'],
+      mine['proofreadRules'],
+      leftOut,
+    );
+  }
+  keepWebSearches(out['dictionarySettings']);
+
+  for (const { key, needed } of FILE_LISTS) {
     const isValid = key === 'customFonts' ? isPlainFont : () => true;
-    if (out[key] !== undefined) out[key] = safeFiles(own[key], out[key], paths, isValid);
+    if (out[key] !== undefined) out[key] = safeFiles(own[key], out[key], needed, isValid);
   }
   keepPlainCss(current, restored);
 }

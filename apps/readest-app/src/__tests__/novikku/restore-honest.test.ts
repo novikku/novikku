@@ -5,12 +5,16 @@ import { repairSettings } from '@/novikku/settingsTypes';
 import { mergeRestoredSettings, sanitizeSettingsForBackup } from '@/services/backupService';
 import type { SystemSettings } from '@/types/settings';
 import type { Book, BookConfig } from '@/types/book';
-import { device, type Loose, restoreSettings } from './restoreHarness';
+import { makeBookOrbitAudioFilePath } from '@/services/bookorbit/audiobookId';
+import { makeAbsFilePath } from '@/utils/audiobook';
+import { device, HASH, type Loose, restoreSettings } from './restoreHarness';
 
 /** P0-16: an honest backup restores exactly as Readest's merge would. */
 
 const mocks = vi.hoisted(() => ({ upstream: false }));
 
+// As shipped: vitest.setup.ts turns it off for Readest's tests.
+vi.unmock('@/novikku/bookHash');
 vi.mock('@/utils/zip', async () => {
   const { configure } = await import('@zip.js/zip.js');
   return {
@@ -130,7 +134,7 @@ describe('an honest backup', () => {
       progress: [1, 2],
       metadata: { title: 'Book', coverImageUrl: 'data:image/png;base64,AA==' },
     } as unknown as Book;
-    expect(cleanBackupBooks([structuredClone(book)], [])).toEqual([book]);
+    expect(cleanBackupBooks([structuredClone(book)], [], new Set())).toEqual([book]);
 
     const config = {
       location: 'epubcfi(/6/4)',
@@ -142,9 +146,105 @@ describe('an honest backup', () => {
       searchConfig: { matchCase: true },
       audiobook: {
         version: 1,
-        files: [{ id: 'a', name: 'a.mp3', path: '0123/audiobook/a.mp3', duration: 1 }],
+        files: [{ id: 'a', name: 'a.mp3', path: `${HASH}/audiobook/a.mp3`, duration: 1 }],
       },
     } as unknown as BookConfig;
-    expect(cleanBookConfig(structuredClone(config), {}, '0123')).toEqual(config);
+    expect(cleanBookConfig(structuredClone(config), {}, HASH)).toEqual(config);
+  });
+});
+
+describe('an honest backup, the less common parts', () => {
+  const streamed = (source: Loose, path: string) => ({
+    version: 1,
+    files: [{ id: 'a', name: 'a', path, duration: 1 }],
+    source: { ...source, tracks: [{ index: 0, startOffset: 0, duration: 1, contentUrl: '/a' }] },
+  });
+
+  it('keeps both kinds of streamed pairing', () => {
+    for (const audiobook of [
+      streamed({ kind: 'audiobookshelf', serverId: 's', itemId: 'i' }, makeAbsFilePath('s', 'i')),
+      streamed({ kind: 'bookorbit', bookId: 7 }, makeBookOrbitAudioFilePath(7)),
+    ]) {
+      const config = { audiobook } as unknown as BookConfig;
+      expect(cleanBookConfig(structuredClone(config), {}, HASH)).toEqual(config);
+    }
+  });
+
+  it('keeps rows of every kind the app makes', () => {
+    const row = (over: Loose) => ({
+      hash: HASH,
+      title: 'B',
+      author: '',
+      format: 'EPUB',
+      createdAt: 1,
+      updatedAt: 1,
+      ...over,
+    });
+    const rows = [
+      row({
+        format: 'ABS',
+        filePath: makeAbsFilePath('s', 'i'),
+        duration: 3,
+        absMediaType: 'podcast',
+      }),
+      row({ url: 'feed://x', metadata: { feedUrl: 'https://feed.example/rss' } }),
+      row({ url: 'pse://x', format: 'CBZ' }),
+      row({ format: 'OPDSAUDIO', filePath: 'opdsaudio://x' }),
+      row({ format: 'BOOKORBIT', filePath: makeBookOrbitAudioFilePath(7) }),
+      row({ filePath: '/books/A: B.epub', sourceTitle: 'A: B', groupName: null }),
+    ] as unknown as Book[];
+    expect(cleanBackupBooks(structuredClone(rows), [], new Set())).toEqual(rows);
+  });
+
+  it('takes from a book config only the styles and templates', () => {
+    const config = {
+      location: 'here',
+      viewSettings: {
+        userStylesheet: 'a {}',
+        userUIStylesheet: 'b {}',
+        zoomLevel: 120,
+        noteExportConfig: { useCustomTemplate: true, customTemplate: 'x', includeTitle: false },
+      },
+    } as unknown as BookConfig;
+    expect(cleanBookConfig(structuredClone(config), {}, HASH)).toEqual({
+      location: 'here',
+      viewSettings: { zoomLevel: 120, noteExportConfig: { includeTitle: false } },
+    });
+  });
+
+  const extras = () => {
+    const settings = usedDevice();
+    Object.assign(settings, {
+      customTranslators: [
+        { id: 't', type: 'openai-compatible', name: 'T', baseUrl: 'https://t.example', addedAt: 1 },
+      ],
+      customTTSServices: [{ id: 's', name: 'S', baseUrl: 'https://s.example', model: 'm' }],
+      ankiProfiles: { list: [{ name: 'Mine', deck: 'D' }] },
+    });
+    Object.assign(settings.globalViewSettings, {
+      proofreadRules: [{ id: '1', pattern: 'a', replacement: 'b', isRegex: false }],
+    });
+    return settings;
+  };
+
+  it('restores translators, speech services, Anki profiles and plain rules', async () => {
+    const own = extras();
+    const backup = JSON.parse(
+      JSON.stringify(sanitizeSettingsForBackup(own, { includeCredentials: true })),
+    ) as Loose;
+    const saved = await restoreSettings(device(), backup);
+    for (const key of ['customTranslators', 'customTTSServices', 'ankiProfiles'] as const) {
+      expect(saved[key]).toEqual((own as unknown as Loose)[key]);
+    }
+    expect(saved.globalViewSettings.proofreadRules).toEqual(own.globalViewSettings.proofreadRules);
+  });
+
+  it('changes nothing when restored onto the device it came from', async () => {
+    const own = JSON.parse(JSON.stringify(extras())) as SystemSettings;
+    own.pinCodeEnabled = true;
+    const backup = sanitizeSettingsForBackup(own, { includeCredentials: true });
+    const saved = await restoreSettings(own, backup);
+    expect(saved).toEqual(JSON.parse(JSON.stringify(mergeRestoredSettings(own, backup))));
+    expect(saved.pinCodeEnabled).toBe(true);
   });
 });

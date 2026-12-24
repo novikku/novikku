@@ -1,15 +1,11 @@
 /**
- * A value of the wrong type can stop the settings loading, or the app after it
- * (P0-16). A restore ignores such a value at every depth, and the loader puts a
- * default where a damaged file has one in place of an object or a list.
+ * The types a restore and the loader hold settings to (P0-16): a restore
+ * ignores a value of another type at every depth, and the loader puts the
+ * default where a file has something else in place of an object or a list.
  */
 import { defaultSettings, defaultViewSettings } from './restoreDefaults';
+import { isObject, type Loose } from './restoreValues';
 import type { SystemSettings } from '@/types/settings';
-
-type Loose = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Loose =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** `typeof`, telling apart null, lists, and numbers JSON can't write back. */
 const kindOf = (value: unknown) => {
@@ -19,10 +15,10 @@ const kindOf = (value: unknown) => {
   return typeof value;
 };
 
-/** Without the empty items, which nothing expects in a list. */
+/** A list holds no empty items. */
 const items = (list: unknown[]) => list.filter((item) => item !== null && item !== undefined);
 
-/** A bookshelf row is read without checking that it is there. */
+/** Bookshelf rows are objects. */
 const dropBrokenRows = (settings: Loose) => {
   const shelves = settings['bookshelves'];
   if (shelves === undefined) return;

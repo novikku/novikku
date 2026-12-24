@@ -379,7 +379,7 @@ describe('every kind of connection', () => {
     expect(unread).toEqual([]);
   });
 
-  // The app looks an entry up by id without checking that it was deleted.
+  // A deleted entry is restored only for a connection the device knows.
   it('drops a deleted entry that names a server the device never had', async () => {
     const mine = { id: '1', name: 'Mine', url: 'https://abs.home.example', accessToken: 'mine' };
     const own = device({ absServers: [mine] });
@@ -900,4 +900,15 @@ describe('the certificate line across origins', () => {
     const changes = changesFor(device({ kosync: mine }), { kosync: { ...mine, serverUrl } });
     expect(changes).toMatchObject([{ unverifiedCert: true }]);
   });
+});
+
+it.each([
+  ['opds', 'opdsCatalogs'],
+  ['audiobookshelf', 'absServers'],
+])('shows the certificate line when only the scheme of an %s entry changes', (kind, key) => {
+  const mine = { id: '1', url: 'http://home.example/a', allowSelfSignedCert: true };
+  const changes = changesFor(device({ [key]: [mine] }), {
+    [key]: [{ ...mine, url: 'https://home.example/a' }],
+  });
+  expect(changes).toMatchObject([{ kind, unverifiedCert: true }]);
 });

@@ -221,6 +221,35 @@ describe('closing the restore window while a restore or backup runs', () => {
     screen.getByText('Creating backup...');
   });
 
+  it('starts no backup while a restore picks its file and runs', async () => {
+    await prepare();
+    const picked = await mocks.selectFiles();
+    let pick = () => {};
+    mocks.selectFiles.mockReturnValue(new Promise((resolve) => (pick = () => resolve(picked))));
+    mocks.save.mockReturnValue(new Promise(() => {}));
+    await open();
+    await restore();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Create Backup' }));
+    });
+    await act(async () => pick());
+    expect(mocks.results).toHaveLength(0);
+    expect(mocks.save).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts no second backup while one runs', async () => {
+    mocks.save.mockReturnValue(new Promise(() => {}));
+    await prepare();
+    await open();
+    const button = screen.getByRole('button', { name: 'Create Backup' });
+    // Twice before the view changes to the progress.
+    await act(async () => {
+      fireEvent.click(button);
+      fireEvent.click(button);
+    });
+    expect(mocks.save).toHaveBeenCalledTimes(1);
+  });
+
   it('starts no second restore from a second file picker', async () => {
     await prepare();
     const picked = await mocks.selectFiles();

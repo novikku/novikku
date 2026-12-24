@@ -20,6 +20,8 @@ vi.mock('./src/novikku/oauthClients', () => ({
   },
   OAUTH_SCHEME_PREFIX: 'readest',
 }));
+// Readest's restore tests use short book hashes.
+vi.mock('./src/novikku/bookHash', () => ({ STRICT_BOOK_HASHES: false }));
 // NVK <--
 
 // jsdom does not implement the CSS namespace; foliate-js TTS uses CSS.escape

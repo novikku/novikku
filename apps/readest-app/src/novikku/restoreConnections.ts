@@ -10,6 +10,7 @@ import { NEODB_DEFAULT_SERVER, READWISE_API_BASE_URL } from '@/services/constant
 import { DEFAULT_AI_SETTINGS } from '@/services/ai/constants';
 import { isKindOffered } from './offeredKinds';
 import { keepSafeSettings } from './restoreSafety';
+import { isObject, keepOwn, type LeftOut, type Loose, putBack } from './restoreValues';
 import type { AIProviderName } from '@/services/ai/types';
 import type { SystemSettings } from '@/types/settings';
 
@@ -63,11 +64,6 @@ export interface ConnectionChange {
   unverifiedCert?: boolean;
   extraHeaders?: boolean;
 }
-
-type Loose = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Loose =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const get = (from: unknown, path: string): unknown =>
   path.split('.').reduce<unknown>((at, key) => (isObject(at) ? at[key] : undefined), from);
@@ -490,10 +486,8 @@ const styleChanges = (current: SystemSettings, merged: SystemSettings): Connecti
 const asWritten = (settings: SystemSettings): SystemSettings =>
   JSON.parse(JSON.stringify(settings));
 
-export function findConnectionChanges(
-  current: SystemSettings,
-  restored: SystemSettings,
-): ConnectionChange[] {
+/** Every change, to a kind this build offers or not. */
+const allChanges = (current: SystemSettings, restored: SystemSettings): ConnectionChange[] => {
   const merged = asWritten(restored);
   const changes: ConnectionChange[] = GROUPS.flatMap((group) => {
     return groupChange(group, current, merged) ?? [];
@@ -513,15 +507,49 @@ export function findConnectionChanges(
     changes.push(...listChanges(list, current, merged).map(({ change }) => change));
   }
   changes.push(...styleChanges(current, merged));
-  // The same entry twice is one question. A kind that isn't offered is none.
-  const offered = changes.filter((change) => isKindOffered(change.kind));
-  return [...new Map(offered.map((change) => [change.id, change])).values()];
-}
-
-const putBack = (to: Loose, from: Loose, key: string) => {
-  if (from[key] === undefined) delete to[key];
-  else to[key] = structuredClone(from[key]);
+  // The same entry twice is one question.
+  return [...new Map(changes.map((change) => [change.id, change])).values()];
 };
+
+/** The connections a restore asks about. A kind that isn't offered is none. */
+export const findConnectionChanges = (
+  current: SystemSettings,
+  restored: SystemSettings,
+): ConnectionChange[] =>
+  allChanges(current, restored).filter((change) => isKindOffered(change.kind));
+
+const SHARED_SENDS = [
+  'syncBooks',
+  'syncProgress',
+  'syncNotes',
+  'syncFonts',
+  'fullSync',
+  'strategy',
+];
+const SERVICE_SENDS = ['syncProgress', 'syncNotes', 'syncStats', 'syncBookStates', 'strategy'];
+
+/**
+ * What a connection sends. A backup's choice comes only along with that
+ * connection's ticked row; a kind without rows never takes one.
+ */
+const SENDS: [kind: ConnectionKind | null, slice: keyof SystemSettings, fields: string[]][] = [
+  ['kosync', 'kosync', ['sendMetadata', 'strategy']],
+  ['bookorbit', 'bookorbit', [...SERVICE_SENDS, 'syncLibrary', 'autoSync']],
+  ['grimmory', 'grimmory', SERVICE_SENDS],
+  ['readwise', 'readwise', ['includeCoverImage']],
+  ['hardcover', 'hardcover', ['autoSync']],
+  ['neodb', 'neodb', ['autoSync']],
+  ['pagebound', 'pagebound', ['autoSync']],
+  ['webdav', 'webdav', SHARED_SENDS],
+  ['s3', 's3', SHARED_SENDS],
+  ['icloud', 'icloud', SHARED_SENDS],
+  [null, 'googleDrive', SHARED_SENDS],
+  [null, 'onedrive', SHARED_SENDS],
+  [null, 'dropbox', SHARED_SENDS],
+];
+
+/** The catalog options that download without being asked. */
+const CATALOG_SENDS = ['autoDownload', 'showNew', 'redownloadUpdated'];
 
 /**
  * The restore's result with the device's own values for every connection change
@@ -532,13 +560,17 @@ export function keepDeviceConnections(
   current: SystemSettings,
   restored: SystemSettings,
   approved: ReadonlySet<string>,
+  leftOut: Set<LeftOut> = new Set(),
 ): SystemSettings {
   const result = structuredClone(restored);
   const out = result as unknown as Loose;
   const own = current as unknown as Loose;
-  const declined = findConnectionChanges(current, restored).filter(
-    (change) => change.blocked || !approved.has(change.id),
+  const changes = allChanges(current, restored);
+  if (changes.some((change) => !isKindOffered(change.kind))) leftOut.add('connections');
+  const accepted = changes.filter(
+    (change) => isKindOffered(change.kind) && !change.blocked && approved.has(change.id),
   );
+  const declined = changes.filter((change) => !accepted.includes(change));
   const kinds = new Set(declined.map((change) => change.kind));
   // What isn't offered is never restored, whether or not anything changed.
   for (const { kind } of [...GROUPS, ...LISTS]) if (!isKindOffered(kind)) kinds.add(kind);
@@ -594,7 +626,27 @@ export function keepDeviceConnections(
     putBack(view, ownView, key);
     if (kind === 'bookStyle') putBack(view, ownView, 'userStylesheetsUpdatedAt');
   }
-  keepSafeSettings(current, result);
+
+  for (const [kind, slice, fields] of SENDS) {
+    const restoredSlice = out[slice];
+    if (!isObject(restoredSlice) || accepted.some((change) => change.kind === kind)) continue;
+    const mine = own[slice] as Loose | undefined;
+    for (const field of fields) keepOwn(restoredSlice, mine, field, 'sending', leftOut);
+  }
+  const ticked = new Set(
+    LISTS.filter((list) => list.kind === 'opds').flatMap((list) =>
+      listChanges(list, current, written)
+        .filter(({ change }) => accepted.some((c) => c.id === change.id))
+        .map(({ entry }) => entry['id']),
+    ),
+  );
+  for (const entry of entriesOf(out['opdsCatalogs'])) {
+    if (ticked.has(entry['id'])) continue;
+    const mine = entriesOf(own['opdsCatalogs']).find((other) => other['id'] === entry['id']);
+    for (const field of CATALOG_SENDS) keepOwn(entry, mine, field, 'sending', leftOut);
+  }
+
+  keepSafeSettings(current, result, leftOut);
   return result;
 }
 

@@ -82,9 +82,9 @@ describe('a restored value of another type', () => {
   });
 
   it('drops empty items from a list', async () => {
-    const catalog = { id: '1', name: 'x', url: 'https://opds.example' };
-    const saved = await restoreSettings(device(), { opdsCatalogs: [catalog] });
-    expect(saved.opdsCatalogs.every(Boolean)).toBe(true);
+    const criterion = { by: 'title', ascending: true };
+    const saved = await restoreSettings(device(), { librarySortOrder: [null, criterion] });
+    expect(saved.librarySortOrder).toEqual([criterion]);
   });
 });
 

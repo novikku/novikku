@@ -4,14 +4,13 @@
  * a number in range, a name without CSS syntax. Otherwise the device keeps its
  * own. The two custom stylesheets are CSS by nature; the restore asks about them.
  */
-import { defaultSettings, defaultViewSettings } from './restoreDefaults';
+import { TRANSLATED_LANGS } from '@/services/constants';
+import { themes } from '@/styles/themes';
 import type { SystemSettings } from '@/types/settings';
+import { defaultSettings, defaultViewSettings } from './restoreDefaults';
+import { isObject, type Loose } from './restoreValues';
 
-type Loose = Record<string, unknown>;
-type Kind = 'colour' | 'number' | 'name';
-
-const isObject = (value: unknown): value is Loose =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+type Kind = 'colour' | 'number' | 'name' | 'uiLanguage';
 
 const COLOUR =
   /^(?:#[\da-f]{3,4}|#[\da-f]{6}|#[\da-f]{8}|[a-z]+|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([\d\s.,%+\-/a-z]*\))?$/i;
@@ -21,14 +20,20 @@ const COLOUR =
  * or load something.
  */
 const CSS_SYNTAX =
-  /[{};"\\<>\u0000-\u001f\u007f\u2028\u2029]|\/\*|(?:url|image|image-set|cross-fade|src)\s*\(/i;
+  /[{};"\\<>\u0000-\u001f\u007f\u2028\u2029]|\/\*|\b(?:url|image|image-set|cross-fade|src)\(/i;
 
 const MAX_NUMBER = 100_000;
+/** Names and labels are short; a restore takes none longer. */
+const MAX_NAME = 100;
+const MAX_THEMES = 50;
 
 const CHECKS: Record<Kind, (value: unknown) => boolean> = {
   colour: (value) => typeof value === 'string' && COLOUR.test(value.trim()),
   number: (value) => typeof value === 'number' && Math.abs(value) <= MAX_NUMBER,
-  name: (value) => typeof value === 'string' && !CSS_SYNTAX.test(value),
+  name: (value) => typeof value === 'string' && value.length <= MAX_NAME && !CSS_SYNTAX.test(value),
+  // Given to `Intl`, which throws on what it can't read.
+  uiLanguage: (value) =>
+    value === '' || (typeof value === 'string' && Object.hasOwn(TRANSLATED_LANGS, value)),
 };
 
 const kinds = (kind: Kind, paths: string[]) =>
@@ -36,6 +41,7 @@ const kinds = (kind: Kind, paths: string[]) =>
 
 /** The view settings that reach a style sheet or a style attribute. */
 const VIEW_KINDS: Record<string, Kind> = {
+  uiLanguage: 'uiLanguage',
   ...kinds('name', [
     'serifFont',
     'sansSerifFont',
@@ -216,9 +222,12 @@ export const isPlainName = (value: unknown) => CHECKS.name(value);
 
 const COLOUR_KEYS = ['bg', 'fg', 'primary'];
 
+const BUILTIN_THEMES: ReadonlySet<unknown> = new Set(themes.map((theme) => theme.name));
+
 const isPlainTheme = (theme: unknown) =>
   isObject(theme) &&
   isPlainName(theme['name']) &&
+  String(theme['label'] ?? '').length <= MAX_NAME &&
   ['light', 'dark'].every((scheme) => {
     const colors = isObject(theme['colors']) ? theme['colors'][scheme] : undefined;
     return isObject(colors) && COLOUR_KEYS.every((key) => isPlainColour(colors[key]));
@@ -229,8 +238,12 @@ const checkThemes = (restored: unknown, own: unknown) => {
   if (!Array.isArray(restored)) return restored;
   const device = Array.isArray(own) ? own.filter(isObject) : [];
   const unchanged = new Set(device.map((theme) => JSON.stringify(theme)));
+  let count = 0;
   return restored.flatMap((theme) => {
-    if (unchanged.has(JSON.stringify(theme)) || isPlainTheme(theme)) return [theme];
+    if (unchanged.has(JSON.stringify(theme))) return [theme];
+    // The built-in names are the built-in themes'.
+    if (isObject(theme) && BUILTIN_THEMES.has(theme['name'])) return [];
+    if (isPlainTheme(theme)) return ++count <= MAX_THEMES ? [theme] : [];
     return device.filter((mine) => isObject(theme) && mine['name'] === theme['name']);
   });
 };
