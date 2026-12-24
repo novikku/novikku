@@ -59,6 +59,10 @@ mod localsend;
 mod macos;
 mod media_proxy;
 mod mobi_parser;
+// NVK -->
+// Its commands are not registered: release_index.rs uses its signature check.
+#[allow(dead_code)]
+// NVK <--
 mod nightly_update;
 // NVK -->
 mod novikku;
@@ -755,9 +759,17 @@ pub fn run() {
             localsend::commands::localsend_cancel_send,
             #[cfg(desktop)]
             spawn_fresh_browser::spawn_fresh_browser,
-            nightly_update::verify_update_signature,
-            #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
-            nightly_update::install_nightly_update,
+            // NVK -->
+            // nightly_update::verify_update_signature,
+            // #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+            // nightly_update::install_nightly_update,
+            #[cfg(nvk_updater)]
+            novikku::release_index::verify_release_index,
+            #[cfg(nvk_updater)]
+            novikku::updater::accept_release_index,
+            #[cfg(nvk_installer)]
+            novikku::install::install_release,
+            // NVK <--
         ])
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_persisted_scope::init())
@@ -871,6 +883,9 @@ pub fn run() {
 
     builder
         .setup(|#[allow(unused_variables)] app| {
+            // NVK -->
+            novikku::setup(app)?;
+            // NVK <--
             // When running with the webdriver feature (E2E/integration tests),
             // grant all default permissions to remote URLs (http://127.0.0.1:*)
             // so that Vitest browser-mode tests can call plugin commands.

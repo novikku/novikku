@@ -13,13 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getNightlyPlatformKey } from '@/helpers/updater';
 import { MAX_INDEX_BYTES, manifestAddress, parseReleaseIndex } from '@/novikku/updater';
-
-// '@/helpers/updater' is here for its platform keys. Leave out the app behind it.
-vi.mock('@/components/UpdaterWindow', () => ({}));
-vi.mock('@/services/environment', () => ({}));
-vi.mock('@/services/constants', () => ({}));
 
 const APP = join(import.meta.dirname, '../../..');
 const SCRIPT = join(APP, 'scripts/nvk-release-index.mjs');
@@ -42,7 +36,17 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-const run = (...args: string[]) => {
+// Most tests are not about the expected serial. `run` says so for them, unless they
+// name one: the script wants one of the two from every command that changes an index.
+const run = (...args: string[]) =>
+  runExactly(
+    ...args,
+    ...(['add', 'mark', 'platforms'].includes(args[0]!) &&
+    !args.some((arg) => arg.includes('-expect-serial'))
+      ? ['--no-expect-serial']
+      : []),
+  );
+const runExactly = (...args: string[]) => {
   const { status, stderr } = spawnSync(process.execPath, [SCRIPT, ...args], {
     cwd: work,
     encoding: 'utf8',
@@ -189,20 +193,25 @@ describe('nvk-release-index.mjs', () => {
 
   it('knows every platform key that the app can ask for, and no other', () => {
     ok('init', FILE);
-    const archs = ['aarch64', 'arm', 'x86_64', 'x86', 'riscv64'];
-    const custom = ['android', 'macos', 'windows', 'linux'].flatMap((os) =>
-      archs.flatMap((arch) =>
-        [true, false].map((single) => getNightlyPlatformKey(os, arch, single, single)),
-      ),
-    );
-    // What Tauri's updater looks for: <os>-<arch> of each desktop build.
-    const tauri = ['darwin', 'windows', 'linux'].flatMap((os) => [`${os}-aarch64`, `${os}-x86_64`]);
-    const keys = new Set([...custom, ...tauri].filter((key) => key !== null));
-    ok(...add('0.1.0', ...[...keys].map((key) => `--platform=${key}=${HASH}`)));
-    expect(Object.keys(parseReleaseIndex(read()).releases[0]!.platforms)).toHaveLength(keys.size);
-    expect(keys.size).toBe(13);
+    // platform.rs has the function that names them, and a Rust test that it returns
+    // every key of this list.
+    const [, list] = /const KEYS: \[&str; \d+\] = \[([^\]]*)\]/.exec(
+      readFileSync(join(RUST, 'platform.rs'), 'utf8'),
+    )!;
+    const keys = [...list!.matchAll(/"([^"]+)"/g)].map(([, key]) => key!);
+    expect(keys.length).toBeGreaterThan(10);
+    ok(...add('0.1.0', ...keys.map((key) => `--platform=${key}=${HASH}`)));
+    const known = Object.keys(parseReleaseIndex(read()).releases[0]!.platforms);
+    expect(known).toEqual([...keys].sort());
+    // The refusal lists the keys that it does take.
+    const { stderr } = run(...add('0.1.1', `--platform=x-y=${HASH}`));
+    expect(stderr.trim().split(': ').at(-1)!.split(', ').sort()).toEqual(known);
 
-    for (const key of ['darwin-arm64x', 'android-universal', 'constructor', '../x', '']) {
+    // One hash can't be that of an AppImage, a deb and an rpm.
+    for (const key of ['linux-x86_64', 'windows-x86_64', 'darwin-arm64x', 'android-universal']) {
+      refuses(add('0.1.1', ANDROID, `--platform=${key}=${HASH}`), 'not a known platform');
+    }
+    for (const key of ['constructor', '../x', '']) {
       refuses(add('0.1.1', ANDROID, `--platform=${key}=${HASH}`), 'not a known platform');
     }
   });
@@ -265,6 +274,22 @@ describe('nvk-release-index.mjs', () => {
     refuses(args, 'format of this script');
     writeFileSync(file, good.replace('"releases": []', '"releases": [],\n  "more": 1'));
     refuses(args, 'format of this script');
+  });
+
+  // Read as text, a wrong byte turns into U+FFFD, and would be written back like that.
+  it('refuses a file with a byte that is not UTF-8, and leaves it alone', () => {
+    ok('init', FILE);
+    ok(...add('0.1.0', ANDROID, '--note=xyz'));
+    const bytes = readFileSync(join(work, FILE));
+    bytes[bytes.indexOf('xyz')] = 0xff;
+    writeFileSync(join(work, FILE), bytes);
+    const { status, stderr } = run(...add('0.1.1', ANDROID));
+    expect(stderr).toBe('nvk-release-index: the index is not UTF-8\n');
+    expect(status).toBe(1);
+    expect(readFileSync(join(work, FILE)).equals(bytes)).toBe(true);
+    // Nor a mark at its start, which a decoder drops.
+    writeFileSync(join(work, FILE), Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), bytes]));
+    expect(run(...add('0.1.1', ANDROID)).status).toBe(1);
   });
 
   it('does not read a file of any size', () => {
@@ -422,6 +447,48 @@ describe('the serial', () => {
       refuses([...args, '--expect-serial='], 'not the expected one');
     }
     for (const args of commands) ok(...args, `--expect-serial=${serial()}`);
+  });
+
+  it('has to be expected or waived, not forgotten', () => {
+    const before = read();
+    for (const args of [
+      add('0.1.1', ANDROID),
+      mark(),
+      ['platforms', FILE, '--version=0.1.0', MAC],
+    ]) {
+      for (const serials of [[], [`--expect-serial=${serial()}`, '--no-expect-serial']]) {
+        const { status, stderr } = runExactly(...args, ...serials);
+        expect(stderr).toMatch('either --expect-serial=<n> or --no-expect-serial');
+        expect(status).toBe(1);
+      }
+    }
+    expect(read()).toBe(before);
+  });
+});
+
+describe('nvk-release-index.mjs join', () => {
+  const signature = readFileSync(join(RUST, 'fixtures/release-index/index.json.sig'), 'utf8');
+  const out = () => readFileSync(join(work, 'updates/index.signed'), 'utf8');
+
+  it('puts the signature and the index into the one file that the app fetches', () => {
+    ok('init', FILE);
+    writeFileSync(join(work, `${FILE}.sig`), signature);
+    ok('join', FILE);
+    expect(out()).toBe(`${signature}\n${read()}`);
+    // A line end after the signature is dropped: the app takes one line.
+    writeFileSync(join(work, `${FILE}.sig`), `${signature}\n`);
+    ok('join', FILE);
+    expect(out()).toBe(`${signature}\n${read()}`);
+  });
+
+  it('refuses a signature that is missing or no line of Base64', () => {
+    ok('init', FILE);
+    refuses(['join', FILE], 'ENOENT');
+    for (const bad of ['', 'two\nlines', 'no Base64 !', 'a'.repeat(4100)]) {
+      writeFileSync(join(work, `${FILE}.sig`), bad);
+      refuses(['join', FILE], 'signature');
+    }
+    expect(existsSync(join(work, 'updates/index.signed'))).toBe(false);
   });
 });
 

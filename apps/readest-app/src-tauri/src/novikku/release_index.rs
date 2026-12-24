@@ -1,6 +1,6 @@
 //! The signature check of the release index, the signed file that lists every
 //! release. Its shape, and what a caller does with an error, are described in
-//! `src/novikku/updater/index.ts`.
+//! `src/novikku/updater/releaseIndex.ts`.
 //!
 //! The key is the updater key of `tauri.novikku.conf.json`, which the build script
 //! compiles in after checking it (`build_config.rs`). No caller can pass one.
@@ -31,9 +31,9 @@ use base64::Engine;
 use crate::nightly_update::verify_signature_impl;
 
 /// Set by `build_config.rs`.
-const UPDATER_KEY: &str = env!("NVK_UPDATER_PUBKEY");
+pub const UPDATER_KEY: &str = env!("NVK_UPDATER_PUBKEY");
 
-/// `src/novikku/updater/index.ts` has the same limit.
+/// `src/novikku/updater/releaseIndex.ts` has the same limits, here and below.
 const MAX_INDEX_BYTES: usize = 1_048_576;
 
 /// The Tauri CLI writes about 400 bytes.
@@ -44,27 +44,33 @@ const INDEX_START: &[u8] = b"{\n  \"kind\": \"novikku-release-index\",\n";
 
 /// Returns the text of an index if `signature`, the contents of its `.sig` file, is
 /// ours. Callers parse what this returns and not what they passed in.
-// Remove when the command is registered (P0-04b).
-#[allow(dead_code)]
 #[tauri::command]
 pub async fn verify_release_index(index: Vec<u8>, signature: String) -> Result<String, String> {
     verify(index, &signature, UPDATER_KEY).map_err(String::from)
 }
 
-fn verify(index: Vec<u8>, signature: &str, key: &str) -> Result<String, &'static str> {
+pub fn verify(index: Vec<u8>, signature: &str, key: &str) -> Result<String, &'static str> {
     if index.len() > MAX_INDEX_BYTES {
         return Err("the release index is too large");
     }
     if signature.len() > MAX_SIGNATURE_BYTES {
         return Err("the release index's signature is too long");
     }
-    if !verify_signature_impl(&index, signature, key) || !is_prehashed(signature) {
+    if !verify_signature(&index, signature, key) {
         return Err("the release index has no valid signature");
     }
     if !index.starts_with(INDEX_START) {
         return Err("the signed file is not a release index");
     }
     String::from_utf8(index).map_err(|_| "the release index is not UTF-8")
+}
+
+/// Whether `bytes`, an index or an update file, have a signature by `key` in the form
+/// that our signer writes.
+pub fn verify_signature(bytes: &[u8], signature: &str, key: &str) -> bool {
+    signature.len() <= MAX_SIGNATURE_BYTES
+        && verify_signature_impl(bytes, signature, key)
+        && is_prehashed(signature)
 }
 
 /// Whether a signature is in minisign's current form. Its second line starts with
