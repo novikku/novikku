@@ -70,7 +70,7 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
   const [includeCredentials, setIncludeCredentials] = useState(false);
   // NVK -->
   const { confirmConnections, connectionsQuestion, skippedNotice, forgetSkipped } =
-    useConnectionsQuestion();
+    useConnectionsQuestion(isOpen, () => setStatus('idle'));
   // NVK <--
 
   const isProcessing = status === 'backing-up' || status === 'restoring';
@@ -183,10 +183,8 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
           // NVK <--
         );
       // NVK -->
-      if (cancelled) {
-        setStatus('idle');
-        return;
-      }
+      // Whatever cancelled it has set the window up already.
+      if (cancelled) return;
       // NVK <--
 
       // The restore wrote settings.json; load it so the next save doesn't

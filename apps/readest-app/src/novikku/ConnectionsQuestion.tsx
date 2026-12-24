@@ -31,6 +31,19 @@ const KEEPS_NOTHING: ReadonlySet<ConnectionKind> = new Set([
   'tts',
 ]);
 
+/** `text` with `token` kept left to right, so a right-to-left sentence can't reorder it. */
+const leftToRight = (text: string, token: string) =>
+  text.split(token).flatMap((part, i) =>
+    i === 0
+      ? [part]
+      : [
+          <bdi key={i} dir='ltr'>
+            {token}
+          </bdi>,
+          part,
+        ],
+  );
+
 interface QuestionProps {
   changes: ConnectionChange[];
   answer: (approved: ReadonlySet<string> | null) => void;
@@ -67,6 +80,7 @@ const ConnectionsQuestion = ({ changes, answer }: QuestionProps) => {
     server,
     isNew,
     turnsOn,
+    blocked,
     otherAccount,
     otherPlace,
     unverifiedCert,
@@ -85,7 +99,7 @@ const ConnectionsQuestion = ({ changes, answer }: QuestionProps) => {
           {isNew ? _nvk('New connection') : _nvk("Changes this device's connection")}
         </span>
       )}
-      {turnsOn && (
+      {turnsOn && !blocked && (
         <span className='text-base-content/70'>{_nvk('Switches this connection on')}</span>
       )}
       {server && !server.problem && (
@@ -117,7 +131,7 @@ const ConnectionsQuestion = ({ changes, answer }: QuestionProps) => {
         <span className='text-base-content/70'>{_nvk('Changes how the app looks')}</span>
       )}
       {server?.scheme === 'http' && (
-        <span className='font-medium'>{_nvk('Not encrypted (http)')}</span>
+        <span className='font-medium'>{leftToRight(_nvk('Not encrypted (http)'), 'http')}</span>
       )}
       {server?.userinfo && (
         <span className='font-medium'>
@@ -133,7 +147,10 @@ const ConnectionsQuestion = ({ changes, answer }: QuestionProps) => {
       )}
       {server?.problem && (
         <span className='font-medium'>
-          {_nvk("The address can't be used, so it won't be restored. It may be missing https://.")}
+          {leftToRight(
+            _nvk("The address can't be used, so it won't be restored. It may be missing https://."),
+            'https://',
+          )}
         </span>
       )}
     </span>
@@ -180,21 +197,50 @@ const ConnectionsQuestion = ({ changes, answer }: QuestionProps) => {
   );
 };
 
-/** The restore window's question: pass `confirmConnections` to the restore. */
-export function useConnectionsQuestion() {
+/**
+ * The restore window's question: pass `confirmConnections` to the restore.
+ * Closing the window by any route, or unmounting it, cancels a restore that has
+ * asked or is about to; `onCancel` is only for the question's Cancel button.
+ */
+export function useConnectionsQuestion(isOpen: boolean, onCancel: () => void) {
   const _nvk = useNvkTranslation();
   const [question, setQuestion] = useState<QuestionProps | null>(null);
   const [skipped, setSkipped] = useState({ connections: 0, styles: 0 });
+  const pending = useRef<QuestionProps['answer'] | null>(null);
+  const closings = useRef(0);
+  // A restore belongs to the opening of the window that started it.
+  const openedAt = closings.current;
+
+  // Handled here and not in the window's `onClose`: `Dialog` keeps the one it was
+  // opened with for Escape and Back.
+  useEffect(() => {
+    if (!isOpen) return;
+    return () => {
+      closings.current++;
+      pending.current?.(null);
+    };
+  }, [isOpen]);
+
   const confirmConnections: ConfirmConnections = (changes) =>
     new Promise((resolve) => {
+      if (openedAt !== closings.current) return resolve(null);
+      const settle: QuestionProps['answer'] = (approved) => {
+        pending.current = null;
+        setQuestion(null);
+        resolve(approved);
+      };
+      pending.current = settle;
       setQuestion({
         changes,
         answer: (approved) => {
-          setQuestion(null);
-          const left = changes.filter((c) => c.blocked || !approved?.has(c.id));
-          const styles = left.filter((c) => c.kind === 'appStyle' || c.kind === 'bookStyle');
-          setSkipped({ connections: left.length - styles.length, styles: styles.length });
-          resolve(approved);
+          if (approved) {
+            const left = changes.filter((c) => c.blocked || !approved.has(c.id));
+            const styles = left.filter((c) => c.kind === 'appStyle' || c.kind === 'bookStyle');
+            setSkipped({ connections: left.length - styles.length, styles: styles.length });
+          } else {
+            onCancel();
+          }
+          settle(approved);
         },
       });
     });

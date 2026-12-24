@@ -1,10 +1,17 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 /** P0-13: the restore window asks before a backup connects to a server. */
 
-const mocks = vi.hoisted(() => ({ selectFiles: vi.fn(), flushSettingsPublish: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  selectFiles: vi.fn(),
+  flushSettingsPublish: vi.fn(),
+  /** Translations in use; a key without one reads as its English. */
+  strings: {} as Record<string, string>,
+}));
 
 vi.mock('@/utils/zip', async () => {
   const { configure } = await import('@zip.js/zip.js');
@@ -26,7 +33,7 @@ vi.mock('@/store/libraryStore', () => ({
 }));
 vi.mock('@/hooks/useTranslation', () => ({
   useTranslation: () => (key: string, options?: Record<string, string | number>) => {
-    if (!options) return key;
+    if (!options) return mocks.strings[key] ?? key;
     const plural = key.startsWith('{{count}} connections')
       ? options['count'] === 1
         ? key.replace('connections were', 'connection was')
@@ -114,6 +121,7 @@ const done = () => screen.findByText('Settings have been restored.');
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  mocks.strings = {};
 });
 
 describe('BackupWindow restoring server connections', () => {
@@ -159,17 +167,33 @@ describe('BackupWindow restoring server connections', () => {
     expect(onPullLibrary).not.toHaveBeenCalled();
   });
 
+  const BLOCKED = "The address can't be used, so it won't be restored. It may be missing https://.";
+  const blockedRow = () => screen.getByText('WebDAV').closest('li')!;
+
   it.each([
     'https://',
     'ftp://dav.sender.example',
-  ])('offers no tick box for the address %s, and says https:// may be missing', async (serverUrl) => {
+  ])('shows only the kind and the reason for the address %s', async (serverUrl) => {
     await startRestore({ webdav: { ...hostile.webdav, serverUrl } });
-    expect(
-      await screen.findByText(
-        "The address can't be used, so it won't be restored. It may be missing https://.",
-      ),
-    ).toBeTruthy();
+    await screen.findByRole('heading', { name: 'Check before restoring' });
+    // It won't be switched on, so it says nothing about that.
+    expect(blockedRow().textContent).toBe(`WebDAV${BLOCKED}`);
     expect(screen.queryByRole('checkbox', { name: /WebDAV/ })).toBeNull();
+  });
+
+  // In a right-to-left sentence `https://.` would otherwise be reordered.
+  it.each(['ar', 'fa', 'he'])('reads the schemes left to right in %s', async (lang) => {
+    mocks.strings = JSON.parse(
+      readFileSync(join(process.cwd(), 'public/locales', lang, 'novikku.json'), 'utf8'),
+    );
+    await startRestore({
+      webdav: { ...hostile.webdav, serverUrl: 'https://' },
+      s3: hostile.s3,
+    });
+    await screen.findByText('S3');
+    const isolated = [...document.querySelectorAll('li bdi[dir="ltr"]')];
+    expect(isolated.map((element) => element.textContent)).toEqual(['http', 'https://']);
+    expect(blockedRow().textContent).toBe(`WebDAV${mocks.strings[BLOCKED]}`);
   });
 
   it('says what the restore does to a host the device already uses', async () => {
