@@ -23,20 +23,24 @@ vi.mock('@/hooks/useDefaultBookshelfCovers', () => ({
 }));
 vi.mock('@/hooks/useFileSelector', () => ({ useFileSelector: () => ({ selectFiles: vi.fn() }) }));
 vi.mock('@/components/BookCover', () => ({ default: () => null }));
+vi.mock('@/helpers/settings', () => ({ saveViewSettings: vi.fn(), saveSysSettings: vi.fn() }));
 vi.mock('@/store/themeStore', () => {
   const useThemeStore = () => ({ themeMode: 'auto', isDarkMode: false, setThemeMode: vi.fn() });
   useThemeStore.getState = () => ({ isIPhoneDuo: false, duoFold: null });
   return { useThemeStore };
 });
-vi.mock('@/store/readerStore', () => ({
-  useReaderStore: () => ({
+vi.mock('@/store/readerStore', () => {
+  const state = {
     getView: () => null,
     getViewSettings: () => ({ paragraphMode: { enabled: false }, zoomLevel: 100 }),
     getViewState: () => ({}),
     getProgress: () => null,
     setViewSettings: vi.fn(),
-  }),
-}));
+  };
+  const useReaderStore = () => state;
+  useReaderStore.getState = () => state;
+  return { useReaderStore };
+});
 vi.mock('@/store/bookDataStore', () => ({
   ...bookDataStoreHooks(() => ({
     getConfig: () => ({}),
