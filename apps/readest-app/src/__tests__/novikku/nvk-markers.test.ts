@@ -156,6 +156,7 @@ afterAll(() => {
   Object.assign(process.env, hookEnv);
 });
 
+const OTHER_SECRET = '  # NVK -->\n  echo "A=${{ secrets.B }}" >> env\n  # NVK <--';
 const MARKED = '// NVK -->\n// const size = 1;\nconst size = 2;\n// NVK <--';
 
 describe('nvk:markers accepts', () => {
@@ -399,6 +400,11 @@ describe('nvk:markers refuses', () => {
       'a.md:1 has a # marker, which is no comment in this file.',
     ],
     [
+      'another expression in a marked workflow line',
+      () => edit('c.yml', '  echo "A=${{ secrets.A }}" >> env', OTHER_SECRET),
+      'c.yml:2 has a marker that drops "echo "A=${{ secrets.A }}" >> env". Keep that line as a comment.',
+    ],
+    [
       'a moved file',
       () => move('a.py', 'b/a.py'),
       `b/a.py is moved from a.py. Move it back, or list it in ${LIST} section 6.`,
@@ -488,6 +494,16 @@ describe('nvk:markers refuses', () => {
     ]);
   });
 
+  it('only the lines that are gone, not one beside them that is wrapped', () => {
+    const lines = 'setSupported(settled);\nchoose(\n  one,\n  two,\n);';
+    const wrapped = '// NVK -->\nif (on)\n  setSupported(\n    settled,\n  );\n// NVK <--';
+    expect(check(edit('wrap.ts', lines, wrapped)).problems).toEqual(
+      ['choose(', 'one,', 'two,'].map(
+        (line) => `wrap.ts:2 has a marker that drops "${line}". Keep that line as a comment.`,
+      ),
+    );
+  });
+
   it.each([
     ['a folder', 'folder', /^folder\/a\.ts is deleted\./],
     ['a file', 'a.ts', /^a\.ts is a link now/],
@@ -511,7 +527,12 @@ describe('the commit that nvk:markers compares with', () => {
   };
   let ours = '';
   let merged = '';
+  let next = '';
   beforeAll(() => {
+    git('checkout', '--quiet', '--force', '-B', 'next', base);
+    write('next.py', 'start()\n');
+    git('add', '--all');
+    next = commitIn(repo, 'readest, not merged');
     git('checkout', '--quiet', '--force', '-B', 'merged', base);
     write('new.py', 'start()\n');
     git('add', '--all');
@@ -539,6 +560,13 @@ describe('the commit that nvk:markers compares with', () => {
     upstreamAt(base);
     const { status, stderr } = record(ours);
     expect(stderr).toContain('is not a commit of Readest');
+    expect(status).toBe(1);
+  });
+
+  it('is not one that upstream/main does not know', () => {
+    upstreamAt(next);
+    const { status, stderr } = record(merged);
+    expect(stderr).toContain(`${merged} is not a commit of Readest`);
     expect(status).toBe(1);
   });
 });
