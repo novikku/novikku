@@ -65,7 +65,7 @@ Nearly all go through `navigateToLogin` (`src/utils/nav.ts:134`). The page is `s
 | Readest Cloud row | `src/components/settings/IntegrationsPanel.tsx:855-866` | off (P0-01): `READEST_CLOUD_OFFERED` | – |
 | Readest Cloud counts as on when no other provider is | `src/services/sync/cloudSyncProvider.ts:101` | off (P0-01): `READEST_CLOUD_OFFERED`, even when a restored setting says on | – |
 | "Keep login" push to `/auth` | `src/app/library/page.tsx:801` | off (P0-01): `SIGN_IN_OFFERED` | – |
-| Every other caller of `navigateToLogin` (book item, device link, send form, AI, language, TTS and Anki panels, and others) | `src/utils/nav.ts:134` | off (P0-01): `SIGN_IN_OFFERED` makes the function do nothing. A library book's Download button instead fetches it from the reader's own cloud. P0-11 removed the screens and buttons that led here (see below) | – |
+| Every other caller of `navigateToLogin` (book item, device link, send form, AI, language, TTS and Anki panels, and others) | `src/utils/nav.ts:134` | off (P0-01): `SIGN_IN_OFFERED` makes the function do nothing. A library book's Download button instead fetches it from the reader's own cloud. P0-11 removed the screens and buttons only for the send form, the device link and share. The AI, Language, TTS voices, Anki, offline-download and Nearby callers are still in the code and are unreachable only because `NEXT_PUBLIC_SELF_HOSTED=true` (P0-01) unlocks those features | Left: pull-to-refresh with no source configured (`src/app/library/hooks/useLibraryRefresh.ts:29-31`) still reaches it and does nothing, silently |
 
 `NEXT_PUBLIC_SELF_HOSTED=true` makes `isSelfHosted()` (`src/utils/access.ts:189`) true, which unlocks every premium gate in `src/utils/access.ts` and hides Readest AI. P0-01 sets it in `.env.tauri` and `.env.web`. NV by a native build.
 
@@ -75,7 +75,7 @@ Nearly all go through `navigateToLogin` (`src/utils/nav.ts:134`). The page is `s
 - Notion has no row or sub-page on the web build, which reaches it through Readest's proxy. The apps keep it.
 - Texts that named a Readest account or Readest Cloud are left out or reworded: the sync provider pages, the Forget dialogs for WebDAV and S3, the "In Readest Cloud" bookshelf filter, and the Read Aloud and voice preview errors.
 
-**Web build only, not fixed:** the OPDS catalogue dialog still says a connection is "proxied through Readest servers" (`src/app/opds/components/CatalogManager.tsx:544,1064`). Read Aloud's Edge voices are still listed on the web, where they need a sign-in; choosing one shows "This voice is not available here".
+**Web build only, not fixed:** the OPDS catalogue dialog still says a connection is "proxied through Readest servers" (`src/app/opds/components/CatalogManager.tsx:544,1064`). Read Aloud's Edge engine tries the free `wss` route first, with no account (`src/services/tts/EdgeTTSClient.ts:47-79`). The "This voice is not available here" toast fires when the engine starts, not when a voice is chosen, and only if Edge fails and the audio cache is off (it is on by default).
 
 ## 3. Identity
 
