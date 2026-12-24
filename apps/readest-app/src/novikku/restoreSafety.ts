@@ -59,22 +59,44 @@ const safeFiles = (own: unknown, restored: unknown, paths: readonly string[]) =>
   });
 };
 
+/** Settings a restore always takes from the device, never from a backup. */
+export const DEVICE_ONLY = [
+  // Runs a book's scripts inside the app. The settings screen only saves it per
+  // book, so the device's global value is never a backup's.
+  'globalViewSettings.allowScript',
+  // Note templates are evaluated as code, so neither they nor their switches
+  // are restored.
+  'globalViewSettings.noteExportConfig.useCustomTemplate',
+  'globalViewSettings.noteExportConfig.customTemplate',
+  'notion.useCustomTemplate',
+  'notion.customTemplate',
+];
+
+/** Puts the device's value at `path` into `out`, or removes what `out` has there. */
+export const keepDeviceValue = (own: Loose, out: Loose, path: string) => {
+  const keys = path.split('.');
+  const last = keys.pop()!;
+  let from: unknown = own;
+  let to: Loose = out;
+  for (const key of keys) {
+    from = isObject(from) ? from[key] : undefined;
+    if (!isObject(to[key])) {
+      if (!isObject(from) || from[last] === undefined) return;
+      to[key] = {};
+    }
+    to = to[key] as Loose;
+  }
+  const value = isObject(from) ? from[last] : undefined;
+  if (value === undefined) delete to[last];
+  else to[last] = structuredClone(value);
+};
+
 /** Changes `restored`, the settings about to be written. */
 export function keepSafeSettings(current: SystemSettings, restored: SystemSettings): void {
   const out = restored as unknown as Loose;
   const own = current as unknown as Loose;
 
-  // "Allow JavaScript" runs a book's scripts inside the app. The settings screen
-  // only saves it per book, so the device's global value is never a backup's.
-  const view = out['globalViewSettings'];
-  if (isObject(view)) {
-    const ownView = own['globalViewSettings'];
-    if (isObject(ownView) && ownView['allowScript'] !== undefined) {
-      view['allowScript'] = ownView['allowScript'];
-    } else {
-      delete view['allowScript'];
-    }
-  }
+  for (const path of DEVICE_ONLY) keepDeviceValue(own, out, path);
 
   for (const { key, paths } of FILE_LISTS) {
     if (out[key] !== undefined) out[key] = safeFiles(own[key], out[key], paths);
