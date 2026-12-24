@@ -21,6 +21,11 @@ import {
 } from '@/services/vocabulary/persistence';
 import { useVocabularyStore } from '@/store/vocabularyStore';
 import { hasCustomHeaders } from '@/utils/customHeaders';
+import {
+  askAboutConnections,
+  type ConfirmConnections,
+  keepDeviceConnections,
+} from '@/novikku/restoreConnections';
 
 /** Book file extensions for identifying book files in backup directories. */
 const BOOK_EXTS = new Set(Object.values(EXTS));
@@ -889,11 +894,19 @@ export async function restoreFromBackupZip(
   onProgress?: ProgressCallback,
   /** Where the zip lives (path or picker URI); lets Tauri extract it natively. */
   source?: string,
+  // NVK -->
+  // Asks about the server connections in the backup; without it none are restored.
+  confirmConnections?: ConfirmConnections,
+  // NVK <--
 ): Promise<{
   booksAdded: number;
   booksUpdated: number;
   libraryRestored: boolean;
   settingsRestored: boolean;
+  // NVK -->
+  /** The question about connections was cancelled, so nothing was restored. */
+  cancelled?: boolean;
+  // NVK <--
 }> {
   await configureZip();
   const { BlobReader, ZipReader, Uint8ArrayWriter } = await import('@zip.js/zip.js');
@@ -910,6 +923,26 @@ export async function restoreFromBackupZip(
 
   // Filter to file entries only (directories don't have getData)
   const fileEntries = entries.filter((e) => !e.directory);
+
+  // NVK -->
+  // Asked before anything from the backup is written (P0-13).
+  const approved = await askAboutConnections(
+    fileEntries.find((e) => e.filename === SETTINGS_BACKUP_FILENAME),
+    () => appService.loadSettings(),
+    mergeRestoredSettings,
+    confirmConnections,
+  );
+  if (!approved) {
+    await reader.close();
+    return {
+      booksAdded: 0,
+      booksUpdated: 0,
+      libraryRestored: false,
+      settingsRestored: false,
+      cancelled: true,
+    };
+  }
+  // NVK <--
 
   // A backup may hold the library, the settings, or both (#7752).
   let booksAdded = 0;
@@ -934,7 +967,11 @@ export async function restoreFromBackupZip(
       const data = await settingsEntry.getData!(new Uint8ArrayWriter());
       const backupSettings: Partial<SystemSettings> = JSON.parse(new TextDecoder().decode(data));
       const currentSettings = await appService.loadSettings();
-      await appService.saveSettings(mergeRestoredSettings(currentSettings, backupSettings));
+      // NVK -->
+      // await appService.saveSettings(mergeRestoredSettings(currentSettings, backupSettings));
+      const restored = mergeRestoredSettings(currentSettings, backupSettings);
+      await appService.saveSettings(keepDeviceConnections(currentSettings, restored, approved));
+      // NVK <--
       settingsRestored = true;
     } catch (error) {
       // Settings are the whole restore without a library: report the failure.

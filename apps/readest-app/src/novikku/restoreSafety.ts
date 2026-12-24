@@ -1,0 +1,82 @@
+/**
+ * Settings a restored backup never changes, whatever was approved (P0-13).
+ * There is nothing to ask: an honest backup loses nothing by it.
+ */
+import type { SystemSettings } from '@/types/settings';
+
+type Loose = Record<string, unknown>;
+
+const isObject = (value: unknown): value is Loose =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const decoded = (path: string) => {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+};
+
+/**
+ * A path inside the app's own folder. Anything that reads as a URL is fetched
+ * when the file is opened, and `..` or a leading slash leaves the folder.
+ */
+const isPlainRelative = (path: unknown) =>
+  typeof path === 'string' &&
+  // No control characters, which the URL parser drops, or backslashes.
+  !/[\u0000-\u001f\\]/.test(path) &&
+  [path, decoded(path)].every(
+    (form) =>
+      !!form.trim() &&
+      !/^\s|^\/|^[a-z][a-z0-9+.-]*:/i.test(form) &&
+      !form.split('/').includes('..'),
+  );
+
+/** Lists of files the app opens, and the settings that say where each one is. */
+const FILE_LISTS = [
+  { key: 'customFonts', paths: ['path'] },
+  { key: 'customTextures', paths: ['path'] },
+  { key: 'customDictionaries', paths: ['bundleDir'] },
+] as const;
+
+/** Set while the app runs, never saved; each would be used as an address. */
+const RUNTIME_FIELDS = ['blobUrl', 'url', 'loaded', 'error'];
+
+const safeFiles = (own: unknown, restored: unknown, paths: readonly string[]) => {
+  const device = Array.isArray(own) ? own.filter(isObject) : [];
+  if (!Array.isArray(restored)) return device;
+  const unchanged = new Set(device.map((entry) => JSON.stringify(entry)));
+  return restored.flatMap((entry) => {
+    if (!isObject(entry)) return [];
+    if (unchanged.has(JSON.stringify(entry))) return [entry];
+    const safe =
+      paths.every((key) => isPlainRelative(entry[key])) &&
+      (entry['bundleDir'] === undefined || isPlainRelative(entry['bundleDir']));
+    if (!safe) return device.filter((mine) => mine['id'] === entry['id']);
+    const copy = { ...entry };
+    for (const field of RUNTIME_FIELDS) delete copy[field];
+    return [copy];
+  });
+};
+
+/** Changes `restored`, the settings about to be written. */
+export function keepSafeSettings(current: SystemSettings, restored: SystemSettings): void {
+  const out = restored as unknown as Loose;
+  const own = current as unknown as Loose;
+
+  // "Allow JavaScript" runs a book's scripts inside the app. The settings screen
+  // only saves it per book, so the device's global value is never a backup's.
+  const view = out['globalViewSettings'];
+  if (isObject(view)) {
+    const ownView = own['globalViewSettings'];
+    if (isObject(ownView) && ownView['allowScript'] !== undefined) {
+      view['allowScript'] = ownView['allowScript'];
+    } else {
+      delete view['allowScript'];
+    }
+  }
+
+  for (const { key, paths } of FILE_LISTS) {
+    if (out[key] !== undefined) out[key] = safeFiles(own[key], out[key], paths);
+  }
+}
