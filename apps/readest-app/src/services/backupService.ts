@@ -26,6 +26,7 @@ import {
   type ConfirmConnections,
   keepDeviceConnections,
 } from '@/novikku/restoreConnections';
+import { dropWrongTypes } from '@/novikku/settingsTypes';
 
 /** Book file extensions for identifying book files in backup directories. */
 const BOOK_EXTS = new Set(Object.values(EXTS));
@@ -338,7 +339,13 @@ export function mergeRestoredSettings(
   backup: Partial<SystemSettings>,
 ): SystemSettings {
   const base = structuredClone(current) as unknown as Record<string, unknown>;
-  const source = structuredClone(backup) as unknown as Record<string, unknown>;
+  // NVK -->
+  // const source = structuredClone(backup) as unknown as Record<string, unknown>;
+  const source = dropWrongTypes(structuredClone(backup), current) as unknown as Record<
+    string,
+    unknown
+  >;
+  // NVK <--
   for (const path of BACKUP_SETTINGS_BLACKLIST) deletePath(source, path);
   for (const { connection, credentials } of BACKUP_SETTINGS_SERVER_CREDENTIALS) {
     // Blank ones belong to an account the backup was made without.
@@ -366,7 +373,13 @@ export function mergeRestoredSettings(
   }
   const merged = deepMerge(base, source) as unknown as SystemSettings;
   if (current.bookshelves || backup.bookshelves)
-    merged.bookshelves = mergeBookshelfStates(current.bookshelves, backup.bookshelves);
+    // NVK -->
+    // merged.bookshelves = mergeBookshelfStates(current.bookshelves, backup.bookshelves);
+    merged.bookshelves = mergeBookshelfStates(
+      current.bookshelves,
+      source['bookshelves'] as SystemSettings['bookshelves'],
+    );
+  // NVK <--
   return merged;
 }
 

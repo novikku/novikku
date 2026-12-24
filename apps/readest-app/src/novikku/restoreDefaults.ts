@@ -32,8 +32,20 @@ export const defaultViewSettings = (): Record<string, unknown> => ({
   ...DEFAULT_TRANSLATOR_CONFIG,
 });
 
+/** Settings without a default, which must still be what the app expects. */
+const OPTIONAL_LISTS = {
+  customTranslators: [],
+  customTTSServices: [],
+  translationPrompts: [],
+  webSources: [],
+  coverSearchEngines: [],
+  librarySortOrder: [],
+};
+
 export const defaultSettings = (): Record<string, unknown> => ({
   ...DEFAULT_SYSTEM_SETTINGS,
+  ...OPTIONAL_LISTS,
+  ankiProfiles: {},
   globalReadSettings: DEFAULT_READSETTINGS,
   globalViewSettings: defaultViewSettings(),
 });

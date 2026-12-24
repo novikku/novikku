@@ -30,6 +30,7 @@ import { DEFAULT_AI_SETTINGS } from './ai/constants';
 import { getTargetLang, isCJKEnv } from '@/utils/misc';
 import { safeLoadJSON, safeSaveJSON } from './persistence';
 import { ensureDeviceIdentity } from './deviceIdentity';
+import { repairSettings } from '@/novikku/settingsTypes';
 
 export interface Context {
   fs: FileSystem;
@@ -152,6 +153,10 @@ export async function loadSettings(ctx: Context): Promise<SystemSettings> {
       defaultSettings,
     );
   } while (saves !== saveCount);
+  // NVK -->
+  // A damaged or restored file must not stop the app from starting.
+  settings = repairSettings(settings, defaultSettings);
+  // NVK <--
 
   const version = settings.version ?? 0;
   if (ctx.isAppDataSandbox || version < SYSTEM_SETTINGS_VERSION) {
@@ -246,7 +251,11 @@ export async function saveSettings(fs: FileSystem, settings: SystemSettings): Pr
     const next = pendingSettings;
     if (!next) return;
     const writing = saveCount;
-    const disk = await safeLoadJSON<Partial<SystemSettings>>(fs, SETTINGS_FILENAME, 'Settings', {});
+    // NVK -->
+    // const disk = await safeLoadJSON<Partial<SystemSettings>>(fs, SETTINGS_FILENAME, 'Settings', {});
+    const read = await safeLoadJSON<Partial<SystemSettings>>(fs, SETTINGS_FILENAME, 'Settings', {});
+    const disk = repairSettings(read, {});
+    // NVK <--
     const merged =
       next.bookshelves || disk.bookshelves
         ? { ...next, bookshelves: mergeBookshelfStates(disk.bookshelves, next.bookshelves) }
