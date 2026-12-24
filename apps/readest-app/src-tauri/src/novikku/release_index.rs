@@ -34,10 +34,10 @@ use crate::nightly_update::verify_signature_impl;
 pub const UPDATER_KEY: &str = env!("NVK_UPDATER_PUBKEY");
 
 /// `src/novikku/updater/releaseIndex.ts` has the same limits, here and below.
-const MAX_INDEX_BYTES: usize = 1_048_576;
+pub const MAX_INDEX_BYTES: usize = 1_048_576;
 
 /// The Tauri CLI writes about 400 bytes.
-const MAX_SIGNATURE_BYTES: usize = 4096;
+pub const MAX_SIGNATURE_BYTES: usize = 4096;
 
 /// How `scripts/nvk-release-index.mjs` starts every index.
 const INDEX_START: &[u8] = b"{\n  \"kind\": \"novikku-release-index\",\n";

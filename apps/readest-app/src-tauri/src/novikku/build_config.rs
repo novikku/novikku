@@ -27,8 +27,15 @@ const TEST_KEYS: [&str; 4] = [
     // In the tests of nightly_update.rs.
     "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZFQTAxMjIzNUEwRkE0OUIKUldTYnBBOWFJeEtnL2x4Q3dKR3dSWVJCY3dLNXdCR1l4d1YyVkhaZUppOVVNVm1kOGprbU85bTMK",
 ];
-const CHANNEL_FLAG: &str = "NEXT_PUBLIC_NVK_UPDATER";
-const SERIAL: &str = "NVK_RELEASE_SERIAL";
+/// Each under two names. An iOS build runs cargo from Xcode, and the Tauri CLI hands
+/// that only variables that start with `TAURI`. `scripts/nvk-build-env.mjs` sets both.
+const CHANNEL_FLAG: [&str; 2] = ["NEXT_PUBLIC_NVK_UPDATER", "TAURI_NVK_UPDATER"];
+const SERIAL: [&str; 2] = ["NVK_RELEASE_SERIAL", "TAURI_NVK_RELEASE_SERIAL"];
+/// Serials are times in seconds. This is 2100: a larger one is in milliseconds, or a
+/// slip, and no index could ever reach it.
+const LAST_SERIAL: u64 = 4_102_444_800;
+/// Any published index is above this, and it can be told from a floor left out.
+const DEVELOPMENT_SERIAL: u64 = 1;
 
 pub fn apply() {
     let dir = env::var("CARGO_MANIFEST_DIR").unwrap();
@@ -62,11 +69,14 @@ pub fn apply() {
         .unwrap_or_default()
         .concat();
 
-    for name in [CHANNEL_FLAG, SERIAL] {
-        println!("cargo:rerun-if-env-changed={name}");
-    }
-    let flag = env::var(CHANNEL_FLAG).ok();
-    let serial = env::var(SERIAL).ok();
+    let read = |names: [&str; 2]| {
+        for name in names {
+            println!("cargo:rerun-if-env-changed={name}");
+        }
+        names.into_iter().find_map(|name| env::var(name).ok())
+    };
+    let flag = read(CHANNEL_FLAG);
+    let serial = read(SERIAL);
     let release = env::var("PROFILE").as_deref() == Ok("release");
     let ios = env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("ios");
     let updater = Updater::new(flag.as_deref(), serial.as_deref(), &key, release, ios)
@@ -95,9 +105,7 @@ struct Updater {
 }
 
 impl Updater {
-    /// A debug build and the tests get all of it when no channel is named. So does a
-    /// release build for iOS, without the installer: Xcode does not hand its
-    /// environment to the script that runs cargo.
+    /// A debug build and the tests get all of it when no channel is named.
     fn new(
         flag: Option<&str>,
         serial: Option<&str>,
@@ -105,33 +113,34 @@ impl Updater {
         release: bool,
         ios: bool,
     ) -> Result<Self, String> {
-        let known = flag.is_some();
         let (reads_index, installs) = match flag {
             Some("on") => (true, !ios),
             Some("notice") => (true, false),
             Some("off") => (false, false),
-            None if ios || !release => (true, !ios),
+            None if !release => (true, !ios),
             _ => {
                 return Err(format!(
-                    "{CHANNEL_FLAG} is {flag:?}. Build through scripts/nvk-build-env.mjs"
+                    "{} is {flag:?}. Build through scripts/nvk-build-env.mjs",
+                    CHANNEL_FLAG[0]
                 ))
             }
         };
-        let strict = release && reads_index && known;
+        let strict = release && reads_index;
         let placeholder = is_placeholder(key);
         if strict && placeholder {
             return Err(PLACEHOLDER.into());
         }
         let digits = serial.filter(|text| text.bytes().all(|b| b.is_ascii_digit()));
         let floor = match (serial, digits.and_then(|text| text.parse().ok())) {
-            (Some(_), Some(floor)) => floor,
-            (Some(_), None) => return Err(format!("{SERIAL} is not a serial")),
+            (Some(_), Some(floor)) if !strict || (1..=LAST_SERIAL).contains(&floor) => floor,
+            (Some(_), _) => return Err(format!("{} is not a serial", SERIAL[0])),
             (None, _) if strict => {
                 return Err(format!(
-                    "{SERIAL} is not set. It is the serial of the release index as published now"
+                    "{} is not set. It is the serial of the release index as published now",
+                    SERIAL[0]
                 ))
             }
-            (None, _) => 0,
+            (None, _) => DEVELOPMENT_SERIAL,
         };
         Ok(Self {
             reads_index,
@@ -373,10 +382,26 @@ mod tests {
             assert!(error.contains("cannot work until the Maintainer's key"));
             assert!(release(Some(flag), None, KEY).is_err());
         }
-        for serial in ["", "-1", "1.5", "x", "99999999999999999999999"] {
+        for serial in [
+            "",
+            "-1",
+            "1.5",
+            "x",
+            "99999999999999999999999",
+            "0",
+            "4102444801",
+            // Milliseconds, and the largest there is.
+            "1766563200000",
+            "18446744073709551615",
+        ] {
             assert!(release(Some("on"), Some(serial), KEY).is_err(), "{serial}");
         }
+        assert!(release(Some("on"), Some("1766563200"), KEY).is_ok());
         assert!(release(None, Some("5"), KEY).is_err());
+        // Xcode's builds too.
+        for ios in [true, false] {
+            assert!(Updater::new(None, Some("5"), KEY, true, ios).is_err());
+        }
         // A build without the updater needs neither.
         assert!(release(Some("off"), None, PLACEHOLDER_KEY).is_ok());
     }
@@ -385,11 +410,11 @@ mod tests {
     fn builds_for_development_with_the_placeholder_and_a_warning() {
         let debug = Updater::new(None, None, PLACEHOLDER_KEY, false, false).unwrap();
         assert!(debug.reads_index && debug.installs);
-        assert_eq!(debug.floor, 0);
+        assert_eq!(debug.floor, DEVELOPMENT_SERIAL);
         assert_eq!(debug.warning, Some(PLACEHOLDER));
         let real = Updater::new(None, None, KEY, false, false).unwrap();
         assert_eq!(real.warning, None);
-        let ios = Updater::new(None, None, PLACEHOLDER_KEY, true, true).unwrap();
+        let ios = Updater::new(None, None, PLACEHOLDER_KEY, false, true).unwrap();
         assert!(ios.reads_index && !ios.installs);
         assert_eq!(ios.warning, Some(PLACEHOLDER));
     }

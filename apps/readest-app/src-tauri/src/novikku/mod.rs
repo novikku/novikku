@@ -15,10 +15,12 @@ pub mod release_index;
 #[cfg(nvk_updater)]
 pub mod updater;
 
-/// Called once, before a window exists.
+/// Called once, before a window exists. The app starts without its updater rather than
+/// not at all.
 #[allow(unused_variables)]
-pub fn setup<R: tauri::Runtime>(app: &tauri::App<R>) -> tauri::Result<()> {
+pub fn setup<R: tauri::Runtime>(app: &tauri::App<R>) {
     #[cfg(nvk_updater)]
-    updater::setup(app)?;
-    Ok(())
+    if let Err(error) = updater::setup(app) {
+        log::error!("The updater is off for this run: {error}");
+    }
 }

@@ -4,8 +4,9 @@
 //!
 //! Nothing of a download is written to disk, made executable or handed on before its
 //! SHA-256 is the index's and its signature is ours, and then the same bytes in
-//! memory are installed. `latest.json` is not signed. It only says where the file is
-//! and brings its signature.
+//! memory are installed: only `Download::verified` makes a `VerifiedUpdate`, and
+//! `install` takes nothing else. `latest.json` is not signed. It only says where the
+//! file is and brings its signature.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -14,7 +15,7 @@ use reqwest::{header, redirect, Client, StatusCode, Url};
 use tauri::{ipc::Channel, AppHandle, Runtime};
 
 use super::{
-    accepted_index::release_folder,
+    accepted_index::{release_folder, Build},
     platform,
     release_index::{verify_signature, UPDATER_KEY},
     updater::{accepted, can_install},
@@ -25,8 +26,14 @@ use crate::transfer_file::{CONNECT_TIMEOUT, READ_TIMEOUT};
 const ASSETS: &str = "https://api.github.com/repos/novikku/novikku/releases/assets/";
 
 const MAX_MANIFEST_BYTES: usize = 1024 * 1024;
-/// The largest installer, with Chromium in it, is a few hundred megabytes.
-const MAX_UPDATE_BYTES: usize = 1024 * 1024 * 1024;
+/// The largest installer, with Chromium in it, is a few hundred megabytes. It is held
+/// in memory, of which a phone has less.
+const MAX_UPDATE_BYTES: usize = match cfg!(target_os = "android") {
+    true => 256 * 1024 * 1024,
+    false => 1024 * 1024 * 1024,
+};
+/// For the whole download: a server that sends a byte now and then never stalls.
+const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(2 * 60 * 60);
 const MANIFEST_TIMEOUT: Duration = Duration::from_secs(30);
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
 
@@ -69,32 +76,65 @@ pub async fn install_release<R: Runtime>(
     let index = accepted().ok_or("no release index was accepted yet")?;
     let build = index.build_to_install(&version, &app.package_info().version, &platform)?;
 
-    let client = client().map_err(|error| error.to_string())?;
-    let manifest = client.get(&build.manifest).timeout(MANIFEST_TIMEOUT);
-    let manifest = fetch(manifest, "application/json", MAX_MANIFEST_BYTES, |_, _| ()).await?;
-    let file = UpdateFile::find(&manifest, &version, &platform)?;
-
     let mut last = Instant::now();
-    let request = client.get(file.url);
-    let bytes = fetch(
-        request,
-        "application/octet-stream",
-        MAX_UPDATE_BYTES,
-        |downloaded, total| {
+    let update = Download::new()?
+        .verified(&build, &version, &platform, |downloaded, total| {
             if last.elapsed() >= PROGRESS_INTERVAL || Some(downloaded as u64) == total {
                 last = Instant::now();
                 let _ = on_progress.send(Progress { downloaded, total });
             }
-        },
-    )
-    .await?;
-    let bytes = tauri::async_runtime::spawn_blocking(move || {
-        check(&bytes, &build.sha256, &file.signature, UPDATER_KEY).map(|()| bytes)
-    })
-    .await
-    .map_err(|error| error.to_string())??;
+        })
+        .await?;
+    install(&app, &version, &platform, &build.manifest, update).await
+}
 
-    install(&app, &version, &platform, &build.manifest, bytes).await
+/// The bytes of an update that the index names and we signed.
+#[derive(Debug)]
+struct VerifiedUpdate(Vec<u8>);
+
+struct Download {
+    client: Client,
+    key: &'static str,
+    limit: usize,
+    timeout: Duration,
+    /// Whether a file may come from an address, for a version.
+    is_ours: fn(&str, &str) -> bool,
+}
+
+impl Download {
+    fn new() -> Result<Self, String> {
+        Ok(Self {
+            client: client().map_err(|error| error.to_string())?,
+            key: UPDATER_KEY,
+            limit: MAX_UPDATE_BYTES,
+            timeout: DOWNLOAD_TIMEOUT,
+            is_ours: is_release_file,
+        })
+    }
+
+    /// Downloads the file for `platform` and checks it. Nothing else makes a
+    /// `VerifiedUpdate`.
+    async fn verified(
+        &self,
+        build: &Build,
+        version: &str,
+        platform: &str,
+        progress: impl FnMut(usize, Option<u64>),
+    ) -> Result<VerifiedUpdate, String> {
+        let manifest = self.client.get(&build.manifest).timeout(MANIFEST_TIMEOUT);
+        let manifest = fetch(manifest, "application/json", MAX_MANIFEST_BYTES, |_, _| ()).await?;
+        let file = UpdateFile::find(&manifest, version, platform, self.is_ours)?;
+
+        let request = self.client.get(file.url).timeout(self.timeout);
+        let bytes = fetch(request, "application/octet-stream", self.limit, progress).await?;
+        let (sha256, key) = (build.sha256.clone(), self.key);
+        tauri::async_runtime::spawn_blocking(move || {
+            check(&bytes, &sha256, &file.signature, key).map(|()| VerifiedUpdate(bytes))
+        })
+        .await
+        .map_err(|error| error.to_string())?
+        .map_err(String::from)
+    }
 }
 
 /// A stalled server fails, and a redirect stays with GitHub, over TLS.
@@ -163,7 +203,12 @@ struct UpdateFile {
 }
 
 impl UpdateFile {
-    fn find(manifest: &[u8], version: &str, platform: &str) -> Result<Self, &'static str> {
+    fn find(
+        manifest: &[u8],
+        version: &str,
+        platform: &str,
+        is_ours: fn(&str, &str) -> bool,
+    ) -> Result<Self, &'static str> {
         const BROKEN: &str = "the release's latest.json is broken";
         let manifest: serde_json::Value = serde_json::from_slice(manifest).map_err(|_| BROKEN)?;
         if manifest["version"] != version {
@@ -175,7 +220,7 @@ impl UpdateFile {
             .ok_or("the release's latest.json has no file for this platform")?;
         let text = |name: &str| entry[name].as_str().map(str::to_string).ok_or(BROKEN);
         let (url, signature) = (text("url")?, text("signature")?);
-        if !is_release_file(&url, version) {
+        if !is_ours(&url, version) {
             return Err("the update is at an address that is not ours");
         }
         Ok(Self { url, signature })
@@ -239,17 +284,20 @@ async fn install<R: Runtime>(
     version: &str,
     platform: &str,
     _manifest: &str,
-    bytes: Vec<u8>,
+    VerifiedUpdate(bytes): VerifiedUpdate,
 ) -> Result<(), String> {
     use tauri_plugin_native_bridge::{InstallPackageRequest, NativeBridgeExt};
 
     let text = |error: std::io::Error| error.to_string();
     let folder = super::updater::download_folder(app).map_err(|error| error.to_string())?;
-    // The APK of an earlier update, which the system had no use for any more.
-    let _ = std::fs::remove_dir_all(&folder);
-    std::fs::create_dir_all(&folder).map_err(text)?;
+    // The APKs of earlier updates, which the system has no use for any more.
+    for entry in std::fs::read_dir(&folder).map_err(text)?.flatten() {
+        let _ = std::fs::remove_file(entry.path());
+    }
     let abi = platform.trim_start_matches("android-");
-    let file = folder.join(format!("Novikku_{version}_{abi}.apk"));
+    // A name that nobody can write over beforehand.
+    let id = uuid::Uuid::new_v4();
+    let file = folder.join(format!("Novikku_{version}_{abi}_{id}.apk"));
     write_whole(&file, &bytes, false).map_err(text)?;
     drop(bytes);
     let path = file.to_string_lossy().into_owned();
@@ -269,11 +317,11 @@ async fn install<R: Runtime>(
     version: &str,
     platform: &str,
     manifest: &str,
-    bytes: Vec<u8>,
+    VerifiedUpdate(bytes): VerifiedUpdate,
 ) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     if platform.ends_with("-appimage") {
-        // As Readest does: beside the running one, which may be anywhere.
+        // On the Desktop, as Readest does. The running one may be anywhere.
         use tauri::Manager;
         let folder = app.path().desktop_dir().map_err(|e| e.to_string())?;
         let arch = std::env::consts::ARCH;
@@ -300,28 +348,29 @@ async fn install<R: Runtime>(
         app.exit(0);
         return Ok(());
     }
-    with_plugin(app, version, platform, manifest, bytes).await
+    let update = plugin_update(app, version, platform, manifest).await?;
+    update.install(bytes).map_err(|error| error.to_string())?;
+    app.restart()
 }
 
 /// macOS and the Windows installer: Tauri's updater replaces the app. It hands out
 /// its installer only after a check of its own, whose answer is used for nothing: the
 /// bytes to install are the ones verified above. The exact platform key keeps it from
-/// looking for another entry, and the range keeps a huge answer out of memory.
+/// looking for another entry. The range asks for a small answer, which a server may
+/// ignore. What bounds that answer is the time limit.
 #[cfg(desktop)]
-async fn with_plugin<R: Runtime>(
+async fn plugin_update<R: Runtime>(
     app: &AppHandle<R>,
     version: &str,
     platform: &str,
     manifest: &str,
-    bytes: Vec<u8>,
-) -> Result<(), String> {
+) -> Result<tauri_plugin_updater::Update, String> {
     use tauri_plugin_updater::UpdaterExt;
 
     let text = |error: tauri_plugin_updater::Error| error.to_string();
     let endpoint = Url::parse(manifest).map_err(|error| error.to_string())?;
     let wanted = version.to_string();
-    let update = app
-        .updater_builder()
+    app.updater_builder()
         .endpoints(vec![endpoint])
         .map_err(text)?
         .target(platform)
@@ -347,9 +396,7 @@ async fn with_plugin<R: Runtime>(
         .check()
         .await
         .map_err(text)?
-        .ok_or("the release's latest.json is that of another version")?;
-    update.install(bytes).map_err(text)?;
-    app.restart()
+        .ok_or_else(|| "the release's latest.json is that of another version".into())
 }
 
 #[cfg(test)]
@@ -406,7 +453,7 @@ mod tests {
     fn finds_the_file_under_the_exact_key_and_version() {
         let url = release_folder("0.1.1") + "Novikku_0.1.1_x64-setup.exe";
         let good = manifest("0.1.1", &url);
-        let find = |platform| UpdateFile::find(&good, "0.1.1", platform);
+        let find = |platform| UpdateFile::find(&good, "0.1.1", platform, is_release_file);
         assert_eq!(find("windows-x86_64-nsis").unwrap().url, url);
         for other in ["windows-x86_64", "windows-x86_64-portable", ""] {
             assert_eq!(
@@ -415,16 +462,21 @@ mod tests {
             );
         }
         assert_eq!(
-            UpdateFile::find(&good, "0.1.2", "windows-x86_64-nsis"),
+            UpdateFile::find(&good, "0.1.2", "windows-x86_64-nsis", is_release_file),
             Err("the release's latest.json is that of another version")
         );
         let elsewhere = manifest("0.1.1", "https://updates.invalid/a.exe");
         assert_eq!(
-            UpdateFile::find(&elsewhere, "0.1.1", "windows-x86_64-nsis"),
+            UpdateFile::find(&elsewhere, "0.1.1", "windows-x86_64-nsis", is_release_file),
             Err("the update is at an address that is not ours")
         );
         for broken in ["", "[]", "<html>", r#"{"version":"0.1.1"}"#] {
-            let found = UpdateFile::find(broken.as_bytes(), "0.1.1", "windows-x86_64-nsis");
+            let found = UpdateFile::find(
+                broken.as_bytes(),
+                "0.1.1",
+                "windows-x86_64-nsis",
+                is_release_file,
+            );
             assert!(found.is_err(), "{broken}");
         }
     }
@@ -522,6 +574,188 @@ mod tests {
         }
         // Cut off before its end.
         assert!(get("200 OK\r\ncontent-length: 100", b"half", 100).is_err());
+    }
+
+    /// Answers every request on this machine with what `answer` says for its path. A
+    /// body is sent in pieces of `piece` bytes with a pause between them.
+    fn serve_release(
+        answer: impl Fn(&str, &str) -> Vec<u8> + Send + 'static,
+        piece: usize,
+    ) -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = format!("http://{}", listener.local_addr().unwrap());
+        let own = address.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let mut stream = stream.unwrap();
+                let mut request = [0; 4096];
+                let length = stream.read(&mut request).unwrap_or(0);
+                let request = String::from_utf8_lossy(&request[..length]).into_owned();
+                let body = answer(request.split(' ').nth(1).unwrap_or(""), &own);
+                let head = format!(
+                    "HTTP/1.1 200 OK\r\nconnection: close\r\ncontent-length: {}\r\n\r\n",
+                    body.len()
+                );
+                let _ = stream.write_all(head.as_bytes());
+                for piece in body.chunks(piece) {
+                    if stream.write_all(piece).is_err() {
+                        break;
+                    }
+                    if piece.len() < body.len() {
+                        std::thread::sleep(Duration::from_millis(50));
+                    }
+                }
+            }
+        });
+        address
+    }
+
+    const PLATFORM: &str = "darwin-aarch64";
+
+    /// A release whose file is `file` with `signature`, and an index that names FILE.
+    fn verified(
+        file: &'static [u8],
+        signature: &'static str,
+        named: &'static str,
+        change: impl FnOnce(&mut Download),
+        piece: usize,
+    ) -> Result<Vec<u8>, String> {
+        let address = serve_release(
+            move |path, own| match path {
+                "/latest.json" => {
+                    let entry = json!({ "url": format!("{own}/file"), "signature": signature });
+                    let release = json!({ "version": named, "platforms": { PLATFORM: entry } });
+                    release.to_string().into_bytes()
+                }
+                _ => file.to_vec(),
+            },
+            piece,
+        );
+        let mut download = Download::new().unwrap();
+        download.key = KEY;
+        download.is_ours = |url, _| url.starts_with("http://127.0.0.1:");
+        change(&mut download);
+        let build = Build {
+            manifest: format!("{address}/latest.json"),
+            sha256: sha256(FILE),
+        };
+        let update = download.verified(&build, "0.1.1", PLATFORM, |_, _| ());
+        tauri::async_runtime::block_on(update).map(|update| update.0)
+    }
+
+    #[test]
+    fn verifies_what_it_downloads() {
+        let whole = FILE.len();
+        let same = |_: &mut Download| ();
+        let good = verified(FILE, SIGNATURE, "0.1.1", same, whole);
+        assert_eq!(good.as_deref(), Ok(FILE));
+        let refused = |file, signature, named, reason: &str| {
+            let update = verified(file, signature, named, same, whole);
+            assert_eq!(update, Err(reason.to_string()));
+        };
+        refused(
+            OTHER_FILE,
+            OTHER_FILE_SIGNATURE,
+            "0.1.1",
+            "the download is not the file that the release index names",
+        );
+        let unsigned = "the download has no valid signature";
+        refused(FILE, OTHER_SIGNATURE, "0.1.1", unsigned);
+        refused(FILE, "", "0.1.1", unsigned);
+        let another = "the release's latest.json is that of another version";
+        refused(FILE, SIGNATURE, "0.1.0", another);
+        let small = |download: &mut Download| download.limit = FILE.len() - 1;
+        assert_eq!(
+            verified(FILE, SIGNATURE, "0.1.1", small, whole),
+            Err("the download is too large".to_string())
+        );
+    }
+
+    #[test]
+    fn checks_with_the_key_the_limits_and_the_addresses_of_the_build() {
+        let download = Download::new().unwrap();
+        assert_eq!(download.key, UPDATER_KEY);
+        assert_eq!(download.limit, MAX_UPDATE_BYTES);
+        assert_eq!(download.timeout, DOWNLOAD_TIMEOUT);
+        assert!(!(download.is_ours)("http://127.0.0.1:1/file", "0.1.1"));
+        let update = verified(
+            FILE,
+            SIGNATURE,
+            "0.1.1",
+            |d| d.key = UPDATER_KEY,
+            FILE.len(),
+        );
+        assert_eq!(
+            update,
+            Err("the download has no valid signature".to_string())
+        );
+    }
+
+    #[test]
+    fn ends_a_download_that_only_drips() {
+        let started = Instant::now();
+        // 40 bytes each 50 ms, over 2 s in all: no pause counts as a stall.
+        let short = |download: &mut Download| download.timeout = Duration::from_millis(500);
+        let update = verified(FILE, SIGNATURE, "0.1.1", short, 40);
+        assert!(update.is_err());
+        assert!(started.elapsed() < Duration::from_secs(20));
+    }
+
+    #[test]
+    fn asks_the_app_first_whether_it_may_install() {
+        let (app, _folder) = super::super::updater::tests::app();
+        let install = || {
+            let progress = Channel::new(|_| Ok(()));
+            let version = "0.1.1".to_string();
+            let done = install_release(app.handle().clone(), version, progress);
+            tauri::async_runtime::block_on(done)
+        };
+        std::env::set_var("READEST_DISABLE_UPDATER", "1");
+        let switched_off = install();
+        std::env::remove_var("READEST_DISABLE_UPDATER");
+        assert_eq!(
+            switched_off,
+            Err("this installation is not updated by the app".to_string())
+        );
+        #[cfg(not(target_os = "linux"))]
+        assert_eq!(
+            install(),
+            Err("no release index was accepted yet".to_string())
+        );
+    }
+
+    #[test]
+    fn takes_the_plugins_installer_for_the_chosen_version_only() {
+        let manifest = |path: &str, own: &str| {
+            let entry = json!({ "url": format!("{own}/file"), "signature": "" });
+            let version = path.trim_start_matches('/');
+            let platforms = json!({ PLATFORM: entry });
+            json!({ "version": version, "platforms": platforms })
+                .to_string()
+                .into_bytes()
+        };
+        let address = serve_release(manifest, 4096);
+        let (app, _folder) = super::super::updater::tests::app();
+        let update = |served: &str, platform: &str| {
+            let endpoint = format!("{address}/{served}");
+            let update = plugin_update(app.handle(), "0.1.1", platform, &endpoint);
+            tauri::async_runtime::block_on(update).map(|update| update.version)
+        };
+        let good = update("0.1.1", PLATFORM);
+        if good.as_ref().is_err_and(|error| error.contains("symlink")) {
+            // The plugin refuses to run from a folder behind a link, such as the
+            // `target` of a worktree. `CARGO_TARGET_DIR=<its real path>` avoids it.
+            eprintln!("not tested: {good:?}");
+            return;
+        }
+        assert_eq!(good, Ok("0.1.1".to_string()));
+        for other in ["0.1.0", "0.1.2"] {
+            assert_eq!(
+                update(other, PLATFORM),
+                Err("the release's latest.json is that of another version".to_string())
+            );
+        }
+        assert!(update("0.1.1", "darwin-x86_64").is_err());
     }
 
     #[test]

@@ -8,7 +8,7 @@
 use std::{
     collections::BTreeMap,
     fmt, fs,
-    io::{ErrorKind, Write},
+    io::{Read, Write},
     path::PathBuf,
 };
 
@@ -18,10 +18,14 @@ use serde::{
     Deserialize, Deserializer,
 };
 
+use super::release_index::{verify, MAX_INDEX_BYTES, MAX_SIGNATURE_BYTES, UPDATER_KEY};
+
 type Result<T> = std::result::Result<T, &'static str>;
 
 /// `releaseIndex.ts` has the same address.
 const RELEASES: &str = "https://github.com/novikku/novikku/releases/download";
+/// The serial published when this app was built. Set by `build_config.rs`.
+const FLOOR: &str = env!("NVK_INDEX_FLOOR");
 /// The largest number that JavaScript counts with.
 const MAX_SERIAL: u64 = (1 << 53) - 1;
 
@@ -169,59 +173,91 @@ impl Index {
     }
 }
 
-/// The highest serial accepted so far, in a file of its own. `updater::setup` keeps
-/// the page out of its folder, and the app's own backup and sync don't know it.
-pub struct SerialStore {
+/// The last index accepted, kept as the signed file itself: the signature's line, then
+/// the index. Its serial is the lowest that is accepted next. Because the file is
+/// verified each time it is read, no one without the key can make one, so a file that
+/// was tampered with can do no more than a missing one: the build's floor holds.
+/// `updater::setup` keeps the page out of its folder, and the app's own backup and
+/// sync don't know it.
+pub struct IndexStore<'a> {
     folder: PathBuf,
+    key: &'a str,
     /// The serial published when this app was built: what a new installation starts
     /// from.
     floor: u64,
 }
 
-impl SerialStore {
-    pub fn new(folder: PathBuf, floor: u64) -> Self {
-        Self { folder, floor }
+impl IndexStore<'static> {
+    /// With what the app was built with. No caller chooses the key or the floor.
+    pub fn new(folder: PathBuf) -> Self {
+        Self {
+            folder,
+            key: UPDATER_KEY,
+            // build_config.rs writes a number.
+            floor: FLOOR.parse().unwrap_or(MAX_SERIAL),
+        }
+    }
+}
+
+impl<'a> IndexStore<'a> {
+    #[cfg(test)]
+    pub fn of_test(folder: PathBuf, key: &'a str, floor: u64) -> Self {
+        Self { folder, key, floor }
     }
 
     fn file(&self) -> PathBuf {
-        self.folder.join("release-index-serial")
+        self.folder.join("accepted-index.signed")
     }
 
-    /// A file that is there but can't be read is an error. Counted as "none yet", it
-    /// would let every old index in again.
-    fn last(&self) -> Result<u64> {
-        const BROKEN: &str = "the serial of the last release index can't be read";
-        let text = match fs::read(self.file()) {
-            Ok(bytes) => String::from_utf8(bytes).map_err(|_| BROKEN)?,
-            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(self.floor),
-            Err(_) => return Err(BROKEN),
-        };
-        let digits = !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit());
-        let stored = text.parse::<u64>().ok().filter(|_| digits).ok_or(BROKEN)?;
-        Ok(stored.max(self.floor))
+    /// The lowest serial that is not older.
+    pub fn last(&self) -> u64 {
+        self.stored()
+            .map_or(self.floor, |index| index.serial.max(self.floor))
     }
 
-    /// Accepts the serial of a verified index and remembers it, or refuses one that
-    /// is lower than the last. The same serial is the same index fetched again.
-    pub fn accept(&self, index: &Index) -> Result<()> {
-        const NOT_KEPT: &str = "the serial of the release index can't be stored";
-        let last = self.last()?;
-        if index.serial < last {
+    fn stored(&self) -> Option<Index> {
+        let file = fs::File::open(self.file()).ok()?;
+        let mut bytes = Vec::new();
+        // One byte more than the largest that was ever written.
+        let most = (MAX_SIGNATURE_BYTES + 1 + MAX_INDEX_BYTES + 1) as u64;
+        file.take(most).read_to_end(&mut bytes).ok()?;
+        let end = bytes.iter().position(|byte| *byte == b'\n')?;
+        let index = bytes.split_off(end + 1);
+        let signature = std::str::from_utf8(&bytes[..end]).ok()?;
+        self.read(index, signature).ok()
+    }
+
+    fn read(&self, index: Vec<u8>, signature: &str) -> Result<Index> {
+        Index::parse(&verify(index, signature, self.key)?)
+    }
+
+    /// Verifies and reads an index, refuses one that is older than the last, and
+    /// remembers it. The same serial is the same index fetched again.
+    pub fn accept(&self, index: Vec<u8>, signature: &str) -> Result<Index> {
+        let accepted = self.read(index.clone(), signature)?;
+        let last = self.last();
+        if accepted.serial < last {
             return Err("the release index is older than one already seen");
         }
-        if index.serial == last && self.file().exists() {
-            return Ok(());
+        if self.stored().is_none_or(|stored| stored.serial < last) || accepted.serial > last {
+            if let Err(error) = self.store(&index, signature) {
+                // Not a failed check: whoever can spoil the file could then stop them all.
+                log::warn!("The accepted release index could not be stored: {error}");
+            }
         }
-        // Whole or not at all: a file cut off by a crash would be unreadable.
-        let part = self.folder.join("release-index-serial.part");
-        let write = || -> std::io::Result<()> {
-            fs::create_dir_all(&self.folder)?;
-            let mut file = fs::File::create(&part)?;
-            file.write_all(index.serial.to_string().as_bytes())?;
-            file.sync_all()?;
-            fs::rename(&part, self.file())
-        };
-        write().map_err(|_| NOT_KEPT)
+        Ok(accepted)
+    }
+
+    /// Whole or not at all: a file cut off by a crash would not verify.
+    fn store(&self, index: &[u8], signature: &str) -> std::io::Result<()> {
+        fs::create_dir_all(&self.folder)?;
+        let part = self.folder.join("accepted-index.part");
+        let mut file = fs::File::create(&part)?;
+        file.write_all(signature.as_bytes())?;
+        file.write_all(b"\n")?;
+        file.write_all(index)?;
+        file.sync_all()?;
+        fs::rename(&part, self.file())
     }
 }
 
@@ -247,10 +283,6 @@ pub mod tests {
 
     fn parse(value: &Value) -> Result<Index> {
         Index::parse(&value.to_string())
-    }
-
-    fn with_serial(serial: u64) -> Index {
-        parse(&index(serial, vec![])).unwrap()
     }
 
     #[test]
@@ -376,62 +408,136 @@ pub mod tests {
     impl Drop for Folder {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
+            let _ = fs::remove_file(&self.0);
         }
     }
 
-    const OLDER: Result<()> = Err("the release index is older than one already seen");
-    const BROKEN: Result<()> = Err("the serial of the last release index can't be read");
+    const SIGNATURE: &str = include_str!("fixtures/release-index/index.json.sig");
+    const KEY: &str = include_str!("fixtures/release-index/throwaway-test-key.pub");
+    const OTHER_SIGNATURE: &str = include_str!("fixtures/release-index/index.json.other-key.sig");
+    /// Signed by the same key: the fixture with a higher serial.
+    const NEWER: &str = include_str!("fixtures/release-index/newer.json.txt");
+    const NEWER_SIGNATURE: &str = include_str!("fixtures/release-index/newer.json.sig");
+    const SERIAL: u64 = 1_766_563_200;
+    const NEWER_SERIAL: u64 = SERIAL + 100;
+
+    fn store(folder: &Folder, floor: u64) -> IndexStore<'static> {
+        IndexStore::of_test(folder.0.clone(), KEY, floor)
+    }
+
+    fn accept(store: &IndexStore, index: &str, signature: &str) -> Result<u64> {
+        store
+            .accept(index.as_bytes().to_vec(), signature)
+            .map(|index| index.serial)
+    }
+
+    const OLDER: Result<u64> = Err("the release index is older than one already seen");
 
     #[test]
-    fn remembers_the_highest_serial() {
+    fn remembers_the_last_index() {
         let folder = Folder::new();
-        let store = SerialStore::new(folder.0.clone(), 0);
-        assert_eq!(store.accept(&with_serial(100)), Ok(()));
-        assert_eq!(store.accept(&with_serial(100)), Ok(()));
-        assert_eq!(store.accept(&with_serial(200)), Ok(()));
-        // Also after a restart.
-        let store = SerialStore::new(folder.0.clone(), 0);
-        assert_eq!(store.accept(&with_serial(199)), OLDER);
-        assert_eq!(store.accept(&with_serial(200)), Ok(()));
+        assert_eq!(accept(&store(&folder, 0), FIXTURE, SIGNATURE), Ok(SERIAL));
+        assert_eq!(accept(&store(&folder, 0), FIXTURE, SIGNATURE), Ok(SERIAL));
+        let newer = accept(&store(&folder, 0), NEWER, NEWER_SIGNATURE);
+        assert_eq!(newer, Ok(NEWER_SERIAL));
+        // A new store: also after a restart.
+        assert_eq!(store(&folder, 0).last(), NEWER_SERIAL);
+        assert_eq!(accept(&store(&folder, 0), FIXTURE, SIGNATURE), OLDER);
+        assert_eq!(
+            accept(&store(&folder, 0), NEWER, NEWER_SIGNATURE),
+            Ok(NEWER_SERIAL)
+        );
     }
 
     #[test]
     fn starts_from_the_serial_of_the_build() {
         let folder = Folder::new();
-        let store = SerialStore::new(folder.0.clone(), 150);
-        assert_eq!(store.accept(&with_serial(149)), OLDER);
-        assert!(!store.file().exists());
-        assert_eq!(store.accept(&with_serial(150)), Ok(()));
-        // A newer app over an old file.
-        let store = SerialStore::new(folder.0.clone(), 300);
-        assert_eq!(store.accept(&with_serial(299)), OLDER);
-        assert_eq!(store.accept(&with_serial(300)), Ok(()));
+        assert_eq!(
+            accept(&store(&folder, SERIAL + 1), FIXTURE, SIGNATURE),
+            OLDER
+        );
+        assert!(!store(&folder, 0).file().exists());
+        assert_eq!(
+            accept(&store(&folder, SERIAL), FIXTURE, SIGNATURE),
+            Ok(SERIAL)
+        );
+        // A newer app over an older file.
+        assert_eq!(store(&folder, SERIAL + 50).last(), SERIAL + 50);
+        assert_eq!(
+            accept(&store(&folder, SERIAL + 50), FIXTURE, SIGNATURE),
+            OLDER
+        );
+        let newer = accept(&store(&folder, SERIAL + 50), NEWER, NEWER_SIGNATURE);
+        assert_eq!(newer, Ok(NEWER_SERIAL));
+    }
+
+    // The page is kept out of the folder, but could move the one above it.
+    #[test]
+    fn takes_a_forged_or_broken_file_for_none() {
+        let folder = Folder::new();
+        let store = store(&folder, 7);
+        assert_eq!(accept(&store, NEWER, NEWER_SIGNATURE), Ok(NEWER_SERIAL));
+        let good = fs::read(store.file()).unwrap();
+        let huge = NEWER.replace(&NEWER_SERIAL.to_string(), &MAX_SERIAL.to_string());
+        assert_ne!(huge, NEWER);
+        let forged = [
+            MAX_SERIAL.to_string(),
+            huge.clone(),
+            format!("{NEWER_SIGNATURE}\n{huge}"),
+            format!("{OTHER_SIGNATURE}\n{FIXTURE}"),
+            format!("{SIGNATURE}\n{NEWER}"),
+            String::new(),
+            "\n".into(),
+            format!("{NEWER_SIGNATURE}\n"),
+            String::from_utf8(good[..good.len() - 1].to_vec()).unwrap(),
+        ];
+        for text in &forged {
+            fs::write(store.file(), text).unwrap();
+            assert_eq!(store.last(), 7, "{text}");
+            // And the check goes on, and mends the file.
+            assert_eq!(accept(&store, FIXTURE, SIGNATURE), Ok(SERIAL));
+            assert_eq!(store.last(), SERIAL);
+        }
+        fs::write(store.file(), [0xff, b'\n', 0xff]).unwrap();
+        assert_eq!(store.last(), 7);
+        // Back to an older file of ours: no more than its own serial.
+        fs::write(store.file(), format!("{SIGNATURE}\n{FIXTURE}")).unwrap();
+        assert_eq!(store.last(), SERIAL);
     }
 
     #[test]
-    fn does_not_take_a_broken_file_for_none() {
+    fn checks_go_on_where_nothing_can_be_stored() {
         let folder = Folder::new();
-        let store = SerialStore::new(folder.0.clone(), 0);
-        store.accept(&with_serial(200)).unwrap();
-        let large = "9".repeat(30);
-        for text in [
-            "",
-            " ",
-            "200\n",
-            "+200",
-            "-1",
-            "2e2",
-            "zero",
-            large.as_str(),
-        ] {
-            fs::write(store.file(), text).unwrap();
-            assert_eq!(store.accept(&with_serial(300)), BROKEN, "{text:?}");
-            assert_eq!(fs::read_to_string(store.file()).unwrap(), text);
+        // A file in the folder's place.
+        fs::write(&folder.0, "").unwrap();
+        assert_eq!(accept(&store(&folder, 7), FIXTURE, SIGNATURE), Ok(SERIAL));
+        assert_eq!(store(&folder, 7).last(), 7);
+        fs::remove_file(&folder.0).unwrap();
+        fs::create_dir_all(store(&folder, 7).file()).unwrap();
+        assert_eq!(accept(&store(&folder, 7), FIXTURE, SIGNATURE), Ok(SERIAL));
+    }
+
+    #[test]
+    fn stores_only_what_was_verified() {
+        let folder = Folder::new();
+        let store = store(&folder, 0);
+        let changed = FIXTURE.replacen("1766563200", "1966563200", 1);
+        assert_ne!(changed, FIXTURE);
+        for (index, signature) in [(changed.as_str(), SIGNATURE), (FIXTURE, "")] {
+            assert!(accept(&store, index, signature).is_err());
         }
-        fs::write(store.file(), [0xff]).unwrap();
-        assert_eq!(store.accept(&with_serial(300)), BROKEN);
-        fs::remove_file(store.file()).unwrap();
-        fs::create_dir(store.file()).unwrap();
-        assert_eq!(store.accept(&with_serial(300)), BROKEN);
+        // The key of the build, which did not sign this.
+        let built = IndexStore::new(folder.0.clone());
+        assert!(accept(&built, FIXTURE, SIGNATURE).is_err());
+        assert!(!folder.0.exists());
+    }
+
+    #[test]
+    fn has_the_key_and_the_floor_of_the_build() {
+        let folder = Folder::new();
+        let built = IndexStore::new(folder.0.clone());
+        // 1 in a development build, so that a 0 written here would show.
+        assert_eq!(FLOOR, "1");
+        assert_eq!((built.key, built.last()), (UPDATER_KEY, 1));
     }
 }

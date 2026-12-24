@@ -884,7 +884,7 @@ pub fn run() {
     builder
         .setup(|#[allow(unused_variables)] app| {
             // NVK -->
-            novikku::setup(app)?;
+            novikku::setup(app);
             // NVK <--
             // When running with the webdriver feature (E2E/integration tests),
             // grant all default permissions to remote URLs (http://127.0.0.1:*)
