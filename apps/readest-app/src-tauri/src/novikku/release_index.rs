@@ -23,7 +23,8 @@
 //! instead of their hash. Our signer never writes that form, so it is refused here.
 //!
 //! A signature does not say that an index is the newest one: an older index still
-//! passes with its own signature. The index's serial is for that.
+//! passes with its own signature. The index's serial stops one that is older than
+//! the last accepted index. Nothing shows that the last accepted one is the newest.
 
 use base64::Engine;
 

@@ -8,6 +8,7 @@ import {
   ReleaseIndexError,
   type ReleaseStatus,
   selectNextRelease,
+  serialDate,
 } from '@/novikku/updater';
 import { isUpdateNewer } from '@/utils/version';
 
@@ -219,7 +220,9 @@ describe('parseReleaseIndex', () => {
     ['a number', 1],
     ['nothing', undefined],
     ['a zero before a part', '0.01.1'],
-    ['a part of five digits', '0.10000.0'],
+    ['a first part of five digits', '10000.0.0'],
+    ['a second part of four digits', '0.1000.0'],
+    ['a third part of four digits', '0.1.1000'],
     ['a part too large to compare', '0.1.99999999999999999999'],
   ])('fails on a version with %s', (_, version) => {
     expect(() => parse(withRelease({ ...release(version as string), version }))).toThrow(
@@ -227,8 +230,8 @@ describe('parseReleaseIndex', () => {
     );
   });
 
-  it('takes version parts up to 9999', () => {
-    expect(offer('0.1.0', parse(index(release('9999.9999.9999'))))).toBe('step 9999.9999.9999');
+  it('takes versions up to 9999.999.999', () => {
+    expect(offer('0.1.0', parse(index(release('9999.999.999'))))).toBe('step 9999.999.999');
   });
 
   it('fails on a version listed twice', () => {
@@ -297,10 +300,12 @@ describe('parseReleaseIndex', () => {
   });
 
   it('reads thousands of releases, and refuses a file over the limit', () => {
-    const many = Array.from({ length: 3000 }, (_, i) => release(`0.${i}.0`, 'normal', [MAC]));
+    const many = Array.from({ length: 3000 }, (_, i) =>
+      release(`${Math.floor(i / 1000)}.${i % 1000}.0`, 'normal', [MAC]),
+    );
     const text = JSON.stringify(index(...many));
     expect(text.length).toBeLessThan(MAX_INDEX_BYTES);
-    expect(offer('0.1500.0', parseReleaseIndex(text))).toBe('step 0.1501.0');
+    expect(offer('1.500.0', parseReleaseIndex(text))).toBe('step 1.501.0');
 
     const long = (note: string) => JSON.stringify(index({ ...release('0.1.1'), notes: [note] }));
     const room = MAX_INDEX_BYTES - long('').length;
@@ -328,5 +333,26 @@ describe('checkSerial', () => {
 
   it('checks an index that was only cast to the type', () => {
     expect(() => checkSerial(0, {} as ReleaseIndex)).toThrow(ReleaseIndexError);
+  });
+});
+
+describe('serialDate', () => {
+  it('is the time of the last write', () => {
+    expect(serialDate(1_766_563_200)).toEqual(new Date('2025-12-24T08:00:00Z'));
+  });
+
+  it('takes times from 2020 to 2100, and calls the rest no date', () => {
+    expect(serialDate(1_577_836_800)).toEqual(new Date('2020-01-01T00:00:00Z'));
+    expect(serialDate(4_102_444_800)).toEqual(new Date('2100-01-01T00:00:00Z'));
+    for (const serial of [
+      0,
+      5,
+      1_577_836_799,
+      4_102_444_801,
+      Number.MAX_SAFE_INTEGER,
+      Number.NaN,
+    ]) {
+      expect(serialDate(serial)).toBeNull();
+    }
   });
 });

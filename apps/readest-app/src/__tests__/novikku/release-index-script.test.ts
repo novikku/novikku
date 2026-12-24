@@ -7,6 +7,7 @@ import {
   readFileSync,
   rmSync,
   symlinkSync,
+  truncateSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -132,7 +133,7 @@ describe('nvk-release-index.mjs', () => {
     ok(...add('0.1.1', ANDROID, '--note=Kept', '--status=urgent'));
     const [first, second] = parseReleaseIndex(read()).releases;
     const last = serial();
-    ok('platforms', FILE, '--version=0.1.1', MAC);
+    ok('platforms', FILE, '--version=0.1.1', MAC, '--allow-removing-platforms');
     const manifest = manifestAddress('0.1.1');
     expect(parseReleaseIndex(read()).releases).toEqual([
       first,
@@ -141,6 +142,19 @@ describe('nvk-release-index.mjs', () => {
     expect(serial()).toBeGreaterThan(last);
     refuses(['platforms', FILE, '--version=0.1.1'], 'platform');
     refuses(['platforms', FILE, '--version=0.1.2', MAC], 'no release');
+  });
+
+  it('removes a platform from a release only when told to', () => {
+    ok('init', FILE);
+    ok(...add('0.1.0', ANDROID));
+    const correct = ['platforms', FILE, '--version=0.1.0'];
+    refuses([...correct, MAC], '--allow-removing-platforms');
+    ok(...correct, MAC, ANDROID);
+    refuses([...correct, MAC], '--allow-removing-platforms');
+    ok(...correct, MAC, '--allow-removing-platforms');
+    expect(Object.keys(parseReleaseIndex(read()).releases[0]!.platforms)).toEqual([
+      'darwin-aarch64',
+    ]);
   });
 
   it('adds only versions above every other, withdrawn ones included', () => {
@@ -165,8 +179,8 @@ describe('nvk-release-index.mjs', () => {
 
   it('refuses a mistaken version, which no later release could be above', () => {
     ok('init', FILE);
-    refuses(add('9007199254740991.0.0', ANDROID), 'parts up to 9999');
-    refuses(add('0.10000.0', ANDROID), 'parts up to 9999');
+    refuses(add('9007199254740991.0.0', ANDROID), 'at most 9999.999.999');
+    refuses(add('0.1.1500', ANDROID), 'at most 9999.999.999');
     refuses(add('1.0.0', ANDROID, '--expect-version=0.1.0'), 'not the expected one');
     // A variable that a workflow left empty.
     refuses(add('0.1.0', ANDROID, '--expect-version='), 'not the expected one');
@@ -199,6 +213,7 @@ describe('nvk-release-index.mjs', () => {
     refuses(add('0.1.0', '--platform=android-arm64='), 'sha256');
     refuses(add('0.1.0', `--platform=android-arm64=${HASH.toUpperCase()}`), 'sha256');
     refuses(add('0.1.0', `${ANDROID}0`), 'sha256');
+    refuses(add('0.1.0', `${ANDROID}=x`), '<key>=<sha256>');
     refuses(add('0.1.0', ANDROID, `--platform=android-arm64=${'0'.repeat(64)}`), 'given twice');
   });
 
@@ -225,7 +240,16 @@ describe('nvk-release-index.mjs', () => {
   });
 
   it('starts an index only on request, and never over another', () => {
-    refuses(add('0.1.0', ANDROID), 'ENOENT');
+    const commands = [
+      add('0.1.0', ANDROID),
+      ['mark', FILE, '--version=0.1.0', '--status=urgent'],
+      ['platforms', FILE, '--version=0.1.0', ANDROID],
+    ];
+    for (const args of commands) refuses(args, 'ENOENT');
+    writeFileSync(join(work, FILE), '');
+    for (const args of commands) refuses(args, 'not JSON');
+    refuses(['init', FILE], 'EEXIST');
+    rmSync(join(work, FILE));
     ok('init', FILE);
     refuses(['init', FILE], 'EEXIST');
   });
@@ -241,6 +265,15 @@ describe('nvk-release-index.mjs', () => {
     refuses(args, 'format of this script');
     writeFileSync(file, good.replace('"releases": []', '"releases": [],\n  "more": 1'));
     refuses(args, 'format of this script');
+  });
+
+  it('does not read a file of any size', () => {
+    writeFileSync(join(work, FILE), '');
+    // Takes no room on the disk, and is more than Node can hold as text.
+    truncateSync(join(work, FILE), 600 * 1024 * 1024);
+    const { status, stderr } = run(...add('0.1.0', ANDROID));
+    expect(stderr).toBe('nvk-release-index: the index is too large\n');
+    expect(status).toBe(1);
   });
 
   it('stays inside the working folder', () => {
@@ -287,6 +320,7 @@ describe('nvk-release-index.mjs', () => {
       ['platforms', FILE, '--version=0.1.0', `--platform=android-arm64=${bad}`],
       add(bad, ANDROID),
       add('0.2.0', ANDROID, `--expect-version=${bad}`),
+      add('0.2.0', ANDROID, `--expect-serial=${bad}`),
       add('0.2.0', ANDROID).map((arg) => (arg.startsWith('--date') ? `--date=${bad}` : arg)),
     ]) {
       const { status, stderr } = run(...args);
@@ -328,7 +362,7 @@ describe('the serial', () => {
     setSerial(ahead);
     ok(...mark());
     expect(serial()).toBe(ahead + 1);
-    ok('platforms', FILE, '--version=0.1.0', MAC);
+    ok('platforms', FILE, '--version=0.1.0', ANDROID, MAC);
     expect(serial()).toBe(ahead + 2);
   });
 
@@ -347,15 +381,47 @@ describe('the serial', () => {
     expect(serial()).toBeGreaterThan(last);
   });
 
-  it.each([0, 5, 1_577_836_799, 4_102_444_801])('counts on from %i, which is no time', (last) => {
+  it.each([0, 5, 1_577_836_799])('is the time of the write after %i too', (last) => {
     setSerial(last);
+    const before = now();
     ok(...mark());
+    expect(serial()).toBeGreaterThanOrEqual(before);
+  });
+
+  it.each([
+    4_102_444_801,
+    Number.MAX_SAFE_INTEGER - 1,
+  ])('is not continued from %i, however large, unless asked', (last) => {
+    setSerial(last);
+    refuses(mark(), '--serial-after-clock-error');
+    ok(...mark('--serial-after-clock-error'));
     expect(serial()).toBe(last + 1);
   });
 
-  it('is refused when it cannot go up', () => {
+  it('ends at the largest number that can be counted with', () => {
     setSerial(Number.MAX_SAFE_INTEGER);
-    refuses(mark(), 'serial');
+    refuses(mark(), 'needs a new address');
+    refuses(mark('--serial-after-clock-error'), 'needs a new address');
+  });
+
+  // Someone who can write to the index's branch can put back an old index, which
+  // still has its good signature.
+  it('has to be the expected one', () => {
+    const old = read();
+    setSerial(now() + 60);
+    const published = serial();
+    const commands = [
+      add('0.1.1', ANDROID),
+      mark(),
+      ['platforms', FILE, '--version=0.1.0', ANDROID, MAC],
+    ];
+    writeFileSync(join(work, FILE), old);
+    for (const args of commands) {
+      refuses([...args, `--expect-serial=${published}`], 'not the expected one');
+      // A variable that a workflow left empty.
+      refuses([...args, '--expect-serial='], 'not the expected one');
+    }
+    for (const args of commands) ok(...args, `--expect-serial=${serial()}`);
   });
 });
 

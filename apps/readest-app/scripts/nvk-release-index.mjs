@@ -17,15 +17,18 @@
  * version, so the release's tag must be `v<version>`. `--expect-version` is the
  * same version from its source, package.json at the tag; `add` stops if the two
  * differ. `mark` also takes `normal`, to undo a mark. `platforms` corrects an
- * entry: it replaces all of the release's platforms with the ones given.
+ * entry: it replaces all of the release's platforms with the ones given, and refuses
+ * to drop one unless `--allow-removing-platforms` is given.
  *
- * Every write raises the serial, by which the app tells an old index from a new
- * one. It is the time of the write, or one more than the last serial if that is
- * higher. If the last one is over a day ahead of this clock, one of the two clocks
- * was wrong, and the write is refused: `--serial-after-clock-error` counts on from
- * it instead. A clock that is wrong and far ahead at the moment of writing can't
- * be noticed, as it looks like time having passed. Every later serial then counts
- * on from that future time. The app only compares serials, so that does no harm.
+ * Every write raises the serial, by which the app refuses an index older than the
+ * last one it accepted. It does not show the app that its last one is still the
+ * newest. The serial is the time of the write, or one more than the last serial if
+ * that is higher. If the last one is over a day ahead of this clock, one of the two
+ * clocks was wrong, and the write is refused: `--serial-after-clock-error` counts on
+ * from it instead. A clock that is wrong and far ahead at the moment of writing can't
+ * be noticed, as it looks like time having passed. Every later serial then counts on
+ * from that future time. That does no harm to the app's comparison, but the app shows
+ * the serial as the date of the list, and that date is then wrong.
  *
  * Signing is a separate step. The signature covers the exact bytes of the file,
  * and the same releases always give the same bytes, apart from the serial. CI is
@@ -34,9 +37,17 @@
  * together. Any change to the file, `mark` included, needs a new signature. This
  * script never sees a key.
  *
- * The index file is not trusted until its signature was checked. This script
- * doesn't do that: whoever calls it verifies the existing index first. Otherwise
- * CI would sign whatever someone had put into it.
+ * The index file is not trusted until two things were checked. First its signature,
+ * which whoever calls this script does; otherwise CI would sign whatever someone had
+ * put into the file. That is not enough: an old index has a good signature too. Put
+ * back in place, it would get a new serial here and a new signature after, and a
+ * withdrawn release would be back. So `add`, `mark` and `platforms` take
+ * `--expect-serial=<n>` and refuse an index with any other serial. The release
+ * workflow must pass the serial that it published last, kept somewhere that those who
+ * can write to the index's branch can't change.
+ *
+ * Only `init` starts an index, and never over an existing file. To every other
+ * command a missing or empty file is an error.
  *
  * The arguments may come from a release event, so they are not trusted either.
  * Nothing here runs a command, and no message repeats an argument or a text from
@@ -46,11 +57,16 @@
  * `${{ … }}` inside `run:` is executed before this script can see it. Write a
  * value as `--name=value`: one that starts with a hyphen is refused otherwise.
  */
-import { lstatSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { lstatSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import semver from 'semver';
-import { manifestAddress, parseReleaseIndex, ReleaseIndexError } from '../src/novikku/updater/index.ts';
+import {
+  MAX_INDEX_BYTES,
+  manifestAddress,
+  parseReleaseIndex,
+  ReleaseIndexError,
+} from '../src/novikku/updater/index.ts';
 
 const USAGE =
   'usage: node scripts/nvk-release-index.mjs init|add|mark|platforms <index.json> [--name=value ...]';
@@ -76,10 +92,9 @@ const PLATFORM_KEYS = [
 ];
 
 const DAY = 24 * 60 * 60;
-/** Serials that look like a time in Unix seconds: from 2020 to 2100. */
-const TIMES = [Date.UTC(2020) / 1000, Date.UTC(2100) / 1000];
 
-const CLOCK = { 'serial-after-clock-error': { type: 'boolean' } };
+/** The options of every command that changes an index. */
+const CHANGE = { 'expect-serial': {}, 'serial-after-clock-error': { type: 'boolean' } };
 
 /** The options of each command: whether one is required, and whether it repeats. */
 const COMMANDS = {
@@ -91,10 +106,15 @@ const COMMANDS = {
     platform: { multiple: true },
     note: { multiple: true },
     status: {},
-    ...CLOCK,
+    ...CHANGE,
   },
-  mark: { version: { required: true }, status: { required: true }, ...CLOCK },
-  platforms: { version: { required: true }, platform: { required: true, multiple: true }, ...CLOCK },
+  mark: { version: { required: true }, status: { required: true }, ...CHANGE },
+  platforms: {
+    version: { required: true },
+    platform: { required: true, multiple: true },
+    'allow-removing-platforms': { type: 'boolean' },
+    ...CHANGE,
+  },
 };
 
 /** A message of this script. It holds no text from an argument or from the index. */
@@ -164,11 +184,15 @@ const format = ({ serial, releases }) => {
   return `${JSON.stringify(index, null, 2)}\n`;
 };
 
-const read = (file) => {
+const read = (file, expectedSerial) => {
+  if (statSync(file).size > MAX_INDEX_BYTES) throw new Refusal('the index is too large');
   const text = readFileSync(file, 'utf8');
   const index = parseReleaseIndex(text);
   // Rewriting would drop a field this script doesn't know.
   if (format(index) !== text) throw new Refusal('the index is not in the format of this script');
+  if (expectedSerial !== undefined && expectedSerial !== String(index.serial)) {
+    throw new Refusal("the index's serial is not the expected one: this is not the last one published");
+  }
   return index;
 };
 
@@ -176,7 +200,9 @@ const read = (file) => {
 const nextSerial = (last, afterClockError) => {
   const now = Math.floor(Date.now() / 1000);
   if (last === undefined) return now;
-  if (last < TIMES[0] || last > TIMES[1]) return last + 1;
+  if (!Number.isSafeInteger(last + 1)) {
+    throw new Refusal("the index's serial can't go up any more: the index needs a new address");
+  }
   if (last > now + DAY && !afterClockError) {
     throw new Refusal(
       `the index's serial, ${last}, is more than a day ahead of this clock, ${now}: ` +
@@ -230,14 +256,23 @@ const mark = (index, { version, status }) => {
   find(index, version).status = status;
 };
 
-const platforms = (index, { version, platform }) => {
-  find(index, version).platforms = platformsFrom(platform, version);
+const platforms = (index, values) => {
+  const release = find(index, values.version);
+  const corrected = platformsFrom(values.platform, values.version);
+  const removes = Object.keys(release.platforms).some((key) => !Object.hasOwn(corrected, key));
+  if (removes && !values['allow-removing-platforms']) {
+    throw new Refusal(
+      'a platform of the release is not among the ones given: ' +
+        'add --allow-removing-platforms to take it out',
+    );
+  }
+  release.platforms = corrected;
 };
 
 const main = () => {
   const { command, name, values } = readArguments(process.argv.slice(2));
   const file = insideWorkingFolder(name);
-  const index = command === 'init' ? { releases: [] } : read(file);
+  const index = command === 'init' ? { releases: [] } : read(file, values['expect-serial']);
   if (command === 'add') add(index, values);
   if (command === 'mark') mark(index, values);
   if (command === 'platforms') platforms(index, values);
@@ -257,8 +292,7 @@ const messageOf = (error) => {
   if (error.code === 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE') {
     return 'an option has the wrong kind of value: write --name=value';
   }
-  if (error.syscall) return `the index file can't be read or written: ${error.code}`;
-  return `unexpected ${error.name}`;
+  return `the index file can't be read or written: ${error.code}`;
 };
 
 try {

@@ -12,10 +12,10 @@
  *   {
  *     "kind": "novikku-release-index",    // the first bytes, exactly as the script writes them
  *     "format": 1,
- *     "serial": 1766563200,               // goes up with every change
+ *     "serial": 1766563200,               // goes up with every change; normally its time in Unix seconds
  *     "releases": [
  *       {
- *         "version": "0.1.1",             // X.Y.Z, each part up to 9999, listed once
+ *         "version": "0.1.1",             // X.Y.Z, at most 9999.999.999, listed once
  *         "date": "2026-12-24",
  *         "status": "normal",             // or "withdrawn", "urgent"
  *         "notes": ["Plain text", "…"],   // may be empty
@@ -62,9 +62,16 @@
  *    signature of an old build. Its version must equal the chosen one too, but
  *    only the hash shows that the file is that version.
  *
- * The serial stops an old index, which still has its good signature, from hiding
- * newer releases or bringing back a withdrawn one. The rule, which the app is to
- * keep (P0-04b):
+ * The serial stops an index that is older than the last accepted one, which still
+ * has its good signature, from hiding newer releases or bringing back a withdrawn
+ * one. It does not show that the last accepted index is still the newest. Whoever
+ * controls the network can serve that same index for ever, and a new install can be
+ * served any index from its compiled-in serial onwards: `checkSerial` accepts it,
+ * and a release withdrawn or added since stays unknown. So the app must never word
+ * an unchanged list as proof that nothing newer exists. It should show the date of
+ * the list, from `serialDate`.
+ *
+ * The rule that the app is to keep (P0-04b):
  *
  * - Rust keeps the serial of the last accepted index in a file in the app's config
  *   folder. It is not in localStorage, and it is left out of sync and backups. An
@@ -82,8 +89,15 @@ const STATUSES = ['normal', 'withdrawn', 'urgent'] as const;
 const RELEASES = 'https://github.com/novikku/novikku/releases/download';
 const PLATFORM_KEY = /^[a-z]\w*(-\w+)+$/;
 const SHA256 = /^[0-9a-f]{64}$/;
-/** A larger part is a slip, and no later release could be above it. */
-const VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
+/**
+ * Android's versionCode is X * 1000000 + Y * 1000 + Z. With a part over 999, 0.1.1000
+ * would have the code of 0.2.0, and 0.1.1500 would block it. A first part of five
+ * digits is a slip, and no later release could be above it.
+ */
+const VERSION = /^\d{1,4}\.\d{1,3}\.\d{1,3}$/;
+/** Serials that are a time in Unix seconds: from 2020 to 2100. */
+const FIRST_TIME = Date.UTC(2020) / 1000;
+const LAST_TIME = Date.UTC(2100) / 1000;
 
 /** The largest index that is read. `release_index.rs` has the same limit. */
 export const MAX_INDEX_BYTES = 1_048_576;
@@ -154,7 +168,7 @@ function checkRelease(release: unknown, position: number): asserts release is Re
   };
   need(isObject(release), 'not an object');
   const { version, date, status, notes, platforms } = release as Record<string, unknown>;
-  need(isReleaseVersion(version), 'version is not X.Y.Z with parts up to 9999');
+  need(isReleaseVersion(version), 'version is not X.Y.Z, at most 9999.999.999');
   need(isDate(date), 'date is not YYYY-MM-DD');
   need(STATUSES.includes(status as ReleaseStatus), `status is not one of ${STATUSES.join(', ')}`);
   need(
@@ -213,7 +227,8 @@ export const parseReleaseIndex = (text: string): ReleaseIndex => {
 
 /**
  * Whether an index may be used, given the serial of the last accepted one: `older`
- * is a replay. The same serial is the same index fetched again.
+ * is a replay. The same serial is the same index again, which is accepted. `accept`
+ * does not mean that this index is the newest one there is.
  */
 export const checkSerial = (lastAccepted: number, index: ReleaseIndex): 'accept' | 'older' => {
   checkIndex(index);
@@ -223,6 +238,13 @@ export const checkSerial = (lastAccepted: number, index: ReleaseIndex): 'accept'
   }
   return index.serial < lastAccepted ? 'older' : 'accept';
 };
+
+/**
+ * When the index was last written, for showing beside the result of a check. Null
+ * if the serial is a plain number and no date.
+ */
+export const serialDate = (serial: number): Date | null =>
+  serial >= FIRST_TIME && serial <= LAST_TIME ? new Date(serial * 1000) : null;
 
 /**
  * The release to offer: among those newer than `installed` that have a build for
