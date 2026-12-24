@@ -22,6 +22,14 @@ const repoRoot = execSync('git rev-parse --show-toplevel', { encoding: 'utf8' })
 // Git output goes to stderr so stdout carries only the path (enables: cd $(pnpm worktree:new <arg>))
 const gitStdio: StdioOptions = ['inherit', process.stderr, process.stderr];
 
+// NVK -->
+// Readest's tags stay out of refs/tags/: set up before anything fetches from `upstream`.
+execSync(`node "${path.join(import.meta.dirname, 'nvk-upstream-tags.mjs')}"`, {
+  stdio: gitStdio,
+  cwd: repoRoot,
+});
+// NVK <--
+
 // Fetch origin so origin/main is up to date
 console.error('--- Fetching origin ---');
 execSync('git fetch origin', { stdio: gitStdio, cwd: repoRoot });
