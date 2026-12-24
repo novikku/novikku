@@ -6,18 +6,6 @@
     "reason": "CORS allow-list on the server side: an origin that may call us, never one we call. Phase 6 puts our own origins here."
   },
   {
-    "file": "src/app/layout.tsx",
-    "found": "web.readest.com/",
-    "count": 1,
-    "reason": "Page metadata of the web build (canonical and Open Graph address): text, never requested. P0-07."
-  },
-  {
-    "file": "src/app/layout.tsx",
-    "found": "web.readest.com",
-    "count": 1,
-    "reason": "Page metadata of the web build (twitter:domain): text, never requested. P0-07."
-  },
-  {
     "file": "src/app/api/share/[token]/og.png/render.tsx",
     "found": "readest.com",
     "count": 2,
@@ -27,37 +15,19 @@
     "file": "src/app/user/components/PlansFaq.tsx",
     "found": "readest.com/support",
     "count": 1,
-    "reason": "Link opened only by a click, on the plans page. P0-07."
+    "reason": "Link opened only by a click, on the plans page. /user goes to the library instead (P0-11). Phase 6."
   },
   {
     "file": "src/app/user/subscription/success/page.tsx",
     "found": "support@readest.com",
     "count": 1,
-    "reason": "Support address of Readest's plans, on a page only their checkout opens. P0-07."
+    "reason": "Support address of Readest's plans, on a page under /user, which goes to the library instead (P0-11). Phase 6."
   },
   {
     "file": "public/locales/*/translation.json",
     "found": "support@readest.com",
     "count": 2,
     "reason": "Translations of the line above (key and text); upstream owns these files."
-  },
-  {
-    "file": "src/components/LegalLinks.tsx",
-    "found": "readest.com/terms-of-service",
-    "count": 1,
-    "reason": "Legal link opened only by a click. P0-07."
-  },
-  {
-    "file": "src/components/LegalLinks.tsx",
-    "found": "readest.com/privacy-policy",
-    "count": 1,
-    "reason": "Legal link opened only by a click. P0-07."
-  },
-  {
-    "file": "src-tauri/src/macos/menu.rs",
-    "found": "readest.com/privacy-policy",
-    "count": 1,
-    "reason": "Help menu link opened only by a click. P0-07."
   },
   {
     "file": "src/data/demo/library.en.json",
@@ -147,13 +117,13 @@
     "file": "src/utils/deeplink.ts",
     "found": "web.readest.com",
     "count": 2,
-    "reason": "Recognises incoming app links by their host. Compared, never requested. P0-07."
+    "reason": "Recognises incoming links by their host. Compared, never requested: src/novikku/readestHosts.ts keeps the app from fetching them."
   },
   {
     "file": "src/utils/share.ts",
     "found": ".readest.com",
     "count": 1,
-    "reason": "Recognises incoming share links by their host. Compared, never requested. P0-07."
+    "reason": "Recognises incoming share links by their host. Compared, never requested: src/novikku/readestHosts.ts keeps the app from fetching them."
   },
   {
     "file": "src/utils/supabase.ts",
@@ -177,13 +147,13 @@
     "file": "src-tauri/tauri.conf.json",
     "found": ".readest.com",
     "count": 1,
-    "reason": "Content-security policy: allows a host, requests nothing. P0-07."
+    "reason": "Content-security policy: allows a host, requests nothing. It allows every host anyway, so our overlay does not repeat the long list."
   },
   {
     "file": "src-tauri/tauri.conf.json",
     "found": "storage.readest.com",
     "count": 2,
-    "reason": "Content-security policy: allows a host, requests nothing. P0-07."
+    "reason": "Content-security policy: allows a host, requests nothing. It allows every host anyway, so our overlay does not repeat the long list."
   },
   {
     "file": "src-tauri/tauri.conf.json",
@@ -198,34 +168,22 @@
     "reason": "Readest's updater address. src-tauri/tauri.novikku.conf.json replaces it, and src-tauri/build.rs refuses to build without that."
   },
   {
-    "file": "src-tauri/tauri.novikku.conf.json",
-    "found": "web.readest.com",
-    "count": 1,
-    "reason": "App link host that Tauri registers in native builds. P0-07 removes it."
-  },
-  {
     "file": "src-tauri/tauri.conf.json",
     "found": ".supabase.co",
     "count": 1,
-    "reason": "Content-security policy: allows a host, requests nothing. P0-07."
+    "reason": "Content-security policy: allows a host, requests nothing. It allows every host anyway, so our overlay does not repeat the long list."
   },
   {
     "file": "src-tauri/capabilities/default.json",
-    "found": ".readest.com",
-    "count": 1,
-    "reason": "Lets the native HTTP client reach a host, requests nothing. P0-07."
+    "found": ".readest.com:",
+    "count": 2,
+    "reason": "On the native HTTP client's deny list: requests to these addresses are refused."
   },
   {
-    "file": "src-tauri/gen/android/app/src/main/AndroidManifest.xml",
-    "found": "web.readest.com",
-    "count": 1,
-    "reason": "App link with autoVerify: Android, not the app, fetches a file from this host at install. P0-07 removes it."
-  },
-  {
-    "file": "src-tauri/gen/apple/Readest_iOS/Readest_iOS.entitlements",
-    "found": "web.readest.com",
-    "count": 1,
-    "reason": "Associated domain: iOS, not the app, has a file from this host fetched at install. P0-07 removes it."
+    "file": "src-tauri/capabilities/default.json",
+    "found": "readest.com:",
+    "count": 2,
+    "reason": "On the native HTTP client's deny list: requests to these addresses are refused."
   },
   {
     "file": "worker.ts",

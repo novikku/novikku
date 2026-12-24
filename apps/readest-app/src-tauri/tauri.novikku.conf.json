@@ -1,42 +1,19 @@
 {
+  "bundle": {
+    "iOS": {
+      "developmentTeam": null
+    }
+  },
   "plugins": {
     "deep-link": {
       "mobile": [
         {
-          "scheme": ["https"],
-          "host": "web.readest.com",
-          "appLink": true
-        },
-        {
           "scheme": ["novikku"],
-          "appLink": false
-        },
-        {
-          "scheme": ["readest"],
-          "appLink": false
-        },
-        {
-          "scheme": ["readest-onedrive"],
-          "appLink": false
-        },
-        {
-          "scheme": ["readest-dropbox"],
-          "appLink": false
-        },
-        {
-          "scheme": ["com.googleusercontent.apps.209390247301-ctpmep68ppfa56r1b8tr35e4qi4p60kq"],
           "appLink": false
         }
       ],
       "desktop": {
-        "schemes": [
-          "novikku",
-          "readest",
-          "readest-onedrive",
-          "readest-dropbox",
-          "opds",
-          "com.googleusercontent.apps.209390247301-ctpmep68ppfa56r1b8tr35e4qi4p60kq"
-        ]
+        "schemes": ["novikku", "opds"]
       }
     },
     "updater": {

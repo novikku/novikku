@@ -7,7 +7,10 @@ import Providers from '@/components/Providers';
 
 import '../styles/globals.css';
 
-const url = 'https://web.readest.com/';
+// NVK -->
+// Novikku has no public web address, and a self-hosted copy has its own.
+// const url = 'https://web.readest.com/';
+// NVK <--
 // What search results show for web.readest.com, so it names what people search
 // for. The installed apps set their own window titles, and the reader replaces
 // this with the book's title.
@@ -22,7 +25,9 @@ const previewImage =
 // NVK <--
 
 export const metadata: Metadata = {
-  metadataBase: new URL(url),
+  // NVK -->
+  // metadataBase: new URL(url),
+  // NVK <--
   title: {
     default: title,
     template: '%s | Novikku',
@@ -51,7 +56,9 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: 'website',
-    url,
+    // NVK -->
+    // url,
+    // NVK <--
     title,
     description,
     images: [previewImage],
@@ -64,8 +71,10 @@ export const metadata: Metadata = {
   },
   other: {
     'apple-mobile-web-app-capable': 'yes',
-    'twitter:domain': 'web.readest.com',
-    'twitter:url': url,
+    // NVK -->
+    // 'twitter:domain': 'web.readest.com',
+    // 'twitter:url': url,
+    // NVK <--
   },
 };
 
