@@ -16,6 +16,13 @@ const OUR_RELEASES: &str = "https://github.com/novikku/novikku/";
 /// How Readest's updater key ends. The whole key is in `tauri.conf.json`.
 const READEST_KEY_END: &str = "ci9xY2c1bENXS0xhM1R1L2sK";
 
+/// Keys of the signed test data. Their private halves are deleted.
+const TEST_KEYS: [&str; 3] = [
+    include_str!("fixtures/release-index/throwaway-test-key.pub"),
+    include_str!("fixtures/release-index/other-test-key.pub"),
+    include_str!("fixtures/release-index/legacy-test-key.pub"),
+];
+
 pub fn apply() {
     let dir = env::var("CARGO_MANIFEST_DIR").unwrap();
     let read = |name: &str| {
@@ -44,8 +51,13 @@ pub fn apply() {
         );
     }
     // For release_index.rs. The check has just shown that the updater has this key.
-    let key = updater_strings(&overlay, "pubkey").unwrap_or_default();
-    println!("cargo:rustc-env=NVK_UPDATER_PUBKEY={}", key.concat());
+    let key = updater_strings(&overlay, "pubkey")
+        .unwrap_or_default()
+        .concat();
+    println!("cargo:rustc-env=NVK_UPDATER_PUBKEY={key}");
+    if let Some(warning) = placeholder_warning(&key) {
+        println!("cargo:warning={warning}");
+    }
 }
 
 /// Whether the config that the build ends up with has Novikku's updater.
@@ -57,8 +69,13 @@ fn check(base: &str, merged: Option<&str>, overlay: &str) -> Result<(), String> 
             .unwrap_or_default()
     };
     let key = resolve("pubkey");
-    if key.is_empty() || key.iter().any(|key| key.ends_with(READEST_KEY_END)) {
+    if key.iter().all(|key| key.trim().is_empty())
+        || key.iter().any(|key| key.ends_with(READEST_KEY_END))
+    {
         return Err("it has Readest's updater key, or none".into());
+    }
+    if key.iter().any(|key| TEST_KEYS.contains(&key.trim())) {
+        return Err("its updater key is one of the signed test data".into());
     }
     if Some(&key) != updater_strings(overlay, "pubkey").as_ref() {
         return Err(format!("its updater key is not the one in {OVERLAY}"));
@@ -72,8 +89,12 @@ fn check(base: &str, merged: Option<&str>, overlay: &str) -> Result<(), String> 
     Ok(())
 }
 
-fn placeholder_warning(_key: &str) -> Option<&'static str> {
-    None
+/// What to say about a key that lets the app be built but not updated.
+fn placeholder_warning(key: &str) -> Option<&'static str> {
+    key.starts_with("REPLACE_WITH").then_some(
+        "the updater key in tauri.novikku.conf.json is a placeholder: updates \
+         cannot work until the Maintainer's key is set",
+    )
 }
 
 /// The strings under `key` (one, or an array of them) in the `updater` object.
@@ -154,11 +175,7 @@ mod tests {
 
     #[test]
     fn rejects_the_keys_of_the_test_data() {
-        for key in [
-            include_str!("fixtures/release-index/throwaway-test-key.pub"),
-            include_str!("fixtures/release-index/other-test-key.pub"),
-            include_str!("fixtures/release-index/legacy-test-key.pub"),
-        ] {
+        for key in TEST_KEYS {
             let error = with_key(key).unwrap_err();
             assert!(error.contains("test data"), "{error}");
         }

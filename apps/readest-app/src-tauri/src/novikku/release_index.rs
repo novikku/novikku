@@ -14,11 +14,16 @@
 //! - Anything that does not decode returns `false`: the key or the signature being
 //!   empty, cut off or not Base64, a line break after the Base64 included.
 //!
-//! It also accepts minisign's old form, which signs the bytes instead of their
-//! hash. Our signer never writes that form, so it is refused here.
+//! The same key signs the app's update files, so a good signature does not say that
+//! a file is an index. The file has to start with the first bytes that
+//! `scripts/nvk-release-index.mjs` writes, which name its kind. The Maintainer's key
+//! must therefore never sign a test index.
+//!
+//! Readest's function also accepts minisign's old form, which signs the bytes
+//! instead of their hash. Our signer never writes that form, so it is refused here.
 //!
 //! A signature does not say that an index is the newest one: an older index still
-//! passes with its own signature.
+//! passes with its own signature. The index's serial is for that.
 
 use base64::Engine;
 
@@ -30,10 +35,16 @@ const UPDATER_KEY: &str = env!("NVK_UPDATER_PUBKEY");
 /// `src/novikku/updater/index.ts` has the same limit.
 const MAX_INDEX_BYTES: usize = 1_048_576;
 
+/// The Tauri CLI writes about 400 bytes.
+const MAX_SIGNATURE_BYTES: usize = 4096;
+
+/// How `scripts/nvk-release-index.mjs` starts every index.
+const INDEX_START: &[u8] = b"{\n  \"kind\": \"novikku-release-index\",\n";
+
 /// Returns the text of an index if `signature`, the contents of its `.sig` file, is
 /// ours. Callers parse what this returns and not what they passed in.
-///
-/// The updater in the app registers this (P0-04b); nothing calls it yet.
+// Remove when the command is registered (P0-04b).
+#[allow(dead_code)]
 #[tauri::command]
 pub async fn verify_release_index(index: Vec<u8>, signature: String) -> Result<String, String> {
     verify(index, &signature, UPDATER_KEY).map_err(String::from)
@@ -43,8 +54,14 @@ fn verify(index: Vec<u8>, signature: &str, key: &str) -> Result<String, &'static
     if index.len() > MAX_INDEX_BYTES {
         return Err("the release index is too large");
     }
+    if signature.len() > MAX_SIGNATURE_BYTES {
+        return Err("the release index's signature is too long");
+    }
     if !verify_signature_impl(&index, signature, key) || !is_prehashed(signature) {
         return Err("the release index has no valid signature");
+    }
+    if !index.starts_with(INDEX_START) {
+        return Err("the signed file is not a release index");
     }
     String::from_utf8(index).map_err(|_| "the release index is not UTF-8")
 }
