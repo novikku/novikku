@@ -33,7 +33,11 @@ jobs:
   # running both there would build and push the same paths twice.
   nix_flake_check:
     needs: gate
-    if: github.event_name == 'pull_request'
+    # NVK -->
+    # Never in Novikku: it trusts and pulls from Readest's Cachix cache.
+    # if: github.event_name == 'pull_request'
+    if: false
+    # NVK <--
     runs-on: ubuntu-latest
     permissions:
       contents: read

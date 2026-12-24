@@ -1,15 +1,19 @@
 name: Check Nix Dependency Hashes
 
 on:
-  pull_request:
-    paths:
-      - 'pnpm-lock.yaml'
-      - 'Cargo.lock'
-      - 'Cargo.cef.lock'
-      - 'nix/**'
-      - 'flake.nix'
-      - 'flake.lock'
-      - '.github/workflows/nix-deps-check.yml'
+  # NVK -->
+  # Off in Novikku (D11). Manual only, so that the file stays valid.
+  # pull_request:
+  #   paths:
+  #     - 'pnpm-lock.yaml'
+  #     - 'Cargo.lock'
+  #     - 'Cargo.cef.lock'
+  #     - 'nix/**'
+  #     - 'flake.nix'
+  #     - 'flake.lock'
+  #     - '.github/workflows/nix-deps-check.yml'
+  workflow_dispatch:
+  # NVK <--
 
 permissions:
   contents: read

@@ -1,12 +1,20 @@
 name: Deploy to vercel on merge
 on:
-  push:
-    branches:
-      - main
+  # NVK -->
+  # Off in Novikku (D11). Manual only, so that the file stays valid.
+  # push:
+  #   branches:
+  #     - main
+  workflow_dispatch:
+  # NVK <--
 permissions:
   contents: read
 jobs:
   build_and_deploy:
+    # NVK -->
+    # Never in Novikku: it deploys to production.
+    if: false
+    # NVK <--
     runs-on: ubuntu-latest
     permissions:
       contents: read
