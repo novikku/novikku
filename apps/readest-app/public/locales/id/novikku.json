@@ -1,3 +1,7 @@
 {
-  "Based on Readest {{version}}": "Berbasis Readest {{version}}"
+  "Based on Readest {{version}}": "Berbasis Readest {{version}}",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "Lupakan bucket S3 ini? Endpoint dan kuncinya akan dihapus dari perangkat ini. File di bucket tidak diubah.",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "Lupakan server WebDAV ini? Alamat dan info masuknya akan dihapus dari perangkat ini. File di server tidak diubah.",
+  "In the cloud": "Di cloud",
+  "This voice is not available here. Choose another voice.": "Suara ini tidak tersedia di sini. Pilih suara lain."
 }

@@ -87,7 +87,7 @@ import {
 import type { FileSyncBackendKind } from '@/services/sync/file/providerRegistry';
 import { canBackendRun } from '@/services/sync/file/runLibrarySync';
 import { getConnectorHealth } from '@/services/sync/dataFlow/log';
-import { READEST_CLOUD_OFFERED } from '@/novikku/readestServices';
+import { READEST_CLOUD_OFFERED, SIGN_IN_OFFERED } from '@/novikku/readestServices';
 import DataFlowPage from './integrations/DataFlowPage';
 import { useFlowConnectors, useFlowState } from './integrations/useFlowConnectors';
 import AIServices from './AIServices';
@@ -324,11 +324,15 @@ const IntegrationsPanel: React.FC = () => {
                   provider: _('WebDAV'),
                 })}
               </li>
-              <li>
-                {_(
-                  'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
-                )}
-              </li>
+              {/* NVK --> */}
+              {READEST_CLOUD_OFFERED && (
+                <li>
+                  {_(
+                    'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
+                  )}
+                </li>
+              )}
+              {/* NVK <-- */}
             </Tips>
           </div>
         )}
@@ -354,11 +358,15 @@ const IntegrationsPanel: React.FC = () => {
                   provider: _('Google Drive'),
                 })}
               </li>
-              <li>
-                {_(
-                  'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
-                )}
-              </li>
+              {/* NVK --> */}
+              {READEST_CLOUD_OFFERED && (
+                <li>
+                  {_(
+                    'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
+                  )}
+                </li>
+              )}
+              {/* NVK <-- */}
             </Tips>
           </div>
         )}
@@ -385,13 +393,15 @@ const IntegrationsPanel: React.FC = () => {
                 })}
               </li>
             }
-            {
+            {/* NVK --> */}
+            {READEST_CLOUD_OFFERED && (
               <li>
                 {_(
                   'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
                 )}
               </li>
-            }
+            )}
+            {/* NVK <-- */}
             {
               <li>
                 {_(
@@ -428,11 +438,15 @@ const IntegrationsPanel: React.FC = () => {
                   provider: _('OneDrive'),
                 })}
               </li>
-              <li>
-                {_(
-                  'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
-                )}
-              </li>
+              {/* NVK --> */}
+              {READEST_CLOUD_OFFERED && (
+                <li>
+                  {_(
+                    'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
+                  )}
+                </li>
+              )}
+              {/* NVK <-- */}
             </Tips>
           </div>
         )}
@@ -458,11 +472,15 @@ const IntegrationsPanel: React.FC = () => {
                   provider: _('iCloud'),
                 })}
               </li>
-              <li>
-                {_(
-                  'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
-                )}
-              </li>
+              {/* NVK --> */}
+              {READEST_CLOUD_OFFERED && (
+                <li>
+                  {_(
+                    'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
+                  )}
+                </li>
+              )}
+              {/* NVK <-- */}
             </Tips>
           </div>
         )}
@@ -486,11 +504,15 @@ const IntegrationsPanel: React.FC = () => {
                   provider: _('Dropbox'),
                 })}
               </li>
-              <li>
-                {_(
-                  'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
-                )}
-              </li>
+              {/* NVK --> */}
+              {READEST_CLOUD_OFFERED && (
+                <li>
+                  {_(
+                    'App settings, reading statistics, and dictionaries still sync through your Readest account while signed in.',
+                  )}
+                </li>
+              )}
+              {/* NVK <-- */}
             </Tips>
           </div>
         )}
@@ -538,7 +560,16 @@ const IntegrationsPanel: React.FC = () => {
         <NeoDBForm onBack={() => setSubPage(null)} />
       </div>
     );
-  if (subPage === 'notion')
+  // NVK -->
+  // The web build reaches Notion through Readest's proxy, which needs a sign-in.
+  const notionOffered = SIGN_IN_OFFERED || isTauriAppPlatform();
+  const NotionRow = notionOffered ? IntegrationRow : Nothing;
+  const SendRow = SIGN_IN_OFFERED ? IntegrationRow : Nothing;
+  // NVK <--
+  // NVK -->
+  // if (subPage === 'notion')
+  if (subPage === 'notion' && notionOffered)
+    // NVK <--
     return (
       <div className='my-4 w-full'>
         <NotionForm onBack={() => setSubPage(null)} />
@@ -571,7 +602,10 @@ const IntegrationsPanel: React.FC = () => {
   if (subPage === 'data-flow')
     return <DataFlowPage onBack={() => setSubPage(null)} onOpenSettings={setSubPage} />;
 
-  if (subPage === 'send')
+  // NVK -->
+  // if (subPage === 'send')
+  if (subPage === 'send' && SIGN_IN_OFFERED)
+    // NVK <--
     return (
       <div className='my-4 w-full'>
         <SendToReadestForm onBack={() => setSubPage(null)} />
@@ -827,7 +861,10 @@ const IntegrationsPanel: React.FC = () => {
               status={neodbStatus}
               onClick={() => setSubPage('neodb')}
             />
-            <IntegrationRow
+            {/* NVK --> */}
+            <NotionRow
+              // <IntegrationRow
+              // NVK <--
               icon={RiFileList3Line}
               title={_('Notion')}
               status={notionStatus}
@@ -1015,7 +1052,10 @@ const IntegrationsPanel: React.FC = () => {
               status={absStatus}
               onClick={() => setSubPage('audiobookshelf')}
             />
-            <IntegrationRow
+            {/* NVK --> */}
+            <SendRow
+              // <IntegrationRow
+              // NVK <--
               icon={RiSendPlaneLine}
               title={_('Send to Readest')}
               status={_('Email books to your library')}
@@ -1048,6 +1088,11 @@ const IntegrationsPanel: React.FC = () => {
     </div>
   );
 };
+
+// NVK -->
+/** Stands in for a row Novikku doesn't offer. */
+const Nothing: React.FC<unknown> = () => null;
+// NVK <--
 
 interface IntegrationRowProps {
   icon: React.ElementType;

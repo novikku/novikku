@@ -1,3 +1,7 @@
 {
-  "Based on Readest {{version}}": "Readest {{version}} tabanlıdır"
+  "Based on Readest {{version}}": "Readest {{version}} tabanlıdır",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "Bu S3 kovası unutulsun mu? Uç noktası ve anahtarları bu cihazdan kaldırılır. Kovadaki dosyalara dokunulmaz.",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "Bu WebDAV sunucusu unutulsun mu? Adresi ve oturum açma bilgileri bu cihazdan kaldırılır. Sunucudaki dosyalara dokunulmaz.",
+  "In the cloud": "Bulutta",
+  "This voice is not available here. Choose another voice.": "Bu ses burada kullanılamıyor. Başka bir ses seçin."
 }

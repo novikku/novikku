@@ -1,3 +1,7 @@
 {
-  "Based on Readest {{version}}": "基於 Readest {{version}}"
+  "Based on Readest {{version}}": "基於 Readest {{version}}",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "忘記此 S3 儲存貯體？其端點與金鑰將從此裝置上移除。儲存貯體中的檔案不受影響。",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "忘記此 WebDAV 伺服器？其位址與登入資訊將從此裝置上移除。伺服器上的檔案不受影響。",
+  "In the cloud": "在雲端",
+  "This voice is not available here. Choose another voice.": "此語音在這裡無法使用。請選擇其他語音。"
 }

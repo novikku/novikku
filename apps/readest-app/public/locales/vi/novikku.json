@@ -1,3 +1,7 @@
 {
-  "Based on Readest {{version}}": "Dựa trên Readest {{version}}"
+  "Based on Readest {{version}}": "Dựa trên Readest {{version}}",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "Quên bucket S3 này? Endpoint và khóa của nó sẽ bị xóa khỏi thiết bị này. Các tệp trong bucket không bị ảnh hưởng.",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "Quên máy chủ WebDAV này? Địa chỉ và thông tin đăng nhập của nó sẽ bị xóa khỏi thiết bị này. Các tệp trên máy chủ không bị ảnh hưởng.",
+  "In the cloud": "Trên đám mây",
+  "This voice is not available here. Choose another voice.": "Giọng đọc này không dùng được ở đây. Hãy chọn giọng khác."
 }

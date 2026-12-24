@@ -1,3 +1,7 @@
 {
-  "Based on Readest {{version}}": "بر پایهٔ Readest {{version}}"
+  "Based on Readest {{version}}": "بر پایهٔ Readest {{version}}",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "این باکت S3 فراموش شود؟ نقطه پایانی و کلیدهای آن از این دستگاه حذف می‌شود. فایل‌های داخل باکت دست‌نخورده می‌مانند.",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "این سرور WebDAV فراموش شود؟ نشانی و اطلاعات ورود آن از این دستگاه حذف می‌شود. فایل‌های روی سرور دست‌نخورده می‌مانند.",
+  "In the cloud": "در فضای ابری",
+  "This voice is not available here. Choose another voice.": "این صدا در اینجا در دسترس نیست. صدای دیگری انتخاب کنید."
 }

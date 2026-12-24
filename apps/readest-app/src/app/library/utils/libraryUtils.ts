@@ -1,4 +1,5 @@
 import { isBookOrbitSyncedBook } from '@/services/bookorbit/librarySync';
+import { SIGN_IN_OFFERED } from '@/novikku/readestServices';
 import { Book, BooksGroup, ReadingStatus } from '@/types/book';
 import {
   CalibreGroupByType,
@@ -1490,7 +1491,11 @@ export const getBookContextMenuItemIds = (
     }
     // Share is offered for any local-or-uploaded book; the dialog uploads first
     // if the book hasn't been pushed yet.
-    if ((book.downloadedAt || book.uploadedAt) && !isAudiobook(book)) ids.push('share');
+    // NVK -->
+    // if ((book.downloadedAt || book.uploadedAt) && !isAudiobook(book)) ids.push('share');
+    if (SIGN_IN_OFFERED && (book.downloadedAt || book.uploadedAt) && !isAudiobook(book))
+      ids.push('share');
+    // NVK <--
     // LocalSend needs the file on this device; cloud-only books are excluded.
     if (opts?.localSend && (book.downloadedAt || book.filePath)) ids.push('sendNearby');
   }

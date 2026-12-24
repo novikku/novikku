@@ -1,3 +1,7 @@
 {
-  "Based on Readest {{version}}": "Readest {{version}} पर आधारित"
+  "Based on Readest {{version}}": "Readest {{version}} पर आधारित",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "इस S3 बकेट को भूल जाएं? इसका एंडपॉइंट और कुंजियां इस डिवाइस से हटा दी जाएंगी। बकेट की फ़ाइलें नहीं बदली जाएंगी।",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "इस WebDAV सर्वर को भूल जाएं? इसका पता और लॉगिन इस डिवाइस से हटा दिया जाएगा। सर्वर पर मौजूद फ़ाइलें नहीं बदली जाएंगी।",
+  "In the cloud": "क्लाउड में",
+  "This voice is not available here. Choose another voice.": "यह आवाज़ यहाँ उपलब्ध नहीं है। कोई दूसरी आवाज़ चुनें।"
 }

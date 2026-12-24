@@ -1,3 +1,7 @@
 {
-  "Based on Readest {{version}}": "Readest {{version}} அடிப்படையிலானது"
+  "Based on Readest {{version}}": "Readest {{version}} அடிப்படையிலானது",
+  "Forget this S3 bucket? Its endpoint and keys are removed from this device. Files in the bucket are not touched.": "இந்த S3 பக்கெட்டை மறக்கவா? அதன் எண்ட்பாயிண்ட் மற்றும் விசைகள் இந்தச் சாதனத்திலிருந்து அகற்றப்படும். பக்கெட்டில் உள்ள கோப்புகள் தொடப்படாது.",
+  "Forget this WebDAV server? Its address and login are removed from this device. Files on the server are not touched.": "இந்த WebDAV சேவையகத்தை மறக்கவா? அதன் முகவரியும் உள்நுழைவு விவரங்களும் இந்தச் சாதனத்திலிருந்து அகற்றப்படும். சேவையகத்தில் உள்ள கோப்புகள் தொடப்படாது.",
+  "In the cloud": "கிளவுடில்",
+  "This voice is not available here. Choose another voice.": "இந்தக் குரல் இங்கே கிடைக்கவில்லை. வேறு குரலைத் தேர்ந்தெடுக்கவும்."
 }
