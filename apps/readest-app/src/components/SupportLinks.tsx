@@ -20,6 +20,7 @@ const SupportLinks = () => {
         >
           <FaGithub size={iconSize} />
         </Link>
+        {/* NVK --> */}
         {/*
         <Link
           href='https://discord.gg/gntyVNk3BJ'
@@ -38,6 +39,7 @@ const SupportLinks = () => {
           <FaReddit size={iconSize} />
         </Link>
         */}
+        {/* NVK <-- */}
       </div>
     </div>
   );

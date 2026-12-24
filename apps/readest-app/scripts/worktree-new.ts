@@ -231,7 +231,10 @@ if (fs.existsSync(androidGenDir)) {
   console.error('\n--- Initializing Tauri Android ---');
   fs.rmSync(androidGenDir, { recursive: true });
   execSync('pnpm tauri android init', { stdio: gitStdio, cwd: dstAppDir });
+  // NVK -->
+  // execSync('pnpm tauri icon ../../data/icons/readest-book.png', {
   execSync('pnpm tauri icon ../../data/icons/novikku-icon.png', {
+    // NVK <--
     stdio: gitStdio,
     cwd: dstAppDir,
   });

@@ -535,7 +535,10 @@ jobs:
           cd apps/readest-app/
           rm -rf src-tauri/gen/android
           pnpm tauri android init
+          # NVK -->
+          # pnpm tauri icon ../../data/icons/readest-book.png
           pnpm tauri icon ../../data/icons/novikku-icon.png
+          # NVK <--
           git checkout .
 
           pushd src-tauri/gen/android
@@ -796,6 +799,7 @@ jobs:
           echo "Uploading updated latest.json to GitHub release"
           .github/scripts/retry.sh gh release upload "$tag" latest.json --clobber
 
+  # NVK -->
   # Readest mirrors its releases to download.readest.com. Novikku serves them from GitHub.
   # upload-to-r2:
   #   needs: [get-release, build-tauri, update-android-latest-json]
@@ -805,3 +809,4 @@ jobs:
   #   with:
   #     tag: ${{ needs.get-release.outputs.release_tag }}
   #   secrets: inherit
+  # NVK <--

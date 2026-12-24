@@ -130,8 +130,10 @@ const OpenAnnotationLanding = () => {
               )}
             </p>
             <a
+              // NVK -->
               // href='https://readest.com'
               href='https://github.com/novikku/novikku'
+              // NVK <--
               className='btn btn-ghost btn-block mt-6'
               rel='noopener'
             >

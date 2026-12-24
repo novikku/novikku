@@ -1,10 +1,13 @@
 <div align="center">
+  <!-- NVK -->
   <a href="https://github.com/novikku/novikku">
     <img src="./data/icons/novikku-icon.png" alt="Novikku icon" width="20%" />
   </a>
+  <!-- /NVK -->
   <h1>Novikku</h1>
   <br>
 
+<!-- NVK -->
 Novikku is an open-source ebook reader designed for immersive and deep reading experiences, for macOS, Windows, Linux, Android, iOS, and the Web. It is a fork of [Readest](https://github.com/readest/readest), which is a modern rewrite of [Foliate](https://github.com/johnfactotum/foliate) built with [Next.js 16](https://github.com/vercel/next.js) and [Tauri v2](https://github.com/tauri-apps/tauri).
 
 [![AGPL Licence][badge-license]](LICENSE)
@@ -23,6 +26,7 @@ Novikku is an open-source ebook reader designed for immersive and deep reading e
 [![][badge-hellogithub]][link-hellogithub]
 [![Ask DeepWiki][badge-deepwiki]][link-deepwiki]
 -->
+<!-- /NVK -->
 
 </div>
 
@@ -39,7 +43,9 @@ Novikku is an open-source ebook reader designed for immersive and deep reading e
 </p>
 
 <div align="center">
+  <!-- NVK -->
   <img src="./data/novikku-social-preview.png" alt="Novikku" width="100%" />
+  <!-- /NVK -->
 </div>
 
 ## Features
@@ -82,7 +88,9 @@ Stay tuned for continuous improvements and updates! Contributions and suggestion
 
 ## Screenshots
 
+<!-- NVK -->
 These screenshots were taken in Readest, before the fork.
+<!-- /NVK -->
 
 ![Annotations](./data/screenshots/annotations.png)
 
@@ -100,6 +108,7 @@ These screenshots were taken in Readest, before the fork.
 
 ## Downloads
 
+<!-- NVK -->
 Download Novikku for macOS, Windows, Linux or Android from the [releases on GitHub][link-gh-releases].
 
 <!-- Readest's stores and sites. Restore one when Novikku is published there.
@@ -119,18 +128,21 @@ Download Novikku for macOS, Windows, Linux or Android from the [releases on GitH
 - Linux users can also install [Readest on Flathub][link-flathub].
 - Web: Visit and use **Readest for Web** at [https://web.readest.com][link-web-readest].
 -->
+<!-- /NVK -->
 
 #### Nix
 
 > [!NOTE]
 > The Nix package supports `x86_64-linux` only. nix-darwin is not supported.
 
+<!-- NVK -->
 Try it without installing. Nix builds the whole Rust/Tauri stack from source, because
 Novikku has no binary cache yet:
 
 ```sh
 nix run github:novikku/novikku
 ```
+<!-- /NVK -->
 
 To install it, add the input to your `flake.nix`:
 
@@ -143,6 +155,7 @@ inputs.novikku = {
 };
 ```
 
+<!-- NVK -->
 then in `configuration.nix` add the package:
 
 ```nix
@@ -150,10 +163,13 @@ environment.systemPackages = [
   inputs.novikku.packages.${pkgs.stdenv.hostPlatform.system}.default
 ];
 ```
+<!-- /NVK -->
 
 ## Documentation
 
+<!-- NVK -->
 Most guides for Readest apply to Novikku too:
+<!-- /NVK -->
 
 📖 **[https://readest.com/docs][link-docs]**
 
@@ -196,7 +212,9 @@ To build Novikku from the latest commit, see [Getting Started](./CONTRIBUTING.md
 
 **Still Stuck?**
 
+<!-- NVK -->
 - See Issue [readest/readest#358](https://github.com/readest/readest/issues/358) for further details, or [open an issue](https://github.com/novikku/novikku/issues) with detailed logs of your environment and the steps you’ve taken.
+<!-- /NVK -->
 
 ### Linux Fails to Launch on Wayland / Niri
 
@@ -208,6 +226,7 @@ On Niri, install `xwayland-satellite` 0.7 or later using your distribution's pac
 and restart your Niri session. Niri 25.08 and later can start it on demand and
 set `DISPLAY` for applications. See [Niri's XWayland setup instructions](https://niri-wm.github.io/niri/Xwayland.html).
 
+<!-- NVK -->
 From a terminal in that session, check `printenv DISPLAY`, then launch Novikku.
 
 A Flatpak build already requests the X11 socket. If you have customized its sandbox
@@ -215,12 +234,15 @@ permissions, allow that socket as well. Setting `DISPLAY` to an arbitrary value
 does not start XWayland; use the value provided by your session.
 `--ozone-platform=wayland` cannot enable native Wayland support in this runtime,
 and WebKitGTK environment variables do not affect CEF.
+<!-- /NVK -->
 
 ## Contributors
 
+<!-- NVK -->
 Novikku is open-source, and contributions are welcome! Feel free to open issues, suggest features, or submit pull requests. Please **review our [contributing guidelines](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before you start**.
 
 Most of this code was written by [Readest's contributors](https://github.com/readest/readest/graphs/contributors):
+<!-- /NVK -->
 
 <a href="https://github.com/readest/readest/graphs/contributors">
   <p align="left">
@@ -230,6 +252,7 @@ Most of this code was written by [Readest's contributors](https://github.com/rea
 
 ## Support
 
+<!-- NVK -->
 For help, [open an issue](https://github.com/novikku/novikku/issues).
 
 Novikku syncs through Readest's servers. If that is useful to you, consider supporting Readest at [donate.readest.com](https://donate.readest.com).
@@ -241,6 +264,7 @@ Novikku syncs through Readest's servers. If that is useful to you, consider supp
   </a>
 </p>
 -->
+<!-- /NVK -->
 
 ## License
 
@@ -299,6 +323,8 @@ We would also like to thank the [Web Chinese Fonts Plan](https://chinese-font.ne
 [link-deepwiki]: https://deepwiki.com/readest/readest
 [link-locales]: https://github.com/readest/readest/tree/main/apps/readest-app/public/locales
 [link-kosync-wiki]: https://github.com/readest/readest/wiki/Sync-with-Koreader-devices
+<!-- NVK -->
 [link-readalong]: ./apps/readest-app/docs/read-along-narration.md
+<!-- /NVK -->
 [link-storyteller]: https://storyteller-platform.dev/
 [link-reddit]: https://reddit.com/r/readest/

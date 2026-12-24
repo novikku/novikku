@@ -95,8 +95,12 @@ The following must be run once before running the Android app. Note that this is
 ```bash
 rm apps/readest-app/src-tauri/gen/android
 pnpm tauri android init
+# NVK -->
+# pnpm tauri icon ../../data/icons/readest-book.png
+# git checkout apps/readest-app/src-tauri/gen/android
 pnpm tauri icon ../../data/icons/novikku-icon.png
 git checkout apps/readest-app/src-tauri/gen apps/readest-app/src-tauri/icons
+# NVK <--
 ```
 
 To run the Android app:
@@ -112,8 +116,11 @@ pnpm tauri android dev --host
 ```bash
 # Set up the iOS environment (run once)
 pnpm tauri ios init
+# NVK -->
+# pnpm tauri icon ../../data/icons/readest-book.png
 pnpm tauri icon ../../data/icons/novikku-icon.png
 git checkout apps/readest-app/src-tauri/gen apps/readest-app/src-tauri/icons
+# NVK <--
 
 pnpm tauri ios dev
 # or if you want to dev on a real device
@@ -134,7 +141,9 @@ https://github.com/novikku/novikku/blob/main/.github/workflows/release.yml
 
 ### 7. More information
 
+<!-- NVK -->
 Please check [Readest's wiki][link-gh-wiki] for more information on development.
+<!-- /NVK -->
 
 Now you're all setup and can start implementing your changes.
 

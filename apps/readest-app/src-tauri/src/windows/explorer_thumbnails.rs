@@ -4,7 +4,10 @@ use winreg::{
     RegKey,
 };
 
+// NVK -->
+// const PROVIDER: &str = "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}";
 const PROVIDER: &str = "{77572C0B-4754-47C2-8BC1-B1F030037FC6}";
+// NVK <--
 const THUMBNAIL_HANDLER: &str = "{e357fccd-a995-4576-b01f-234630154e96}";
 const EXTENSIONS: [&str; 9] = [
     "epub", "mobi", "azw", "azw3", "kf8", "fb2", "cbz", "cbr", "pdf",

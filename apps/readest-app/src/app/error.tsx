@@ -121,8 +121,13 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
           <div className='border-base-300 mt-8 border-t pt-6'>
             <p className='text-base-content/60 text-sm'>
               {_('Need help?')}{' '}
-              {/* <a href='mailto:support@readest.com' className='link link-primary'> */}
-              <a href='https://github.com/novikku/novikku/issues' className='link link-primary'>
+              <a
+                // NVK -->
+                // href='mailto:support@readest.com'
+                href='https://github.com/novikku/novikku/issues'
+                // NVK <--
+                className='link link-primary'
+              >
                 {_('Contact Support')}
               </a>
             </p>
