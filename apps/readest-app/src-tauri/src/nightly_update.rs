@@ -67,7 +67,10 @@ pub async fn verify_update_signature<R: tauri::Runtime>(
 /// be unit-tested without touching the filesystem. Returns `true` only when
 /// `data` is covered by `signature` under `pub_key`; any decode error or
 /// verification failure returns `false` (fail-closed).
-fn verify_signature_impl(data: &[u8], signature: &str, pub_key: &str) -> bool {
+// NVK -->
+// fn verify_signature_impl(data: &[u8], signature: &str, pub_key: &str) -> bool {
+pub(crate) fn verify_signature_impl(data: &[u8], signature: &str, pub_key: &str) -> bool {
+    // NVK <--
     use minisign_verify::{PublicKey, Signature};
 
     let Some(pub_key_decoded) = base64_to_string(pub_key) else {
