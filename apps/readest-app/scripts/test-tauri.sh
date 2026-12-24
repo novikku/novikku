@@ -57,8 +57,13 @@ echo "Starting Tauri app with webdriver (no-watch, skip beforeDevCommand)..."
 # tauri treats as a remote origin (served from vitest's port, not the devUrl).
 # It is excluded from app.security.capabilities in tauri.conf.json, so it only
 # exists in this harness run.
+# NVK -->
+# Not `pnpm tauri dev`, which is the CEF runtime on Linux, so it names the overlay itself.
+# dotenv -e .env.tauri -- tauri dev --features webdriver --no-watch ...
 dotenv -e .env.tauri -- tauri dev --features webdriver --no-watch \
+  --config src-tauri/tauri.novikku.conf.json \
   --config '{"build":{"beforeDevCommand":""},"app":{"security":{"capabilities":["default","desktop-capability","webdriver-remote"]}}}' &
+# NVK <--
 TAURI_PID=$!
 
 echo "Waiting for WebDriver server on port $WEBDRIVER_PORT (timeout ${WEBDRIVER_TIMEOUT}s)..."

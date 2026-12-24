@@ -45,7 +45,21 @@ const lockPath = path.join(repoRoot, 'Cargo.lock');
 const cefLockPath = path.join(repoRoot, 'Cargo.cef.lock');
 const savedLockPath = path.join(repoRoot, 'Cargo.lock.wry');
 
-const [command, ...rest] = process.argv.slice(2);
+// NVK -->
+// const [command, ...rest] = process.argv.slice(2);
+// Every command that reads the config gets Novikku's overlay, first, so that a
+// `--config` on the command line still comes after it. src-tauri/build.rs refuses
+// to build without it. Others, such as `icon`, take no `--config`. Neither do
+// `ios xcode-script` and `android android-studio-script`, which Xcode and Gradle
+// run: they get it from the build that started those.
+const NVK_CONFIG = path.join(appDir, 'src-tauri/tauri.novikku.conf.json');
+const argv = process.argv.slice(2);
+const mobile = ['android', 'ios'].includes(argv[0]);
+const verbs = mobile ? ['init', 'dev', 'build', 'run'] : ['dev', 'build', 'bundle'];
+const verb = mobile ? 1 : 0;
+if (verbs.includes(argv[verb])) argv.splice(verb + 1, 0, '--config', NVK_CONFIG);
+const [command, ...rest] = argv;
+// NVK <--
 const useCef = process.platform === 'linux' && ['dev', 'build', 'bundle'].includes(command);
 
 const run = (file, args, cleanup = () => {}) => {
@@ -63,7 +77,10 @@ const run = (file, args, cleanup = () => {}) => {
 
 if (!useCef) {
   const tauriCli = createRequire(import.meta.url).resolve('@tauri-apps/cli/tauri.js');
-  run('node', [tauriCli, ...process.argv.slice(2)]);
+  // NVK -->
+  // run('node', [tauriCli, ...process.argv.slice(2)]);
+  run('node', [tauriCli, ...argv]);
+  // NVK <--
 } else {
   const split = rest.indexOf('--');
   const tauriArgs = split === -1 ? rest : rest.slice(0, split);
