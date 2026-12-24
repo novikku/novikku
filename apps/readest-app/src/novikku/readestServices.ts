@@ -15,6 +15,12 @@ export const SIGN_IN_OFFERED: boolean = false;
 /** Read aloud with Readest Voice, whose voice catalogue is fetched even signed out. */
 export const READEST_VOICE_OFFERED: boolean = false;
 
+/**
+ * Readest's update flows, with their nightly builds. Ours go through the signed
+ * release index (src/novikku/updater/), and the native side has no other.
+ */
+export const READEST_UPDATER_OFFERED: boolean = false;
+
 /** Demo books on a web visitor's first visit, from Readest's CDN. */
 export const DEMO_BOOKS_OFFERED: boolean = false;
 

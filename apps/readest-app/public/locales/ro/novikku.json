@@ -41,5 +41,13 @@
   "connections this version does not offer": "conexiuni pe care această versiune nu le oferă",
   "sync and update choices": "opțiuni de sincronizare și actualizare",
   "files on network shares": "fișiere din partajări de rețea",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "Nerestaurate din copia de rezervă: {{items}}. Configurați-le din nou dacă le foloseați."
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "Nerestaurate din copia de rezervă: {{items}}. Configurați-le din nou dacă le foloseați.",
+  "Last successful check: {{date}}": "Ultima verificare reușită: {{date}}",
+  "Novikku has no releases for this kind of installation.": "Novikku nu are versiuni pentru acest tip de instalare.",
+  "The release list of {{date}} has nothing newer for this device.": "Lista de versiuni din {{date}} nu conține nimic mai nou pentru acest dispozitiv.",
+  "The version you are using was withdrawn. Please install this one.": "Versiunea pe care o folosești a fost retrasă. Instaleaz-o pe aceasta.",
+  "The version you are using was withdrawn, and there is no other yet.": "Versiunea pe care o folosești a fost retrasă și nu există încă alta.",
+  "This is an urgent update.": "Aceasta este o actualizare urgentă.",
+  "From the release list of {{date}}": "Din lista de versiuni din {{date}}",
+  "Open the download page": "Deschide pagina de descărcare"
 }

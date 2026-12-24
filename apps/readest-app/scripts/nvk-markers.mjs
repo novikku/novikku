@@ -23,10 +23,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-
-const APP = 'apps/readest-app';
-const LIST = 'docs/novikku/upstream-services.md';
-const RECORD = `${APP}/src/novikku/upstream.json`;
+import { APP, LIST, listedPatterns, RECORD, withoutName } from './nvk-fork.mjs';
 
 const option = (name) => {
   const at = process.argv.indexOf(name);
@@ -72,8 +69,16 @@ const findBase = () => {
   const isAncestor = (commit, of) =>
     spawnSync('git', ['merge-base', '--is-ancestor', commit, of], { cwd: repo }).status === 0;
   // The local upstream/main may be from before the last merge, and so older.
-  const isKnown = () => isAncestor(recorded, upstream) || isAncestor(upstream, recorded);
-  if (tryGit('ls-tree', recorded, RECORD) || (merged && !isKnown())) {
+  // Some of Readest's releases are tagged on a branch that main never gets.
+  const isKnown = () =>
+    isAncestor(recorded, upstream) ||
+    isAncestor(upstream, recorded) ||
+    tryGit('for-each-ref', '--contains', recorded, 'refs/upstream-tags') !== '';
+  // Ours from before the record existed have our app ID.
+  const isOurs =
+    tryGit('ls-tree', recorded, RECORD) ||
+    tryGit('show', `${recorded}:${APP}/src-tauri/tauri.conf.json`).includes('app.novikku');
+  if (isOurs || (merged && !isKnown())) {
     stop(`${recorded} is not a commit of Readest. Correct ${RECORD}.`);
   }
   const isStale = () => isAncestor(recorded, 'HEAD') && isAncestor(merged, recorded);
@@ -179,11 +184,6 @@ const readImports = (lines, file) => {
   return found;
 };
 
-// The app IDs (readest-lite's too), as a folder or D-Bus path, then the bare name.
-// Not a host of Readest's, or of its sign-in: another address is another server.
-const NAME =
-  /com([._-])bilingify\1readest(-lite(?![a-z]))?|app[._-]novikku(\.lite(?![a-z]))?|(?<=[/"'])(com\/bilingify\/readest|app\/novikku)|(readest|novikku)(?!\.(com|supabase\.co)\b)/gi;
-const withoutName = (text) => text.replace(NAME, '\u00a7');
 const hasName = (lines) => lines.some(({ key }) => key.includes('\u00a7'));
 
 // Indentation means nothing in these, and a formatter may wrap a line elsewhere
@@ -315,14 +315,7 @@ const checkHunk = ({ removed, added, at }, file) => {
 /** Files listed in section 6, as patterns from the repository root. */
 const readList = () => {
   const file = path.join(repo, LIST);
-  if (!fs.existsSync(file)) return [];
-  const sections = fs.readFileSync(file, 'utf8').split(/^(?=## )/m);
-  const section = sections.find((text) => text.startsWith('## 6.'));
-  return [...(section ?? '').matchAll(/^\| `([^`]+)`/gm)].map(([, name]) => {
-    const pattern = name.startsWith('/') ? name.slice(1) : `${APP}/${name}`;
-    const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '[^/]*');
-    return new RegExp(`^${escaped}$`);
-  });
+  return fs.existsSync(file) ? listedPatterns(fs.readFileSync(file, 'utf8')) : [];
 };
 
 const base = option('--base') ?? findBase();

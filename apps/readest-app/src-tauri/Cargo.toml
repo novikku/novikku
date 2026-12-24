@@ -250,7 +250,7 @@ windows = { version = "0.61", features = [
 libc = "0.2"
 
 # NVK -->
-# Its mock runtime, for the tests of src/novikku/program_folder.rs.
 [dev-dependencies]
+# The mock app of the tests of src/novikku/updater.rs and program_folder.rs.
 tauri = { version = "2", default-features = false, features = ["test"] }
 # NVK <--

@@ -14,3 +14,13 @@ vi.mock('../../novikku/oauthClients', () => ({
   },
   OAUTH_SCHEME_PREFIX: 'readest',
 }));
+// The build flags of the channel `github`. The lanes replace \`process.env\` when they
+// build, so it can't be set here.
+vi.mock('../../novikku/flags', () => ({
+  PLUGIN_RUNTIME: true,
+  CF_SOLVER: true,
+  IOS_USER_SOURCES: 'off',
+  IOS_WEB_IMPORT: 'off',
+  UPDATER: 'on',
+  PURCHASE: false,
+}));

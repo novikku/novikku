@@ -736,6 +736,11 @@ class NativeBridgePlugin(private val activity: Activity): Plugin(activity) {
                 val r = JSObject()
                 try {
                     val uri = Uri.parse(args.uri ?: "")
+                    // NVK -->
+                    if (isInUpdaterFolder(File(args.dst ?: ""))) {
+                        throw IOException("Not a destination for the page")
+                    }
+                    // NVK <--
                     copyUriToFile(activity.contentResolver, uri, File(args.dst ?: ""))
                     r.put("success", true)
                 } catch (e: Exception) {

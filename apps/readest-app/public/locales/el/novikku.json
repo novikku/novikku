@@ -40,5 +40,13 @@
   "connections this version does not offer": "συνδέσεις που δεν προσφέρει αυτή η έκδοση",
   "sync and update choices": "επιλογές συγχρονισμού και ενημέρωσης",
   "files on network shares": "αρχεία σε κοινόχρηστους φακέλους δικτύου",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "Δεν επαναφέρθηκαν από το αντίγραφο: {{items}}. Ρυθμίστε τα ξανά αν τα χρησιμοποιούσατε."
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "Δεν επαναφέρθηκαν από το αντίγραφο: {{items}}. Ρυθμίστε τα ξανά αν τα χρησιμοποιούσατε.",
+  "Last successful check: {{date}}": "Τελευταίος επιτυχής έλεγχος: {{date}}",
+  "Novikku has no releases for this kind of installation.": "Το Novikku δεν έχει εκδόσεις για αυτό το είδος εγκατάστασης.",
+  "The release list of {{date}} has nothing newer for this device.": "Η λίστα εκδόσεων της {{date}} δεν έχει κάτι νεότερο για αυτή τη συσκευή.",
+  "The version you are using was withdrawn. Please install this one.": "Η έκδοση που χρησιμοποιείτε αποσύρθηκε. Εγκαταστήστε αυτήν.",
+  "The version you are using was withdrawn, and there is no other yet.": "Η έκδοση που χρησιμοποιείτε αποσύρθηκε και δεν υπάρχει ακόμη άλλη.",
+  "This is an urgent update.": "Αυτή είναι μια επείγουσα ενημέρωση.",
+  "From the release list of {{date}}": "Από τη λίστα εκδόσεων της {{date}}",
+  "Open the download page": "Άνοιγμα της σελίδας λήψης"
 }

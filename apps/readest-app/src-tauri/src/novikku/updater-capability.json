@@ -1,0 +1,10 @@
+{
+  "identifier": "novikku-updater",
+  "description": "The update check and install, in the main and the update window only",
+  "windows": ["main", "updater"],
+  "permissions": [
+    "allow-verify-release-index",
+    "allow-accept-release-index",
+    "allow-install-release"
+  ]
+}

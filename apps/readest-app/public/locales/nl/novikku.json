@@ -40,5 +40,13 @@
   "connections this version does not offer": "verbindingen die deze versie niet biedt",
   "sync and update choices": "keuzes voor synchronisatie en updates",
   "files on network shares": "bestanden op netwerkshares",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "Niet hersteld uit de back-up: {{items}}. Stel ze opnieuw in als je ze gebruikte."
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "Niet hersteld uit de back-up: {{items}}. Stel ze opnieuw in als je ze gebruikte.",
+  "Last successful check: {{date}}": "Laatste geslaagde controle: {{date}}",
+  "Novikku has no releases for this kind of installation.": "Novikku heeft geen versies voor dit type installatie.",
+  "The release list of {{date}} has nothing newer for this device.": "De versielijst van {{date}} bevat niets nieuwers voor dit apparaat.",
+  "The version you are using was withdrawn. Please install this one.": "De versie die je gebruikt is ingetrokken. Installeer deze.",
+  "The version you are using was withdrawn, and there is no other yet.": "De versie die je gebruikt is ingetrokken en er is nog geen andere.",
+  "This is an urgent update.": "Dit is een dringende update.",
+  "From the release list of {{date}}": "Uit de versielijst van {{date}}",
+  "Open the download page": "Downloadpagina openen"
 }

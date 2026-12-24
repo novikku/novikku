@@ -39,5 +39,13 @@
   "connections this version does not offer": "このバージョンで提供していない接続",
   "sync and update choices": "同期と更新の設定",
   "files on network shares": "ネットワーク共有上のファイル",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "バックアップから復元されなかったもの：{{items}}。使用していた場合は、もう一度設定してください。"
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "バックアップから復元されなかったもの：{{items}}。使用していた場合は、もう一度設定してください。",
+  "Last successful check: {{date}}": "最後に成功した確認: {{date}}",
+  "Novikku has no releases for this kind of installation.": "この種類のインストール向けの Novikku のリリースはありません。",
+  "The release list of {{date}} has nothing newer for this device.": "{{date}} のリリース一覧に、このデバイス向けの新しいバージョンはありません。",
+  "The version you are using was withdrawn. Please install this one.": "お使いのバージョンは公開が取り消されました。こちらをインストールしてください。",
+  "The version you are using was withdrawn, and there is no other yet.": "お使いのバージョンは公開が取り消されましたが、代わりのバージョンはまだありません。",
+  "This is an urgent update.": "これは緊急のアップデートです。",
+  "From the release list of {{date}}": "{{date}} のリリース一覧より",
+  "Open the download page": "ダウンロードページを開く"
 }

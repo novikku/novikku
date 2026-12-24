@@ -40,5 +40,13 @@
   "connections this version does not offer": "இந்தப் பதிப்பு வழங்காத இணைப்புகள்",
   "sync and update choices": "ஒத்திசைவு, புதுப்பிப்புத் தேர்வுகள்",
   "files on network shares": "பிணையப் பகிர்வுகளிலுள்ள கோப்புகள்",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "காப்புப்பிரதியிலிருந்து மீட்டமைக்கப்படாதவை: {{items}}. பயன்படுத்தியிருந்தால் மீண்டும் அமைக்கவும்."
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "காப்புப்பிரதியிலிருந்து மீட்டமைக்கப்படாதவை: {{items}}. பயன்படுத்தியிருந்தால் மீண்டும் அமைக்கவும்.",
+  "Last successful check: {{date}}": "கடைசியாக வெற்றிபெற்ற சரிபார்ப்பு: {{date}}",
+  "Novikku has no releases for this kind of installation.": "இந்த வகை நிறுவலுக்கு Novikku வெளியீடுகள் இல்லை.",
+  "The release list of {{date}} has nothing newer for this device.": "{{date}} வெளியீட்டுப் பட்டியலில் இந்தச் சாதனத்திற்குப் புதியது எதுவும் இல்லை.",
+  "The version you are using was withdrawn. Please install this one.": "நீங்கள் பயன்படுத்தும் பதிப்பு திரும்பப் பெறப்பட்டது. இதை நிறுவவும்.",
+  "The version you are using was withdrawn, and there is no other yet.": "நீங்கள் பயன்படுத்தும் பதிப்பு திரும்பப் பெறப்பட்டது, வேறு பதிப்பு இன்னும் இல்லை.",
+  "This is an urgent update.": "இது ஒரு அவசரப் புதுப்பிப்பு.",
+  "From the release list of {{date}}": "{{date}} வெளியீட்டுப் பட்டியலிலிருந்து",
+  "Open the download page": "பதிவிறக்கப் பக்கத்தைத் திற"
 }

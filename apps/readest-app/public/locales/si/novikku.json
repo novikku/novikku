@@ -40,5 +40,13 @@
   "connections this version does not offer": "මෙම අනුවාදය නොසපයන සම්බන්ධතා",
   "sync and update choices": "සමමුහුර්ත හා යාවත්කාලීන තේරීම්",
   "files on network shares": "ජාල බෙදාගැනීම්වල ගොනු",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "උපස්ථයෙන් ප්‍රතිසාධනය නොකළ: {{items}}. ඔබ ඒවා භාවිත කළේ නම් නැවත සකසන්න."
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "උපස්ථයෙන් ප්‍රතිසාධනය නොකළ: {{items}}. ඔබ ඒවා භාවිත කළේ නම් නැවත සකසන්න.",
+  "Last successful check: {{date}}": "අවසන් සාර්ථක පරීක්ෂාව: {{date}}",
+  "Novikku has no releases for this kind of installation.": "මෙම ස්ථාපන වර්ගය සඳහා Novikku නිකුතු නැත.",
+  "The release list of {{date}} has nothing newer for this device.": "{{date}} නිකුතු ලැයිස්තුවේ මෙම උපාංගයට අලුත් කිසිවක් නැත.",
+  "The version you are using was withdrawn. Please install this one.": "ඔබ භාවිත කරන අනුවාදය ඉවත් කර ගෙන ඇත. කරුණාකර මෙය ස්ථාපනය කරන්න.",
+  "The version you are using was withdrawn, and there is no other yet.": "ඔබ භාවිත කරන අනුවාදය ඉවත් කර ගෙන ඇති අතර තවම වෙනත් අනුවාදයක් නැත.",
+  "This is an urgent update.": "මෙය හදිසි යාවත්කාලීනයකි.",
+  "From the release list of {{date}}": "{{date}} නිකුතු ලැයිස්තුවෙන්",
+  "Open the download page": "බාගැනීම් පිටුව විවෘත කරන්න"
 }

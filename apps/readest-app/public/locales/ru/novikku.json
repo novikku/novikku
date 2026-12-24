@@ -42,5 +42,13 @@
   "connections this version does not offer": "подключения, которых нет в этой версии",
   "sync and update choices": "параметры синхронизации и обновления",
   "files on network shares": "файлы в сетевых папках",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "Не восстановлено из резервной копии: {{items}}. Настройте заново, если пользовались этим."
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "Не восстановлено из резервной копии: {{items}}. Настройте заново, если пользовались этим.",
+  "Last successful check: {{date}}": "Последняя успешная проверка: {{date}}",
+  "Novikku has no releases for this kind of installation.": "Для этого типа установки нет выпусков Novikku.",
+  "The release list of {{date}} has nothing newer for this device.": "В списке выпусков от {{date}} нет ничего новее для этого устройства.",
+  "The version you are using was withdrawn. Please install this one.": "Версия, которой вы пользуетесь, отозвана. Установите эту.",
+  "The version you are using was withdrawn, and there is no other yet.": "Версия, которой вы пользуетесь, отозвана, а другой пока нет.",
+  "This is an urgent update.": "Это срочное обновление.",
+  "From the release list of {{date}}": "Из списка выпусков от {{date}}",
+  "Open the download page": "Открыть страницу загрузки"
 }

@@ -40,5 +40,13 @@
   "connections this version does not offer": "اتصال‌هایی که این نسخه ارائه نمی‌کند",
   "sync and update choices": "گزینه‌های همگام‌سازی و به‌روزرسانی",
   "files on network shares": "پرونده‌های روی اشتراک شبکه",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "از نسخهٔ پشتیبان بازیابی نشد: {{items}}. اگر از آنها استفاده می‌کردید، دوباره تنظیمشان کنید."
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "از نسخهٔ پشتیبان بازیابی نشد: {{items}}. اگر از آنها استفاده می‌کردید، دوباره تنظیمشان کنید.",
+  "Last successful check: {{date}}": "آخرین بررسی موفق: {{date}}",
+  "Novikku has no releases for this kind of installation.": "Novikku برای این نوع نصب نسخه‌ای ندارد.",
+  "The release list of {{date}} has nothing newer for this device.": "فهرست نسخه‌های {{date}} چیز جدیدتری برای این دستگاه ندارد.",
+  "The version you are using was withdrawn. Please install this one.": "نسخه‌ای که استفاده می‌کنید پس گرفته شده است. لطفاً این نسخه را نصب کنید.",
+  "The version you are using was withdrawn, and there is no other yet.": "نسخه‌ای که استفاده می‌کنید پس گرفته شده و هنوز نسخهٔ دیگری نیست.",
+  "This is an urgent update.": "این یک به‌روزرسانی فوری است.",
+  "From the release list of {{date}}": "از فهرست نسخه‌های {{date}}",
+  "Open the download page": "باز کردن صفحهٔ دانلود"
 }

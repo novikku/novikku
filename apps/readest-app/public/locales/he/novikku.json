@@ -41,5 +41,13 @@
   "connections this version does not offer": "חיבורים שגרסה זו אינה מציעה",
   "sync and update choices": "בחירות סנכרון ועדכון",
   "files on network shares": "קבצים בשיתופי רשת",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "לא שוחזר מהגיבוי: {{items}}. הגדירו אותם שוב אם השתמשתם בהם."
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "לא שוחזר מהגיבוי: {{items}}. הגדירו אותם שוב אם השתמשתם בהם.",
+  "Last successful check: {{date}}": "הבדיקה המוצלחת האחרונה: {{date}}",
+  "Novikku has no releases for this kind of installation.": "אין ל-Novikku גרסאות לסוג ההתקנה הזה.",
+  "The release list of {{date}} has nothing newer for this device.": "ברשימת הגרסאות מ-{{date}} אין משהו חדש יותר למכשיר הזה.",
+  "The version you are using was withdrawn. Please install this one.": "הגרסה שבשימוש נמשכה. יש להתקין את הגרסה הזו.",
+  "The version you are using was withdrawn, and there is no other yet.": "הגרסה שבשימוש נמשכה, ועדיין אין גרסה אחרת.",
+  "This is an urgent update.": "זהו עדכון דחוף.",
+  "From the release list of {{date}}": "מתוך רשימת הגרסאות מ-{{date}}",
+  "Open the download page": "פתיחת דף ההורדה"
 }

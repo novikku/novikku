@@ -39,5 +39,13 @@
   "connections this version does not offer": "本版本未提供的连接",
   "sync and update choices": "同步和更新选项",
   "files on network shares": "网络共享上的文件",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "未从备份恢复：{{items}}。如果您用过这些，请重新设置。"
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "未从备份恢复：{{items}}。如果您用过这些，请重新设置。",
+  "Last successful check: {{date}}": "上次成功检查：{{date}}",
+  "Novikku has no releases for this kind of installation.": "Novikku 没有适用于此安装方式的版本。",
+  "The release list of {{date}} has nothing newer for this device.": "{{date}} 的版本列表中没有适用于此设备的更新版本。",
+  "The version you are using was withdrawn. Please install this one.": "您使用的版本已被撤回。请安装此版本。",
+  "The version you are using was withdrawn, and there is no other yet.": "您使用的版本已被撤回，目前还没有其他版本。",
+  "This is an urgent update.": "这是紧急更新。",
+  "From the release list of {{date}}": "来自 {{date}} 的版本列表",
+  "Open the download page": "打开下载页面"
 }

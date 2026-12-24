@@ -40,5 +40,13 @@
   "connections this version does not offer": "এই সংস্করণে নেই এমন সংযোগ",
   "sync and update choices": "সিঙ্ক ও আপডেটের পছন্দ",
   "files on network shares": "নেটওয়ার্ক শেয়ারের ফাইল",
-  "Not restored from the backup: {{items}}. Set them again if you used them.": "ব্যাকআপ থেকে পুনরুদ্ধার হয়নি: {{items}}। ব্যবহার করে থাকলে আবার সেট করুন।"
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "ব্যাকআপ থেকে পুনরুদ্ধার হয়নি: {{items}}। ব্যবহার করে থাকলে আবার সেট করুন।",
+  "Last successful check: {{date}}": "সর্বশেষ সফল পরীক্ষা: {{date}}",
+  "Novikku has no releases for this kind of installation.": "এই ধরনের ইনস্টলেশনের জন্য Novikku-এর কোনো রিলিজ নেই।",
+  "The release list of {{date}} has nothing newer for this device.": "{{date}}-এর রিলিজ তালিকায় এই ডিভাইসের জন্য নতুন কিছু নেই।",
+  "The version you are using was withdrawn. Please install this one.": "আপনার ব্যবহৃত সংস্করণটি প্রত্যাহার করা হয়েছে। অনুগ্রহ করে এটি ইনস্টল করুন।",
+  "The version you are using was withdrawn, and there is no other yet.": "আপনার ব্যবহৃত সংস্করণটি প্রত্যাহার করা হয়েছে, এবং এখনও অন্য কোনো সংস্করণ নেই।",
+  "This is an urgent update.": "এটি একটি জরুরি আপডেট।",
+  "From the release list of {{date}}": "{{date}}-এর রিলিজ তালিকা থেকে",
+  "Open the download page": "ডাউনলোড পৃষ্ঠা খুলুন"
 }

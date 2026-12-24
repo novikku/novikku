@@ -7,6 +7,10 @@
  *
  * The flags go into the command's environment, which wins over every .env file.
  * Any NEXT_PUBLIC_NVK_* variable already there is dropped first.
+ *
+ * src-tauri/src/novikku/build_config.rs reads two of them for the native side. For iOS
+ * Xcode runs cargo, and the Tauri CLI hands it only variables that start with
+ * TAURI (and a few others), so those two are repeated as TAURI_NVK_*.
  */
 import { spawnSync } from 'node:child_process';
 import { channelEnv } from './nvk-channels.mjs';
@@ -22,10 +26,12 @@ if (separator !== '--' || !command) {
 }
 
 const env = Object.fromEntries(
-  Object.entries(process.env).filter(([name]) => !name.startsWith('NEXT_PUBLIC_NVK_')),
+  Object.entries(process.env).filter(([name]) => !/^(NEXT_PUBLIC|TAURI)_NVK_/.test(name)),
 );
 try {
   Object.assign(env, channelEnv(channel));
+  env.TAURI_NVK_UPDATER = env.NEXT_PUBLIC_NVK_UPDATER;
+  if (env.NVK_RELEASE_SERIAL) env.TAURI_NVK_RELEASE_SERIAL = env.NVK_RELEASE_SERIAL;
 } catch (error) {
   fail(error.message);
 }

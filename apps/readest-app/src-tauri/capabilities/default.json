@@ -10,10 +10,36 @@
     "fs:allow-open",
     "fs:allow-write",
     "fs:allow-read",
-    "fs:allow-rename",
+    {
+      "identifier": "fs:allow-rename",
+      "deny": [
+        {
+          "path": "$APPCONFIG"
+        },
+        {
+          "path": "$APPDATA"
+        },
+        {
+          "path": "$APPCACHE"
+        }
+      ]
+    },
     "fs:allow-copy-file",
     "fs:allow-mkdir",
-    "fs:allow-remove",
+    {
+      "identifier": "fs:allow-remove",
+      "deny": [
+        {
+          "path": "$APPCONFIG"
+        },
+        {
+          "path": "$APPDATA"
+        },
+        {
+          "path": "$APPCACHE"
+        }
+      ]
+    },
     "fs:allow-stat",
     "fs:allow-fstat",
     "fs:allow-lstat",
@@ -185,42 +211,6 @@
         }
       ]
     },
-    {
-      "identifier": "shell:allow-spawn",
-      "allow": [
-        {
-          "name": "start-readest",
-          "cmd": "cmd",
-          "args": [
-            "/C",
-            "start",
-            "",
-            {
-              "validator": "^.*Novikku(.*)\\.exe$"
-            }
-          ]
-        },
-        {
-          "name": "chmod-appimage",
-          "cmd": "chmod",
-          "args": [
-            "+x",
-            {
-              "validator": "^.*Novikku(.*)\\.AppImage$"
-            }
-          ]
-        },
-        {
-          "name": "launch-appimage",
-          "cmd": "setsid",
-          "args": [
-            {
-              "validator": "^.*Novikku(.*)\\.AppImage$"
-            }
-          ]
-        }
-      ]
-    },
     "biometric:default",
     "haptics:allow-vibrate",
     "haptics:allow-impact-feedback",
@@ -234,6 +224,7 @@
     "turso:default",
     "native-tts:default",
     "native-bridge:default",
+    "native-bridge:deny-install-package",
     "sentry:default",
     "allow-start-server",
     "allow-download-file",
@@ -280,8 +271,6 @@
     "allow-set-web-browser-status",
     "allow-extract-web-browser-archive",
     "allow-spawn-fresh-browser",
-    "allow-verify-update-signature",
-    "allow-install-nightly-update",
     "allow-localsend-start",
     "allow-localsend-stop",
     "allow-localsend-get-status",

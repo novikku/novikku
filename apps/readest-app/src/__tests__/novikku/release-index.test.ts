@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  checkSerial,
   MAX_INDEX_BYTES,
   manifestAddress,
   parseReleaseIndex,
@@ -9,7 +8,7 @@ import {
   type ReleaseStatus,
   selectNextRelease,
   serialDate,
-} from '@/novikku/updater';
+} from '@/novikku/updater/releaseIndex';
 import { isUpdateNewer } from '@/utils/version';
 
 const MAC = 'darwin-aarch64';
@@ -313,26 +312,6 @@ describe('parseReleaseIndex', () => {
     expect(() => parseReleaseIndex(long('a'.repeat(room + 1)))).toThrow('too large');
     // Counted in bytes, as the Rust side does.
     expect(() => parseReleaseIndex(long('あ'.repeat(room / 2)))).toThrow('too large');
-  });
-});
-
-describe('checkSerial', () => {
-  const given = index(release('0.1.1'));
-
-  it('accepts the same index again and a newer one, and tells an older one', () => {
-    expect(checkSerial(given.serial, given)).toBe('accept');
-    expect(checkSerial(given.serial - 1, given)).toBe('accept');
-    expect(checkSerial(0, given)).toBe('accept');
-    expect(checkSerial(given.serial + 1, given)).toBe('older');
-  });
-
-  // Every comparison with these is false, which would read as "not older".
-  it.each([Number.NaN, undefined, '', -1, 1.5])('fails without a last serial (%s)', (last) => {
-    expect(() => checkSerial(last as number, given)).toThrow('last accepted serial');
-  });
-
-  it('checks an index that was only cast to the type', () => {
-    expect(() => checkSerial(0, {} as ReleaseIndex)).toThrow(ReleaseIndexError);
   });
 });
 
