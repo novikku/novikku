@@ -7,8 +7,11 @@ name: Android E2E (CDP)
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '30 19 * * *'
+  # NVK -->
+  # No daily run in Novikku (D11): a label or a manual run only.
+  # schedule:
+  #   - cron: '30 19 * * *'
+  # NVK <--
   pull_request:
     types: [labeled, synchronize]
 

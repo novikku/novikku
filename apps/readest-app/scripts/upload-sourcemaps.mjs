@@ -80,9 +80,16 @@ const main = () => {
 
   const authToken = readEnv('SENTRY_AUTH_TOKEN');
 
-  if (authToken) {
-    const org = readEnv('SENTRY_ORG') || 'readest';
-    const project = readEnv('SENTRY_PROJECT') || 'readest';
+  // NVK -->
+  // No default organisation or project: Readest's were the fallback here.
+  // if (authToken) {
+  //   const org = readEnv('SENTRY_ORG') || 'readest';
+  //   const project = readEnv('SENTRY_PROJECT') || 'readest';
+  const org = readEnv('SENTRY_ORG');
+  const project = readEnv('SENTRY_PROJECT');
+
+  if (authToken && org && project) {
+    // NVK <--
     const require = createRequire(import.meta.url);
     const version = require(path.join(appDir, 'package.json')).version;
     const release = `Readest@${version}`;
@@ -114,7 +121,10 @@ const main = () => {
       console.warn('Sentry: source map upload failed, continuing build:', err?.message ?? err);
     }
   } else {
-    console.log('Sentry: SENTRY_AUTH_TOKEN unset, skipping source map upload.');
+    // NVK -->
+    // console.log('Sentry: SENTRY_AUTH_TOKEN unset, skipping source map upload.');
+    console.log('Sentry: token, organisation or project unset, skipping source map upload.');
+    // NVK <--
   }
 
   if (process.env['KEEP_SOURCEMAPS'] === '1') {
