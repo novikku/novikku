@@ -69,6 +69,7 @@ const readest: Record<string, string> = {
   'a.lua': 'local size = 1\nprint(size)\n',
   'a.sql': 'select 1;\nselect 2;\n',
   'a.md': 'One line.\n\nTwo lines.\n',
+  'a.html': '<p>One line.</p>\n<p>Two lines.</p>\n',
   'code.md': '```sh\nrun a\n```\n',
   'comment.ts':
     "// Readest starts here.\nstart();\nstop('a b');\npick(\n  one,\n  one\n    ? 1\n    : two\n      ? 2\n      : 3,\n);\n",
@@ -477,6 +478,46 @@ describe('nvk:markers refuses', () => {
     expect(check({}, moved)).toEqual({
       status: 1,
       problems: [`packages/a is a submodule at another commit. List it in ${LIST} section 6.`],
+    });
+  });
+
+  // A browser ends a comment at `--!>`; XML and Markdown don't.
+  describe('a comment that ends in --!>', () => {
+    const marked = (text: string) => `<!-- NVK -->\n${text}\n<!-- /NVK -->`;
+    const ending = (file: string) =>
+      `${file}:2 ends a comment with "--!>", which only browsers read as an end. Use "-->".`;
+
+    it.each([
+      ['a.html', '<p>One line.</p>', ''],
+      ['a.html', '<p>One line.</p>', ' <p>Live.</p>'],
+      ['a.md', 'One line.', ''],
+      ['a.md', 'One line.', ' Live.'],
+    ])('in %s, around "%s" and before "%s"', (file, line, live) => {
+      const { status, problems } = check(edit(file, line, marked(`<!-- ${line} --!>${live}`)));
+      expect(problems).toContain(ending(file));
+      expect(status).toBe(1);
+    });
+
+    it('is the only problem when the line is kept', () => {
+      const line = '<p>One line.</p>';
+      expect(check(edit('a.html', line, marked(`<!-- ${line} --!>`))).problems).toEqual([
+        ending('a.html'),
+      ]);
+    });
+
+    it.each(['--!>', '-->'])('and live text after %s is not the kept line', (end) => {
+      const line = '<p>One line.</p>';
+      const text = marked(`<!-- ${line} ${end} <p>Live.</p>`);
+      expect(check(edit('a.html', line, text)).problems).toContain(
+        `a.html:1 has a marker that drops "${line}". Keep that line as a comment.`,
+      );
+    });
+
+    it('closes no marker', () => {
+      const text = marked('A line.').replace('/NVK -->', '/NVK --!>');
+      expect(check(edit('a.md', 'One line.', text)).problems).toContain(
+        'a.md:1 opens a marker that is never closed',
+      );
     });
   });
 
