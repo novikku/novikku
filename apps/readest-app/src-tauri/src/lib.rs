@@ -66,6 +66,9 @@ mod nightly_update;
 #[allow(dead_code)]
 #[path = "novikku/build_config.rs"]
 mod nvk_build_config;
+// The updater in the app registers what is in here (P0-04b).
+#[allow(dead_code)]
+mod novikku;
 // NVK <--
 mod parser_common;
 mod pdf_parser;

@@ -43,6 +43,9 @@ pub fn apply() {
              `--config src-tauri/{OVERLAY}` to the Tauri command.\n\n"
         );
     }
+    // For release_index.rs. The check has just shown that the updater has this key.
+    let key = updater_strings(&overlay, "pubkey").unwrap_or_default();
+    println!("cargo:rustc-env=NVK_UPDATER_PUBKEY={}", key.concat());
 }
 
 /// Whether the config that the build ends up with has Novikku's updater.
