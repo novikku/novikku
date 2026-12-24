@@ -29,5 +29,16 @@
   "{{count}} connections were not restored. This device kept its own settings._other": "{{count}} कनेक्शन पुनर्स्थापित नहीं हुए। इस डिवाइस ने अपनी सेटिंग रखी।",
   "Custom styles you did not tick were not restored.": "न चुनी गई कस्टम शैलियाँ पुनर्स्थापित नहीं की गईं।",
   "Uses a different address on this server": "इस सर्वर पर कोई दूसरा पता इस्तेमाल करता है",
-  "Novikku does not open Readest's web site": "Novikku, Readest की वेबसाइट नहीं खोलता"
+  "Novikku does not open Readest's web site": "Novikku, Readest की वेबसाइट नहीं खोलता",
+  "app lock": "ऐप लॉक",
+  "automatic translation": "स्वचालित अनुवाद",
+  "Discord presence": "Discord स्थिति",
+  "scripts in books": "पुस्तकों में स्क्रिप्ट",
+  "note templates": "नोट टेम्पलेट",
+  "styles saved with a book": "पुस्तक के साथ सहेजी गई शैलियाँ",
+  "pattern rules for proofreading": "प्रूफ़रीडिंग के पैटर्न नियम",
+  "connections this version does not offer": "वे कनेक्शन जो यह संस्करण नहीं देता",
+  "sync and update choices": "सिंक और अपडेट के विकल्प",
+  "files on network shares": "नेटवर्क शेयर पर फ़ाइलें",
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "बैकअप से पुनर्स्थापित नहीं हुआ: {{items}}। यदि आप इनका उपयोग करते थे तो इन्हें फिर से सेट करें।"
 }

@@ -327,11 +327,18 @@ describe('restoreFromBackupZip on Tauri', () => {
     expect(args.entries).toEqual([
       `${LIVE_HASH}/book.epub`,
       `${NEW_HASH}/book.epub`,
-      `${NEW_HASH}/config.json`,
+      // NVK -->
+      // A book's config is never given to the native writer.
+      // `${NEW_HASH}/config.json`,
+      // NVK <--
       `${ORPHAN_HASH}/book.pdf`,
     ]);
     // The existing book's config is merged in JS, not overwritten by the extractor.
-    expect(writeFile).toHaveBeenCalledOnce();
+    // NVK -->
+    // expect(writeFile).toHaveBeenCalledOnce();
+    // The other is the new book's config, written from JS.
+    expect(writeFile).toHaveBeenCalledTimes(2);
+    // NVK <--
     expect(writeFile).toHaveBeenCalledWith(
       `${LIVE_HASH}/config.json`,
       'Books',
@@ -342,18 +349,30 @@ describe('restoreFromBackupZip on Tauri', () => {
     expect(calls).toEqual([
       'extract',
       `write:${LIVE_HASH}/config.json`,
+      // NVK -->
+      `write:${NEW_HASH}/config.json`,
+      // NVK <--
       `import:/data/Books/${ORPHAN_HASH}/book.pdf`,
     ]);
     expect(result).toMatchObject({ booksAdded: 2, booksUpdated: 1 });
     // One total across the merge, the extraction and the orphan import.
+    // NVK -->
+    // expect(progress).toEqual([
+    //   [1, 6, `${LIVE_HASH}/config.json`],
+    //   [2, 6, `${LIVE_HASH}/book.epub`],
+    //   [3, 6, `${NEW_HASH}/book.epub`],
+    //   [4, 6, `${NEW_HASH}/config.json`],
+    //   [5, 6, `${ORPHAN_HASH}/book.pdf`],
+    //   [6, 6, `${ORPHAN_HASH}/book.pdf`],
+    // ]);
     expect(progress).toEqual([
-      [1, 6, `${LIVE_HASH}/config.json`],
-      [2, 6, `${LIVE_HASH}/book.epub`],
-      [3, 6, `${NEW_HASH}/book.epub`],
-      [4, 6, `${NEW_HASH}/config.json`],
-      [5, 6, `${ORPHAN_HASH}/book.pdf`],
-      [6, 6, `${ORPHAN_HASH}/book.pdf`],
+      [1, 5, `${LIVE_HASH}/config.json`],
+      [2, 5, `${LIVE_HASH}/book.epub`],
+      [3, 5, `${NEW_HASH}/book.epub`],
+      [4, 5, `${ORPHAN_HASH}/book.pdf`],
+      [5, 5, `${ORPHAN_HASH}/book.pdf`],
     ]);
+    // NVK <--
   });
 
   it('falls back to writing through the IPC bridge when the native extractor fails', async () => {
@@ -366,9 +385,14 @@ describe('restoreFromBackupZip on Tauri', () => {
     expect(written).toEqual([
       `${LIVE_HASH}/book.epub`,
       `${NEW_HASH}/book.epub`,
-      `${NEW_HASH}/config.json`,
+      // NVK -->
+      // `${NEW_HASH}/config.json`,
+      // NVK <--
       `${ORPHAN_HASH}/book.pdf`,
       `${LIVE_HASH}/config.json`,
+      // NVK -->
+      `${NEW_HASH}/config.json`,
+      // NVK <--
     ]);
     expect(importBook).toHaveBeenCalledWith(
       `/data/Books/${ORPHAN_HASH}/book.pdf`,

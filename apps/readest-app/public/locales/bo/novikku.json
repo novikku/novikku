@@ -28,5 +28,16 @@
   "{{count}} connections were not restored. This device kept its own settings._other": "མཐུད་ལམ་ {{count}} སླར་གསོ་མ་བྱས། སྒྲིག་ཆས་འདིས་རང་གི་སྒྲིག་འགོད་ཉར་ཡོད།",
   "Custom styles you did not tick were not restored.": "འདེམས་མེད་པའི་རང་བཟོས་བཟོ་ལྟ་དག་སླར་གསོ་མ་བྱས།",
   "Uses a different address on this server": "ཞབས་ཞུ་ཆས་འདིའི་ཁ་བྱང་གཞན་ཞིག་བེད་སྤྱོད་བྱེད།",
-  "Novikku does not open Readest's web site": "Novikku ཡིས་ Readest ཡི་དྲ་ཚིགས་ཁ་ཕྱེ་གི་མེད།"
+  "Novikku does not open Readest's web site": "Novikku ཡིས་ Readest ཡི་དྲ་ཚིགས་ཁ་ཕྱེ་གི་མེད།",
+  "app lock": "མཉེན་ཆས་སྒོ་ལྕགས།",
+  "automatic translation": "རང་འགུལ་ཡིག་སྒྱུར།",
+  "Discord presence": "Discord གནས་སྟངས།",
+  "scripts in books": "དཔེ་དེབ་ནང་གི་ཡིག་ཚགས་བཀོད་རྒྱ།",
+  "note templates": "མཆན་འགྲེལ་དཔེ་གཞི།",
+  "styles saved with a book": "དཔེ་དེབ་དང་མཉམ་དུ་ཉར་བའི་བཟོ་ལྟ།",
+  "pattern rules for proofreading": "ཞུ་དག་གི་དཔེ་རིས་སྒྲིག་གཞི།",
+  "connections this version does not offer": "པར་གཞི་འདིས་མི་མཁོ་འདོན་པའི་མཐུད་ལམ།",
+  "sync and update choices": "མཉམ་སྡེབ་དང་གསར་སྒྱུར་འདེམས་ཀ",
+  "files on network shares": "དྲ་རྒྱ་མཉམ་སྤྱོད་སྟེང་གི་ཡིག་ཆ།",
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "གྲབས་ཉར་ནས་སླར་གསོ་མ་བྱས་པ། {{items}}། བེད་སྤྱད་ཡོད་ན་བསྐྱར་དུ་སྒྲིག་འགོད་བྱོས།"
 }

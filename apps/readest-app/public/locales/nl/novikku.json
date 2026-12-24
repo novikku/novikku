@@ -29,5 +29,16 @@
   "{{count}} connections were not restored. This device kept its own settings._other": "{{count}} verbindingen zijn niet hersteld. Dit apparaat heeft zijn eigen instellingen behouden.",
   "Custom styles you did not tick were not restored.": "Niet-aangevinkte eigen stijlen zijn niet hersteld.",
   "Uses a different address on this server": "Gebruikt een ander adres op deze server",
-  "Novikku does not open Readest's web site": "Novikku opent de website van Readest niet"
+  "Novikku does not open Readest's web site": "Novikku opent de website van Readest niet",
+  "app lock": "app-vergrendeling",
+  "automatic translation": "automatisch vertalen",
+  "Discord presence": "Discord-status",
+  "scripts in books": "scripts in boeken",
+  "note templates": "notitiesjablonen",
+  "styles saved with a book": "bij een boek opgeslagen stijlen",
+  "pattern rules for proofreading": "patroonregels voor correctie",
+  "connections this version does not offer": "verbindingen die deze versie niet biedt",
+  "sync and update choices": "keuzes voor synchronisatie en updates",
+  "files on network shares": "bestanden op netwerkshares",
+  "Not restored from the backup: {{items}}. Set them again if you used them.": "Niet hersteld uit de back-up: {{items}}. Stel ze opnieuw in als je ze gebruikte."
 }

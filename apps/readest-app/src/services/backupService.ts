@@ -26,6 +26,14 @@ import {
   type ConfirmConnections,
   keepDeviceConnections,
 } from '@/novikku/restoreConnections';
+import { dropWrongTypes } from '@/novikku/settingsTypes';
+import {
+  cleanBackupBooks,
+  cleanBookConfig,
+  isSafeEntryName,
+  prepareBookConfigs,
+} from '@/novikku/restoreLibrary';
+import type { LeftOut } from '@/novikku/restoreValues';
 
 /** Book file extensions for identifying book files in backup directories. */
 const BOOK_EXTS = new Set(Object.values(EXTS));
@@ -338,7 +346,13 @@ export function mergeRestoredSettings(
   backup: Partial<SystemSettings>,
 ): SystemSettings {
   const base = structuredClone(current) as unknown as Record<string, unknown>;
-  const source = structuredClone(backup) as unknown as Record<string, unknown>;
+  // NVK -->
+  // const source = structuredClone(backup) as unknown as Record<string, unknown>;
+  const source = dropWrongTypes(structuredClone(backup), current) as unknown as Record<
+    string,
+    unknown
+  >;
+  // NVK <--
   for (const path of BACKUP_SETTINGS_BLACKLIST) deletePath(source, path);
   for (const { connection, credentials } of BACKUP_SETTINGS_SERVER_CREDENTIALS) {
     // Blank ones belong to an account the backup was made without.
@@ -366,7 +380,13 @@ export function mergeRestoredSettings(
   }
   const merged = deepMerge(base, source) as unknown as SystemSettings;
   if (current.bookshelves || backup.bookshelves)
-    merged.bookshelves = mergeBookshelfStates(current.bookshelves, backup.bookshelves);
+    // NVK -->
+    // merged.bookshelves = mergeBookshelfStates(current.bookshelves, backup.bookshelves);
+    merged.bookshelves = mergeBookshelfStates(
+      current.bookshelves,
+      source['bookshelves'] as SystemSettings['bookshelves'],
+    );
+  // NVK <--
   return merged;
 }
 
@@ -735,13 +755,22 @@ async function restoreLibraryEntries(
   libraryEntry: FileEntry,
   source: string | undefined,
   onProgress?: ProgressCallback,
+  // NVK -->
+  leftOut: Set<LeftOut> = new Set(),
+  // NVK <--
 ): Promise<{ booksAdded: number; booksUpdated: number }> {
   const { Uint8ArrayWriter } = await import('@zip.js/zip.js');
   const libraryData = await libraryEntry.getData!(new Uint8ArrayWriter());
-  const backupBooks: Book[] = JSON.parse(new TextDecoder().decode(libraryData));
+  // NVK -->
+  // const backupBooks: Book[] = JSON.parse(new TextDecoder().decode(libraryData));
+  const listedBooks: Book[] = JSON.parse(new TextDecoder().decode(libraryData));
+  // NVK <--
 
   // Load current library
   const currentBooks = await appService.loadLibraryBooks();
+  // NVK -->
+  const backupBooks = cleanBackupBooks(listedBooks, currentBooks, leftOut);
+  // NVK <--
 
   const currentBooksMap = new Map<string, Book>();
   for (const book of currentBooks) {
@@ -825,6 +854,11 @@ async function restoreLibraryEntries(
     orphanImports.push(bookEntry);
   }
 
+  // NVK -->
+  // Neither writer is given a book's config: it is written after the rest.
+  const writeBookConfigs = await prepareBookConfigs(appService, bulkEntries, configMerges, leftOut);
+  // NVK <--
+
   const total = configMerges.length + bulkEntries.length + orphanImports.length;
   let done = 0;
   const tick = (name: string) => onProgress?.(++done, total, name);
@@ -842,18 +876,35 @@ async function restoreLibraryEntries(
     } catch {
       /* use empty config if current doesn't exist */
     }
-    const backupConfig: Partial<BookConfig> = JSON.parse(new TextDecoder().decode(data));
+    // NVK -->
+    // const backupConfig: Partial<BookConfig> = JSON.parse(new TextDecoder().decode(data));
+    const backupConfig = cleanBookConfig(
+      JSON.parse(new TextDecoder().decode(data)),
+      currentConfig,
+      entry.filename.slice(0, entry.filename.indexOf('/')),
+      leftOut,
+    );
+    // NVK <--
     const mergedConfig = mergeBookConfigs(currentConfig, backupConfig);
     mergedConfigs.push({ filename: entry.filename, json: JSON.stringify(mergedConfig) });
   }
 
   await extractEntries(appService, bulkEntries, source, (current, _bulkTotal, name) => {
     onProgress?.(configMerges.length + current, total, name);
+    // NVK -->
+    // });
+  }).catch(async (error) => {
+    await writeBookConfigs(false);
+    throw error;
   });
+  // NVK <--
   done = configMerges.length + bulkEntries.length;
   for (const { filename, json } of mergedConfigs) {
     await appService.writeFile(filename, 'Books', json);
   }
+  // NVK -->
+  await writeBookConfigs();
+  // NVK <--
 
   for (const bookEntry of orphanImports) {
     tick(bookEntry.filename);
@@ -906,6 +957,8 @@ export async function restoreFromBackupZip(
   // NVK -->
   /** The question about connections was cancelled, so nothing was restored. */
   cancelled?: boolean;
+  /** What the backup had that was not restored. */
+  leftOut?: LeftOut[];
   // NVK <--
 }> {
   await configureZip();
@@ -922,7 +975,14 @@ export async function restoreFromBackupZip(
   }
 
   // Filter to file entries only (directories don't have getData)
-  const fileEntries = entries.filter((e) => !e.directory);
+  // NVK -->
+  // const fileEntries = entries.filter((e) => !e.directory);
+  // A refused name is left out here, so neither writer sees it. Offline audio is
+  // never part of a backup.
+  const fileEntries = entries
+    .filter((e) => !e.directory)
+    .filter((e) => isSafeEntryName(e.filename) && !isAbsOfflineEntry(e.filename));
+  // NVK <--
 
   // NVK -->
   // Asked before anything from the backup is written (P0-13).
@@ -944,6 +1004,10 @@ export async function restoreFromBackupZip(
   }
   // NVK <--
 
+  // NVK -->
+  const leftOut = new Set<LeftOut>();
+  // NVK <--
+
   // A backup may hold the library, the settings, or both (#7752).
   let booksAdded = 0;
   let booksUpdated = 0;
@@ -955,6 +1019,9 @@ export async function restoreFromBackupZip(
       libraryEntry,
       source,
       onProgress,
+      // NVK -->
+      leftOut,
+      // NVK <--
     ));
   }
 
@@ -970,7 +1037,9 @@ export async function restoreFromBackupZip(
       // NVK -->
       // await appService.saveSettings(mergeRestoredSettings(currentSettings, backupSettings));
       const restored = mergeRestoredSettings(currentSettings, backupSettings);
-      await appService.saveSettings(keepDeviceConnections(currentSettings, restored, approved));
+      await appService.saveSettings(
+        keepDeviceConnections(currentSettings, restored, approved, leftOut),
+      );
       // NVK <--
       settingsRestored = true;
     } catch (error) {
@@ -1025,7 +1094,16 @@ export async function restoreFromBackupZip(
 
   await reader.close();
 
-  return { booksAdded, booksUpdated, libraryRestored: !!libraryEntry, settingsRestored };
+  // NVK -->
+  // return { booksAdded, booksUpdated, libraryRestored: !!libraryEntry, settingsRestored };
+  return {
+    booksAdded,
+    booksUpdated,
+    libraryRestored: !!libraryEntry,
+    settingsRestored,
+    ...(leftOut.size && { leftOut: [...leftOut] }),
+  };
+  // NVK <--
 }
 
 /**
