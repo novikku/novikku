@@ -243,6 +243,7 @@ export const UpdateContent = ({ notesOnly = false }: { notesOnly?: boolean }) =>
             {failure.map((line) => (
               <p key={line}>{line}</p>
             ))}
+            <DownloadPage className='underline' />
           </>
         ) : (
           <p>{_('Checking for updates...')}</p>
