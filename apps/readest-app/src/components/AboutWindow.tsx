@@ -130,6 +130,10 @@ export const AboutWindow = () => {
   // back so the check can be retried without reopening the dialog.
   useEffect(() => {
     if (updateStatus !== 'error') return;
+    // NVK -->
+    // Ours has a link in it, and stays. The button is there with it.
+    if (!READEST_UPDATER_OFFERED) return;
+    // NVK <--
     const timer = setTimeout(() => setUpdateStatus(null), UPDATE_ERROR_DISPLAY_MS);
     return () => clearTimeout(timer);
   }, [updateStatus]);
@@ -191,10 +195,13 @@ export const AboutWindow = () => {
               </p>
               {/* NVK <-- */}
             </div>
-            <div className='my-1 h-5'>
-              {/* NVK --> */}
+            {/* NVK --> */}
+            {/* <div className='my-1 h-5'> */}
+            <div className={READEST_UPDATER_OFFERED ? 'my-1 h-5' : 'my-1 min-h-5 text-center'}>
               {/* {!updateStatus && ( */}
-              {!updateStatus && (READEST_UPDATER_OFFERED || UPDATER !== 'off') && (
+              {(READEST_UPDATER_OFFERED
+                ? !updateStatus
+                : UPDATER !== 'off' && (!updateStatus || updateStatus === 'error')) && (
                 /* NVK <-- */
                 <button
                   className='btn btn-sm btn-primary cursor-pointer p-1 text-xs'

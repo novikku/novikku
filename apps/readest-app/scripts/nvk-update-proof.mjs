@@ -12,7 +12,9 @@
  * `release` copies a signed update file (<file>.sig beside it) into the folder and
  * writes the release's latest.json. `index` lists all releases of the folder, as the
  * scenario says, and signs the list. It wants the throwaway key that signed the
- * files, in TAURI_SIGNING_PRIVATE_KEY_PATH and TAURI_SIGNING_PRIVATE_KEY_PASSWORD.
+ * files, in TAURI_SIGNING_PRIVATE_KEY_PATH and TAURI_SIGNING_PRIVATE_KEY_PASSWORD. It
+ * does not sign with the key of a build that takes releases from anywhere but here:
+ * the real key must never sign a test list.
  *
  *   steps      every release is normal
  *   withdrawn  0.1.1 is withdrawn
@@ -97,12 +99,28 @@ const release = (version, ...builds) => {
   writeFileSync(join(target, 'latest.json'), JSON.stringify({ version, platforms }, null, 2));
 };
 
+const refuseRealKey = () => {
+  const half = `${process.env['TAURI_SIGNING_PRIVATE_KEY_PATH']}.pub`;
+  if (!existsSync(half)) fail(`the key has no public half beside it (${basename(half)})`);
+  // The key itself, whatever the comment above it says.
+  const keyOf = (pub) => Buffer.from(pub.trim(), 'base64').toString('utf8').split('\n')[1];
+  const overlay = JSON.parse(
+    readFileSync(join(APP, 'src-tauri/tauri.novikku.conf.json'), 'utf8'),
+  );
+  const isBuilds = keyOf(readFileSync(half, 'utf8')) === keyOf(overlay.plugins.updater.pubkey);
+  const source = readFileSync(join(APP, 'src/novikku/updater/releaseIndex.ts'), 'utf8');
+  if (isBuilds && !source.includes(`'${ADDRESS}'`)) {
+    fail("this is the build's own key, and the build is not a local one");
+  }
+};
+
 const index = (scenario) => {
   if (!Object.hasOwn(STATUS, scenario ?? '')) fail(`scenarios: ${Object.keys(STATUS).join(', ')}`);
   for (const name of ['PATH', 'PASSWORD']) {
     const variable = `TAURI_SIGNING_PRIVATE_KEY${name === 'PATH' ? '_PATH' : '_PASSWORD'}`;
     if (!process.env[variable]) fail(`${variable} is not set`);
   }
+  refuseRealKey();
   const script = join(APP, 'scripts/nvk-release-index.mjs');
   const signed = join(root, 'index.signed');
   for (const name of ['index.json', 'index.json.sig']) rmSync(join(root, name), { force: true });

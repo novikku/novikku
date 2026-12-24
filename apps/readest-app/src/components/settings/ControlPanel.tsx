@@ -274,7 +274,10 @@ const ControlPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterRes
       false,
       true,
     );
-    if (appService?.hasUpdater) {
+    // NVK -->
+    // if (appService?.hasUpdater) {
+    if (appService?.hasUpdater || UPDATER === 'notice') {
+      // NVK <--
       const { autoCheckUpdates = true, updateChannel = 'stable' } = DEFAULT_SYSTEM_SETTINGS;
       saveSysSettings(envConfig, 'autoCheckUpdates', autoCheckUpdates);
       saveSysSettings(envConfig, 'updateChannel', updateChannel);

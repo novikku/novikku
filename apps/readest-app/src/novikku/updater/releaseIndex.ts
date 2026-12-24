@@ -70,12 +70,13 @@
  * since stays unknown. So the app never words an unchanged list as proof that nothing
  * newer exists. It shows the date of the list, from `serialDate`.
  *
- * - The native side keeps the serial of the last accepted index in a file in the
+ * - The native side keeps the last accepted index itself, with its signature, in the
  *   app's config folder, out of the page's reach. It is not in localStorage, and it
- *   is left out of sync and backups. An app that has none starts from the serial
- *   compiled into it.
- * - It is raised only after the signature was verified and the whole index parsed,
- *   and never lowered.
+ *   is left out of sync and backups. It is verified each time it is read, so nobody
+ *   without the key can make one with a higher serial. An app that has none, or one
+ *   that does not verify, starts from the serial compiled into it.
+ * - It is replaced only after the signature was verified and the whole index parsed,
+ *   and never by an older one.
  * - So an index can't be started over at the same address. A true reset needs a new
  *   index address, in a release that people install by hand.
  */

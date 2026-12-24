@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { type ReleaseIndex, selectNextRelease } from '@/novikku/updater/releaseIndex';
 
@@ -74,5 +74,39 @@ describe('nvk-update-proof.mjs', () => {
     expect(update()).not.toBe('build 0.1.1');
     proof('restore');
     expect(update()).toBe('build 0.1.1');
+  });
+
+  // Beside the real key, a mistaken variable would sign a list of tests with it.
+  it('does not sign with the key of the build, unless the build is the local one', () => {
+    const app = join(root, 'app');
+    const files: Record<string, string> = {
+      'scripts/nvk-update-proof.mjs': readFileSync(PROOF, 'utf8'),
+      'src-tauri/tauri.novikku.conf.json': JSON.stringify({
+        plugins: { updater: { pubkey: readFileSync(join(root, 'key.pub'), 'utf8') } },
+      }),
+    };
+    const sign = (releases: string, key = join(root, 'key')) => {
+      files['src/novikku/updater/releaseIndex.ts'] = `const RELEASES = '${releases}';`;
+      for (const [file, text] of Object.entries(files)) {
+        mkdirSync(dirname(join(app, file)), { recursive: true });
+        writeFileSync(join(app, file), text);
+      }
+      const script = join(app, 'scripts/nvk-update-proof.mjs');
+      return spawnSync(process.execPath, [script, 'index', folder, 'steps'], {
+        env: { ...env, TAURI_SIGNING_PRIVATE_KEY_PATH: key },
+        encoding: 'utf8',
+      }).stderr;
+    };
+    mkdirSync(app, { recursive: true });
+    symlinkSync(join(APP, 'node_modules'), join(app, 'node_modules'));
+    const before = served();
+    const refused = "this is the build's own key";
+    const real = 'https://github.com/novikku/novikku/releases/download';
+    expect(sign(real)).toContain(refused);
+    writeFileSync(join(root, 'bare'), 'a key without its public half');
+    expect(sign(real, join(root, 'bare'))).toContain('has no public half');
+    expect(served()).toBe(before);
+    // Past the check, it only lacks the script that writes the list.
+    expect(sign('http://127.0.0.1:8799/releases/download')).not.toContain(refused);
   });
 });

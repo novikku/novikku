@@ -9,6 +9,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { fetch } from '@tauri-apps/plugin-http';
+import semver from 'semver';
 import { getAppVersion } from '@/utils/version';
 import {
   MAX_INDEX_BYTES,
@@ -191,7 +192,15 @@ const isRecent = (key: string, ms: number) => {
   return age >= 0 && age < ms;
 };
 
-export const rememberNotesShown = (version: string) => localStorage.setItem(NOTES_KEY, version);
+/** Whether `version` is newer than all whose notes were shown, with an offer or without. */
+const hasNewNotes = (version: string) => {
+  const shownFor = localStorage.getItem(NOTES_KEY);
+  return !semver.valid(shownFor) || semver.gt(version, shownFor!);
+};
+
+export const rememberNotesShown = (version: string) => {
+  if (hasNewNotes(version)) localStorage.setItem(NOTES_KEY, version);
+};
 
 /** `window`: the update window, which does its own check. */
 export type OpenUpdater = (what: 'update' | 'notes' | 'window') => void;
@@ -228,9 +237,10 @@ export const checkForNvkUpdates = async (
     open('update');
     return true;
   }
-  const shownFor = localStorage.getItem(NOTES_KEY);
+  // On a first start there is nothing to compare with, and nothing was updated.
+  const isUpdated = localStorage.getItem(NOTES_KEY) !== null && hasNewNotes(version);
   rememberNotesShown(version);
-  if (isAutoCheck && shownFor && shownFor !== version && check.installed?.notes.length) {
+  if (isAutoCheck && isUpdated && check.installed?.notes.length) {
     open('notes');
     return true;
   }

@@ -31,8 +31,20 @@ const listDate = ({ serial }: UpdateCheck) => {
   return date ? format(date) : `${serial}`;
 };
 
-const releasePage = (version: string) =>
-  `https://github.com/novikku/novikku/releases/tag/v${version}`;
+const RELEASES = 'https://github.com/novikku/novikku/releases';
+
+/**
+ * The way out where the app can't update itself: at all, or this time. Some failures
+ * no later check can end, such as a list that only a newer app reads.
+ */
+const DownloadPage = ({ version, className }: { version?: string; className: string }) => {
+  const _nvk = useNvkTranslation();
+  return (
+    <Link href={version ? `${RELEASES}/tag/v${version}` : RELEASES} className={className}>
+      {_nvk('Open the download page')}
+    </Link>
+  );
+};
 
 const useFailure = () => {
   const _ = useTranslation();
@@ -59,7 +71,13 @@ export const CheckResult = ({ failed }: { failed: boolean }) => {
   const failure = useFailure();
   const nothingNewer = useNothingNewer();
   const check = lastCheck();
-  if (failed) return <>{failure.join(' · ')}</>;
+  if (failed) {
+    return (
+      <>
+        <span>{failure.join(' · ')}</span> · <DownloadPage className='underline' />
+      </>
+    );
+  }
   return check && <>{nothingNewer(check)}</>;
 };
 
@@ -87,17 +105,42 @@ interface Progress {
   total: number | null;
 }
 
+/** The install that is running. It outlives the window, which can be opened again. */
+let running: {
+  done: Promise<void>;
+  progress: Progress;
+  show?: (progress: Progress) => void;
+} | null = null;
+
+const startInstall = (version: string) => {
+  const onProgress = new Channel<Progress>();
+  // Everything but the version is the native side's to decide. Where it replaces the
+  // app, this does not return.
+  const done = invoke<void>('install_release', { version, onProgress });
+  const install: NonNullable<typeof running> = { done, progress: { downloaded: 0, total: null } };
+  onProgress.onmessage = (progress) => {
+    install.progress = progress;
+    install.show?.(progress);
+  };
+  running = install;
+  done.finally(() => (running = null)).catch(() => {});
+};
+
 const Install = ({ version }: { version: string }) => {
   const _ = useTranslation();
-  const [state, setState] = useState<'ready' | 'installing' | 'handed-on' | 'failed'>('ready');
-  const [progress, setProgress] = useState<Progress>({ downloaded: 0, total: null });
+  const [state, setState] = useState<'ready' | 'installing' | 'handed-on' | 'failed'>(
+    running ? 'installing' : 'ready',
+  );
+  const [progress, setProgress] = useState<Progress>(
+    running?.progress ?? { downloaded: 0, total: null },
+  );
 
-  const install = async () => {
+  const follow = async () => {
+    if (!running) return;
     // The attribute that the e-ink styles key on.
     const isEink = document.documentElement.dataset['eink'] === 'true';
     let shownAt = 0;
-    const onProgress = new Channel<Progress>();
-    onProgress.onmessage = (next) => {
+    running.show = (next) => {
       const now = Date.now();
       if (isEink && now - shownAt < EINK_PROGRESS_INTERVAL_MS && next.downloaded !== next.total) {
         return;
@@ -105,17 +148,24 @@ const Install = ({ version }: { version: string }) => {
       shownAt = now;
       setProgress(next);
     };
-    setProgress({ downloaded: 0, total: null });
+    setProgress(running.progress);
     setState('installing');
     try {
-      // Everything but the version is the native side's to decide. Where it
-      // replaces the app, this does not return.
-      await invoke('install_release', { version, onProgress });
+      await running.done;
       setState('handed-on');
     } catch (error) {
       console.error('Failed to download and install update:', error);
       setState('failed');
     }
+  };
+  useEffect(() => {
+    void follow();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const install = () => {
+    startInstall(version);
+    void follow();
   };
 
   const megabytes = (bytes: number | null) => `${Math.floor((bytes ?? 0) / MB)} MB`;
@@ -123,9 +173,10 @@ const Install = ({ version }: { version: string }) => {
   return (
     <div className='flex w-full flex-row items-center justify-end gap-4'>
       {state === 'failed' && (
-        <p role='alert' className='text-error grow text-sm font-bold'>
-          {_('Failed to download and install update')}
-        </p>
+        <div role='alert' className='grow text-sm'>
+          <p className='text-error font-bold'>{_('Failed to download and install update')}</p>
+          <DownloadPage className='underline' />
+        </div>
       )}
       {(state === 'installing' || state === 'handed-on') && (
         <div className='flex grow flex-col'>
@@ -145,6 +196,7 @@ const Install = ({ version }: { version: string }) => {
         </div>
       )}
       <button
+        disabled={state === 'installing'}
         className={clsx(
           'btn btn-warning px-6 font-bold',
           state === 'installing' ? 'btn-disabled' : 'eink-contrast',
@@ -187,7 +239,11 @@ export const UpdateContent = ({ notesOnly = false }: { notesOnly?: boolean }) =>
     return (
       <div className='text-base-content flex min-h-56 flex-col items-center justify-center gap-2 text-center text-sm'>
         {check ? (
-          failure.map((line) => <p key={line}>{line}</p>)
+          <>
+            {failure.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </>
         ) : (
           <p>{_('Checking for updates...')}</p>
         )}
@@ -238,12 +294,10 @@ export const UpdateContent = ({ notesOnly = false }: { notesOnly?: boolean }) =>
                 <Install version={offer.release.version} />
               ) : (
                 <div className='flex justify-end'>
-                  <Link
-                    href={releasePage(offer.release.version)}
+                  <DownloadPage
+                    version={offer.release.version}
                     className='btn btn-contrast btn-sm'
-                  >
-                    {_nvk('Open the download page')}
-                  </Link>
+                  />
                 </div>
               ))}
           </div>

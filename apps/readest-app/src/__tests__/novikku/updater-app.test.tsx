@@ -148,6 +148,7 @@ const openAbout = async () => {
 };
 const t = (text: string) => text;
 const LIST_DATE = 'Dec 24, 2025';
+const RELEASES = 'https://github.com/novikku/novikku/releases';
 
 beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -206,8 +207,41 @@ describe('the update window', () => {
     await checkForAppUpdates(t, false);
     fireEvent.click(await screen.findByRole('button', { name: 'DOWNLOAD & INSTALL' }));
     expect(await screen.findByText('Failed to download and install update')).toBeTruthy();
+    expect(screen.getByText('Open the download page').getAttribute('href')).toBe(RELEASES);
     fireEvent.click(screen.getByRole('button', { name: 'DOWNLOAD & INSTALL' }));
     await waitFor(() => expect(install).toHaveBeenCalledTimes(2));
+  });
+
+  // The window can be closed and opened again while the native side goes on.
+  it('shows the install that runs when it is opened again, and starts no other', async () => {
+    let fail!: (reason: string) => void;
+    install.mockImplementation(() => new Promise<void>((_resolve, reject) => (fail = reject)));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { checkForAppUpdates } = await renderApp();
+    await checkForAppUpdates(t, false);
+    fireEvent.click(await screen.findByRole('button', { name: 'DOWNLOAD & INSTALL' }));
+    cleanup();
+    const { UpdateContent } = await import('@/novikku/updater');
+    render(<UpdateContent />);
+    const button = await screen.findByRole('button', { name: 'DOWNLOAD & INSTALL' });
+    expect(button).toHaveProperty('disabled', true);
+    fireEvent.click(button);
+    expect(install).toHaveBeenCalledOnce();
+    install.mock.calls[0]![0].onProgress.onmessage({ downloaded: 5 << 20, total: 10 << 20 });
+    expect(await screen.findByText('Downloading 5 MB of 10 MB')).toBeTruthy();
+    fail('offline');
+    expect(await screen.findByText('Failed to download and install update')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'DOWNLOAD & INSTALL' })).toHaveProperty(
+      'disabled',
+      false,
+    );
+  });
+
+  it('remembers the notes that were seen with the offer', async () => {
+    const { checkForAppUpdates } = await renderApp();
+    await checkForAppUpdates(t, false);
+    await screen.findByText('Notes of 0.1.1');
+    expect(localStorage.getItem('nvkNotesShownFor')).toBe('0.1.1');
   });
 
   it('names the download page where the app cannot install', async () => {
@@ -259,6 +293,7 @@ describe('the update window', () => {
     render(<UpdateContent />);
     expect(await screen.findByText('Failed to check for updates')).toBeTruthy();
     expect(screen.getByText('Last successful check: Dec 1, 2026')).toBeTruthy();
+    expect(screen.getByText('Open the download page').getAttribute('href')).toBe(RELEASES);
     expect(screen.queryByText(/nothing newer/)).toBeNull();
   });
 
@@ -285,6 +320,14 @@ describe('Check Update in About', () => {
     ['a 404', () => mocks.fetch.mockResolvedValue(new Response('', { status: 404 }))],
     ['a web page', () => mocks.fetch.mockResolvedValue(new Response('<html>\n</html>'))],
     [
+      // Signed by us, for a newer app: no later check can succeed.
+      'a list in a format of the future',
+      () =>
+        mocks.fetch.mockResolvedValue(
+          new Response('c2ln\n{"kind":"novikku-release-index","format":2}'),
+        ),
+    ],
+    [
       'a bad signature or an older list',
       () => mocks.invoke.mockRejectedValue('the release index has no valid signature'),
     ],
@@ -293,6 +336,9 @@ describe('Check Update in About', () => {
     fireEvent.click((await openAbout()).button);
     expect(await screen.findByText('Failed to check for updates')).toBeTruthy();
     expect(screen.queryByText(/nothing newer/)).toBeNull();
+    // A way out for a failure that trying again won't end.
+    expect(screen.getByText('Open the download page').getAttribute('href')).toBe(RELEASES);
+    expect(screen.getByRole('button', { name: 'Check Update' })).toBeTruthy();
   });
 
   it('opens the window for an offer', async () => {

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FileSystem } from '@/types/system';
 
@@ -101,6 +101,19 @@ describe('the update settings', () => {
 
   it('offer the check where the app only tells of updates', () => {
     expect(shown('notice', false)).toEqual({ check: true, nightly: false });
+  });
+
+  it.each([
+    ['on', true],
+    ['notice', false],
+  ])('are reset with the others, with the flag %s', async (updater, hasUpdater) => {
+    Object.assign(mocks, { updater, hasUpdater });
+    const { settings } = useSettingsStore.getState();
+    useSettingsStore.setState({ settings: { ...settings, autoCheckUpdates: false } });
+    let reset!: () => void;
+    render(<ControlPanel bookKey='' onRegisterReset={(run) => (reset = run)} />);
+    await act(async () => reset());
+    expect(useSettingsStore.getState().settings.autoCheckUpdates).toBe(true);
   });
 
   it('are not there without the updater', () => {

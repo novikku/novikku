@@ -292,6 +292,17 @@ describe('checkForNvkUpdates', () => {
     await expect(checkForNvkUpdates(true, open)).resolves.toBe(false);
   });
 
+  it('does not show the notes of a version that was there before', async () => {
+    vi.useFakeTimers();
+    // 0.1.1 was offered and looked at, and then withdrawn.
+    localStorage.setItem('nvkNotesShownFor', '0.1.1');
+    answer(signed(index(release('0.1.0'), release('0.1.1', 'withdrawn'))));
+    await expect(checkForNvkUpdates(true, open)).resolves.toBe(false);
+    expect(open).not.toHaveBeenCalled();
+    // The next one installed is news.
+    expect(localStorage.getItem('nvkNotesShownFor')).toBe('0.1.1');
+  });
+
   // The native side grants the check to the main and the update window only.
   it('leaves the check to the update window in a window for a book', async () => {
     mocks.label = 'reader-1';

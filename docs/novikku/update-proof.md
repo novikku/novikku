@@ -6,6 +6,12 @@ The test builds have two uncommitted changes: a throwaway key, and our release a
 
 Paths are relative to `apps/readest-app/` of the worktree under test. Use one terminal for steps 1 to 6, because the variables stay in it. Take the heavy-work lock (`mkdir target/.nvk-heavy.lock` at the repository root, `rmdir` afterwards) around each build, and check `df -h /` before each: the watchdog limit is 6 GB free.
 
+**Disk.** Do the Mac and the emulator one after the other, with the clean-up of `$PROOF/served` between them.
+
+- Mac: about 2 GB above the 6 GB limit if `target/debug` holds a recent build, so 8 GB free is just enough. The three update files take 72 MB each and the app 223 MB. The rest is an allowance for what cargo writes again, which was not measured.
+- Android: there is no Android build output on this machine (`target/aarch64-linux-android`), so the first build compiles everything. Nobody has measured it. Expect several GB, and have at least 15 GB free. Ask the Maintainer to clear build output first, and stop if the watchdog does.
+- To delete between the steps: `$PROOF/served` and `$PROOF/Novikku-0.1.0.app` once the Mac table is done, each `$PROOF/<version>.apk` once `release` has copied it (keep 0.1.0, which is installed by hand). `target/aarch64-linux-android` can go when all is done. Leave `target/debug` alone: other work uses it.
+
 ## 1. A key and a folder, outside the repository
 
 ```bash
@@ -26,7 +32,7 @@ LOCAL='http://127.0.0.1:8799'
 sed -i '' "s#https://github.com/novikku/novikku/releases/download#$LOCAL/releases/download#" src/novikku/updater/releaseIndex.ts src-tauri/src/novikku/accepted_index.rs
 sed -i '' "s#https://raw.githubusercontent.com/novikku/novikku/updates/index.signed#$LOCAL/index.signed#" src/novikku/updater/check.ts
 sed -i '' "s#REPLACE_WITH_NOVIKKU_UPDATER_PUBLIC_KEY#$(cat "$PROOF/key.pub")#" src-tauri/tauri.novikku.conf.json
-git diff --stat   # four files, one line each
+git diff --stat   # four files: two lines each in releaseIndex.ts and accepted_index.rs, one in the others
 ```
 
 If the Maintainer's key is in the overlay already, replace the value of `updater.pubkey` instead. The unit tests fail with these changes. That is expected: don't run them now.
@@ -79,9 +85,16 @@ Prepare each list with `node scripts/nvk-update-proof.mjs index "$PROOF/served" 
 | 8 | 0.1.0 | `index … urgent` | It offers 0.1.2, marked urgent. Close the window |
 | 9 | 0.1.0 | `node scripts/nvk-update-proof.mjs replay "$PROOF/served"` | The check fails: this is the first list, with a good signature and a lower serial. Restart the app and check again: it still fails |
 | 10 | 0.1.0 | `index … steps`, then `nvk-update-proof.mjs tamper "$PROOF/served"` | It offers 0.1.1. Install: "Failed to download and install update", and the app is still 0.1.0. Then `nvk-update-proof.mjs restore "$PROOF/served"`, press the button again: it installs |
-| 11 | 0.1.0 | a book open in its own window, About from there | The update window opens and offers 0.1.1 |
+| 11 | 0.1.0 | `index … steps`, check once and close the window. Quit the app, then `echo 9999999999 > "$SEEN"` (below) | The check still works and offers 0.1.1: a file that is not signed counts for nothing. `head -c 40 "$SEEN"` shows a signature again |
+| 12 | 0.1.0 | a book open in its own window, About from there | The update window opens and offers 0.1.1 |
 
-For 7, reach 0.1.1 with `index … steps` first.
+For 7, reach 0.1.1 with `index … steps` first. For 11:
+
+```bash
+SEEN="$HOME/Library/Application Support/app.novikku/novikku-updater/accepted-index.signed"
+```
+
+Rows 2, 3 and 9 and a failed install also show "Open the download page", which leads to the releases page.
 
 Also check that the page can't ask for the old commands. In the web inspector of the main window, each of these must be rejected as not allowed:
 
@@ -92,10 +105,10 @@ await invoke('plugin:native-bridge|install_package', { payload: { path: '/x' } }
 await invoke('install_nightly_update', { endpoint: 'https://updates.invalid', channel: null });
 ```
 
-And that the page can't write the serial. This must fail as a forbidden path, with your own home folder in it:
+And that the page can't touch the list that the app accepted last. This must fail as a forbidden path, with your own home folder in it:
 
 ```js
-await invoke('plugin:fs|remove', { path: '<home>/Library/Application Support/app.novikku/novikku-updater/release-index-serial' });
+await invoke('plugin:fs|remove', { path: '<home>/Library/Application Support/app.novikku/novikku-updater/accepted-index.signed' });
 ```
 
 ## 5. Android emulator
@@ -108,7 +121,7 @@ rm -rf "$PROOF/served"
 for VERSION in 0.1.2 0.1.1 0.1.0; do
   sed -i '' -E "1,10s/\"version\": \"[^\"]+\"/\"version\": \"$VERSION\"/" package.json
   node scripts/nvk-build-env.mjs github -- pnpm tauri android build --debug --apk -t aarch64 || break
-  cp "$APK" "$PROOF/$VERSION.apk"
+  cp "$APK" "$PROOF/$VERSION.apk" || break
   node node_modules/@tauri-apps/cli/tauri.js signer sign "$PROOF/$VERSION.apk" > /dev/null
   node scripts/nvk-update-proof.mjs release "$PROOF/served" "$VERSION" "android-arm64=$PROOF/$VERSION.apk"
 done
@@ -116,7 +129,17 @@ adb reverse tcp:8799 tcp:8799        # the emulator's 127.0.0.1:8799 is this mac
 adb install "$PROOF/0.1.0.apk"
 ```
 
-Serve and check rows 1, 4, 5, 6, 8, 9 and 10. Android asks before it installs, and once whether Novikku may install apps. After row 4 open the app again: `adb shell dumpsys package app.novikku | grep versionName` shows 0.1.1. To start again: `adb uninstall app.novikku`, then `adb install`. That removes the serial too, so for row 9 don't reinstall in between.
+Serve and check rows 1, 4, 5, 6, 8, 9 and 10. Android asks before it installs, and once whether Novikku may install apps. After row 4 open the app again: `adb shell dumpsys package app.novikku | grep versionName` shows 0.1.1. To start again: `adb uninstall app.novikku`, then `adb install`. That removes the accepted list too, so for row 9 don't reinstall in between.
+
+The bridge must not write where the checked APK waits. With `adb shell` or the web inspector (`chrome://inspect`), start an install, and while Android asks, run this in the page. Its answer must be `success: false` with "Not a destination for the page":
+
+```js
+await window.__TAURI_INTERNALS__.invoke('plugin:native-bridge|copy_uri_to_path', {
+  payload: { uri: 'file:///system/etc/hosts', dst: '/data/user/0/app.novikku/cache/x/../novikku-updater/a.apk' },
+});
+```
+
+The rule has a unit test, `UpdaterFolderTest`, which runs with the plugin's other JVM tests: from `src-tauri/gen/android`, `./gradlew :tauri-plugin-native-bridge:testDebugUnitTest --tests '*UpdaterFolderTest'`.
 
 If the debug APK is somewhere else, the build prints where.
 
@@ -131,7 +154,7 @@ adb uninstall app.novikku
 unset PROOF TAURI_SIGNING_PRIVATE_KEY_PATH TAURI_SIGNING_PRIVATE_KEY_PASSWORD
 ```
 
-The second `rm` matters on a Mac that will run a real build: the serial of a test list is the time it was made, and a real list from before that would be refused as older.
+The second `rm` only tidies up: a real build has another key, for which a test list counts for nothing.
 
 ## Not covered
 
