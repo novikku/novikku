@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { getCurrent } from '@tauri-apps/plugin-deep-link';
 import { useEnv } from '@/context/EnvContext';
+import { SIGN_IN_OFFERED } from '@/novikku/readestServices';
 import { isTauriAppPlatform } from '@/services/environment';
 import { eventDispatcher } from '@/utils/event';
 import { parseDeviceLinkDeepLink } from '@/utils/deeplink';
@@ -23,6 +24,9 @@ export function useOpenDeviceLink() {
   const { appService } = useEnv();
 
   useEffect(() => {
+    // NVK -->
+    if (!SIGN_IN_OFFERED) return;
+    // NVK <--
     if (!isTauriAppPlatform() || !appService) return;
 
     const handle = (url: string, coldStart = false) => {
