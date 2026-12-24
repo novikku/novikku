@@ -218,6 +218,7 @@ describe('parseReleaseIndex', () => {
     ['a nightly', '0.1.1-2026122406'],
     ['a number', 1],
     ['nothing', undefined],
+    ['a zero before a part', '0.01.1'],
     ['a part of five digits', '0.10000.0'],
     ['a part too large to compare', '0.1.99999999999999999999'],
   ])('fails on a version with %s', (_, version) => {

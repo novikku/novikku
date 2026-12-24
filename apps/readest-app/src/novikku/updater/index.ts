@@ -83,7 +83,7 @@ const RELEASES = 'https://github.com/novikku/novikku/releases/download';
 const PLATFORM_KEY = /^[a-z]\w*(-\w+)+$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 /** A larger part is a slip, and no later release could be above it. */
-const MAX_VERSION_PART = 9999;
+const VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
 
 /** The largest index that is read. `release_index.rs` has the same limit. */
 export const MAX_INDEX_BYTES = 1_048_576;
@@ -137,10 +137,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 
 /** X.Y.Z and nothing else: an index is for everyone, so it lists no pre-release. */
 const isReleaseVersion = (value: unknown): value is string =>
-  typeof value === 'string' &&
-  semver.valid(value) === value &&
-  !semver.prerelease(value) &&
-  value.split('.').every((part) => Number(part) <= MAX_VERSION_PART);
+  typeof value === 'string' && VERSION.test(value) && semver.valid(value) === value;
 
 const isSerial = (value: unknown): value is number =>
   Number.isSafeInteger(value) && Number(value) >= 0;
@@ -157,7 +154,7 @@ function checkRelease(release: unknown, position: number): asserts release is Re
   };
   need(isObject(release), 'not an object');
   const { version, date, status, notes, platforms } = release as Record<string, unknown>;
-  need(isReleaseVersion(version), `version is not X.Y.Z with parts up to ${MAX_VERSION_PART}`);
+  need(isReleaseVersion(version), 'version is not X.Y.Z with parts up to 9999');
   need(isDate(date), 'date is not YYYY-MM-DD');
   need(STATUSES.includes(status as ReleaseStatus), `status is not one of ${STATUSES.join(', ')}`);
   need(
