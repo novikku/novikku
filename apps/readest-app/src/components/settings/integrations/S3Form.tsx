@@ -213,7 +213,7 @@ const S3Form: React.FC = () => {
         <input
           id='s3-bucket'
           type='text'
-          placeholder='readest'
+          placeholder='novikku'
           className='input eink-bordered settings-content h-11 w-full focus:outline-hidden'
           spellCheck='false'
           value={bucket}
