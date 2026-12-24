@@ -1,8 +1,17 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const APP_ROOT = join(import.meta.dirname, '../../..');
@@ -86,6 +95,70 @@ describe('scripts/nvk-check-absent.mjs', () => {
     expect(result.stderr).toContain('ios-appstore');
   });
 
+  const FOLDER = 'src/novikku/source/sandbox';
+  const map = (...sources: string[]) => JSON.stringify({ version: 3, sources });
+
+  it.each([
+    ['Turbopack', map(`turbopack:///[project]/apps/readest-app/${FOLDER}/worker.ts`)],
+    ['webpack', map(`webpack://_N_E/./${FOLDER}/a.ts`)],
+    ['sections', JSON.stringify({ sections: [{ map: { sources: [`../../${FOLDER}/a.ts`] } }] })],
+    ['a source root', JSON.stringify({ sourceRoot: `${FOLDER}/`, sources: ['a.ts'] })],
+  ])('fails when a %s source map lists a file of a module left out', (_, content) => {
+    const result = check('ios-ipa', { [CHUNK]: bundle(ios), [`${CHUNK}.map`]: content });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('source map');
+    expect(result.stderr).toContain(FOLDER);
+  });
+
+  it('passes a source map that lists only the stub', () => {
+    const content = map(`turbopack:///[project]/apps/readest-app/${FOLDER}.stub.ts`);
+    const result = check('ios-ipa', { [CHUNK]: bundle(ios), [`${CHUNK}.map`]: content });
+    expect(result.status).toBe(0);
+    expect(result.stdout).not.toContain('did not run');
+  });
+
+  it('says when there are no source maps to check', () => {
+    const result = check('ios-ipa', { [CHUNK]: bundle(ios) });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('map check did not run');
+  });
+
+  it('fails on a source map it cannot read', () => {
+    const result = check('ios-ipa', { [CHUNK]: bundle(ios), [`${CHUNK}.map`]: '{' });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain(`${CHUNK}.map`);
+  });
+
+  it('fails on a symbolic link, which Tauri would follow', () => {
+    const dir = tree({ [`out/${CHUNK}`]: bundle(ios), 'elsewhere/a.js': MARKER });
+    symlinkSync(join(dir, 'elsewhere'), join(dir, 'out/linked'));
+    const result = run('nvk-check-absent.mjs', ['ios-ipa', join(dir, 'out')]);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('symbolic link');
+  });
+
+  const next = {
+    'static/chunks/a.js': bundle(record({ channel: 'web' })),
+    'server/app/a.js': 'server',
+    'cache/a': MARKER,
+  };
+
+  it('checks a web build in its .next folder', () => {
+    const result = check('web', next);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+  });
+
+  it('fails when the server part of a web build holds a module', () => {
+    const result = check('web', { ...next, 'server/app/b.js': `"${MARKER}"` });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('server/app/b.js');
+  });
+
+  it('takes a .next folder for the web channel only', () => {
+    expect(check('ios-ipa', next).stderr).toContain('no web export');
+  });
+
   it('fails on a folder it cannot read the app in, such as an unpacked APK', () => {
     const result = check('ios-ipa', { 'lib/arm64-v8a/libapp.so': 'compressed assets' });
     expect(result.status).not.toBe(0);
@@ -102,7 +175,8 @@ describe('scripts/nvk-check-absent.mjs', () => {
 describe('scripts/nvk-check-built.mjs', () => {
   const check = (files: Record<string, string | Buffer>, ...extra: string[]) => {
     const dir = tree(files);
-    return run('nvk-check-built.mjs', [join(dir, 'out'), ...extra.map((path) => join(dir, path))]);
+    const app = extra.length ? extra.map((path) => join(dir, path)) : ['--web-only'];
+    return run('nvk-check-built.mjs', [join(dir, 'out'), ...app]);
   };
   const OUT = `out/${CHUNK}`;
   const clean = { [OUT]: bundle(record()) };
@@ -158,14 +232,93 @@ describe('scripts/nvk-check-built.mjs', () => {
     expect(result.stderr).toContain('Sentry DSN');
   });
 
-  it('refuses a packed app, whose entries are compressed', () => {
-    const result = check({ ...clean, 'app.apk': 'PK\x03\x04' }, 'app.apk');
-    expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain('unpack');
+  const magic = (text: string) => Buffer.from(text, 'latin1');
+
+  it.each([
+    ['a zip', 'PK\x03\x04'],
+    ['an xz stream', '\xfd7zXZ\x00'],
+    ['a zstd stream', '\x28\xb5\x2f\xfd'],
+    ['an AppImage', '\x7fELF\x02\x01\x01\x00AI\x02'],
+    ['a squashfs image', 'hsqs'],
+    ['a disk image', `data${'x'.repeat(100)}koly${'\x00'.repeat(508)}`],
+  ])('refuses %s, whatever its name, since its entries are compressed', (_, head) => {
+    for (const file of ['app/a.bin', 'app.apk']) {
+      const result = check({ ...clean, [file]: magic(head) }, file.split('/')[0]!);
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain('unpack');
+      expect(result.stderr).toContain(file);
+    }
   });
 
-  it('fails without a folder', () => {
-    expect(run('nvk-check-built.mjs', []).stderr).toContain('usage');
+  it('reads a gzip file, and one inside it', () => {
+    for (const content of [gzipSync(SENTRY_DSN), gzipSync(gzipSync(SENTRY_DSN))]) {
+      const result = check({ ...clean, 'app/a.gz': content }, 'app');
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain('Sentry DSN');
+      rmSync(root, { recursive: true, force: true });
+    }
+    expect(check({ ...clean, 'app/a.gz': gzipSync('nothing') }, 'app').status).toBe(0);
+  });
+
+  it('finds a key that lies across two pieces of a large file', () => {
+    const piece = 8 * 1024 * 1024;
+    const content = Buffer.alloc(piece + 4096, 'x');
+    content.write(SENTRY_DSN, piece - 20);
+    const result = check({ ...clean, 'app/large.so': content }, 'app');
+    expect(result.stderr).toContain('Sentry DSN');
+    expect(result.stderr).toContain('large.so');
+  });
+
+  it('names a file it cannot read', () => {
+    const dir = tree({ ...clean, 'app/locked': 'x' });
+    chmodSync(join(dir, 'app/locked'), 0);
+    const result = run('nvk-check-built.mjs', [join(dir, 'out'), join(dir, 'app')]);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('app/locked');
+  });
+
+  it('fails on a symbolic link in the export', () => {
+    const dir = tree({ ...clean, 'app/a': 'x' });
+    symlinkSync(join(dir, 'app/a'), join(dir, 'out/a'));
+    const result = run('nvk-check-built.mjs', [join(dir, 'out'), join(dir, 'app')]);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('symbolic link');
+  });
+
+  it('allows a link inside an app, not one that leaves it', () => {
+    const dir = tree({ ...clean, 'app/v/A/lib': 'x', 'other/lib': SENTRY_DSN });
+    const paths = [join(dir, 'out'), join(dir, 'app')];
+    symlinkSync('A', join(dir, 'app/v/Current'));
+    expect(run('nvk-check-built.mjs', paths).status).toBe(0);
+    symlinkSync(join(dir, 'other'), join(dir, 'app/escape'));
+    const result = run('nvk-check-built.mjs', paths);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('escape');
+  });
+
+  it('prints an address without its password, on a line that is no command', () => {
+    const result = check({
+      [OUT]: bundle(
+        record({ web: 'https://user:secret@web.example.com', node: 'x\n::error::oops ##[debug]' }),
+      ),
+    });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('https://web.example.com');
+    expect(result.stderr).not.toContain('secret');
+    expect(result.stderr).not.toMatch(/^\s*::/m);
+    expect(result.stderr).not.toContain('##[');
+  });
+
+  it('wants an app to check, or to be told there is none', () => {
+    const out = join(tree(clean), 'out');
+    for (const args of [[], [out], [out, '--web-only', out], ['--web-only']]) {
+      const result = run('nvk-check-built.mjs', args);
+      expect(result.status, args.join(' ')).not.toBe(0);
+      expect(result.stderr).toContain('usage');
+    }
+    const result = run('nvk-check-built.mjs', [out, '--web-only']);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('no app was checked');
   });
 });
 
@@ -240,7 +393,7 @@ describe('the build record', () => {
     const config = readFileSync(join(APP_ROOT, 'next.config.mjs'), 'utf8');
     expect(config).toContain('NVK_BUILD_RECORD: buildRecord(process.env)');
     expect(readFileSync(join(APP_ROOT, 'src/instrumentation-client.ts'), 'utf8')).toContain(
-      "import '@/novikku/buildHook';",
+      "// NVK -->\nimport '@/novikku/buildHook';\n// NVK <--",
     );
   });
 });
