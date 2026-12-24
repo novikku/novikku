@@ -40,8 +40,16 @@ export function isSafeEntryName(name: string): boolean {
   return file === 'config.json' || file.normalize('NFKC').toLowerCase() !== 'config.json';
 }
 
-const isRemote = (address: unknown) =>
-  typeof address === 'string' && /^\s*(?:https?:|\/\/)/i.test(address);
+/** Read as a request would, which drops tabs, newlines and outer spaces. */
+const isRemote = (address: unknown) => {
+  if (typeof address !== 'string') return false;
+  if (/^[\s\u0000-\u0020]*[/\\]{2}/.test(address)) return true;
+  try {
+    return /^https?:$/.test(new URL(address).protocol);
+  } catch {
+    return false;
+  }
+};
 
 /** Puts `own[key]` back over a restored address the device didn't choose. */
 const keepOwnAddress = (row: Loose, own: Loose | undefined, key: string) => {

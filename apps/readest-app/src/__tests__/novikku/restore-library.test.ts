@@ -182,6 +182,16 @@ describe('the restored library list', () => {
     expect(saved[0]).toMatchObject({ metadata: mine.metadata, url: mine.url });
   });
 
+  it.each([
+    'ht\ttps://restore.example/b',
+    ' HTTPS://restore.example/b',
+    'https:restore.example',
+  ])('reads %j as the address a request would use', async (filePath) => {
+    const { saved } = await restore([book({ filePath, url: filePath })], {});
+    expect(saved[0]!.filePath).toBeUndefined();
+    expect(saved[0]!.url).toBeUndefined();
+  });
+
   it.each(['..', '.', 'a/b', 'a\\b', '', 'x.', 7])('skips a row with the hash %j', async (hash) => {
     const { saved, written } = await restore([book({ hash }), book()], {});
     expect(saved.map((row) => row.hash)).toEqual(['abc']);
