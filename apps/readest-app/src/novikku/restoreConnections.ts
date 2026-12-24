@@ -101,11 +101,17 @@ export function readAddress(input: unknown): ServerAddress {
   }
 }
 
+/**
+ * The address as a client extends it: it appends a path to the string, so a
+ * space or control character at its end stays in the request.
+ */
+const asRequested = (address: string) => `${address.replace(/\/+$/, '')}/`;
+
 /** The same address written two ways compares equal. */
 const canonical = (address: unknown): unknown => {
   if (typeof address !== 'string') return address;
   try {
-    return new URL(address).href.replace(/\/+$/, '');
+    return new URL(asRequested(address)).href.replace(/\/+$/, '');
   } catch {
     return address;
   }
@@ -115,10 +121,11 @@ const canonical = (address: unknown): unknown => {
 const partsOf = (address: unknown) => {
   if (typeof address !== 'string') return null;
   try {
-    const url = new URL(address);
+    const url = new URL(asRequested(address));
     return {
       origin: url.origin,
-      host: url.host,
+      // `example.com.` names the same server as `example.com`.
+      host: `${url.hostname.replace(/\.$/, '')}:${url.port}`,
       path: url.pathname.replace(/\/+$/, '') + url.search,
     };
   } catch {
@@ -438,11 +445,15 @@ const listChanges = (list: List, current: SystemSettings, merged: SystemSettings
     );
     const server = readAddress(next.address);
     const is = partsOf(next.address);
-    const sameHost = own.flatMap((o) => {
+    // The device's entry of this id on this origin is the one that changes;
+    // another entry there must not speak for it.
+    const itself = own.filter((o) => o.id === next.id && partsOf(o.address)?.origin === is?.origin);
+    const peers = itself.length ? itself : own;
+    const sameHost = peers.flatMap((o) => {
       const was = partsOf(o.address);
       return was && was.host === is?.host ? [was] : [];
     });
-    const accepted = own.some((o) => o.relaxed && partsOf(o.address)?.origin === is?.origin);
+    const accepted = peers.some((o) => o.relaxed && partsOf(o.address)?.origin === is?.origin);
     const change: ConnectionChange = {
       id: JSON.stringify([list.kind, next.id, next.signature, next.enabled, next.relaxed]),
       kind: list.kind,
