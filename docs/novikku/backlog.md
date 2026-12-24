@@ -46,6 +46,8 @@ P0-01 and P0-08 touch different files and run at the same time. P0-03 needs `_nv
 
 Task branches are local until the Maintainer approves pushing or merging them.
 
+**Draft pull request (2026-12-24).** With the Maintainer's approval the integration branch `nvk/phase0-rest` was pushed to `origin` after P0-09a was merged, at `914d3785b`, and opened as draft PR #5 on `novikku/novikku` so CI can run. GitHub reports its author as a member, so the PR gate lets the jobs run. The pre-push hook passed at that head: format check, `pnpm lint` with the marker lint on 374 files, and the unit suite (22151 passed, 16 skipped). `main` is untouched. Later pushes to that branch follow each merge into it.
+
 **Checked together (2026-12-24).** The branch `nvk/phase0-integration` (`93d5edbf3`), which `main` was then fast-forwarded to with the Maintainer's approval, is P0-01 and P0-03 (with P0-08) merged with no conflict. On it, a debug macOS desktop build compiled, launched signed out, showed version 0.1.0 with "Based on Readest 0.12.26", and made no observed connection to a Readest or Supabase host during start-up, a minute idle, two books, Settings and About (hosts seen: GitHub for the update check, Google Fonts, jsDelivr and cdnjs for CJK fonts). `pnpm fmt:check`, `pnpm clippy:check` and `pnpm test:rust` (233 tests) passed; `pnpm lint` and `pnpm format:check` passed; the unit suite passed except one intermittent Read Aloud test listed below. Limits of the network watch: connections shorter than about 0.3 s could be missed, and DNS lookups were not visible. Not checked on any build: Android, iOS, Windows, Linux, a signed or bundled macOS app.
 
 ### Order for the rest of Phase 0 (plan approved by the Maintainer on 2026-12-24)
