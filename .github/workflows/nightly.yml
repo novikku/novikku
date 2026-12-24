@@ -9,9 +9,11 @@
 name: Nightly Novikku
 
 on:
+  # NVK -->
   # Off until Novikku has a host for nightly builds: this publishes to Readest's R2 bucket.
   # schedule:
   #   - cron: '0 22 * * *' # 22:00 UTC = 06:00 GMT+8
+  # NVK <--
   workflow_dispatch:
 
 permissions:
@@ -274,7 +276,10 @@ jobs:
           cd apps/readest-app/
           rm -rf src-tauri/gen/android
           pnpm tauri android init
+          # NVK -->
+          # pnpm tauri icon ../../data/icons/readest-book.png
           pnpm tauri icon ../../data/icons/novikku-icon.png
+          # NVK <--
           git checkout .
           # Patch the nightly version AFTER checkout so the stamp survives.
           node -e "const f='package.json';const j=require('./'+f);j.version='${version}';require('fs').writeFileSync(f, JSON.stringify(j,null,2)+'\n')"

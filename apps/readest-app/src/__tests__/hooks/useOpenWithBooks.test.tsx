@@ -77,6 +77,7 @@ describe('useOpenWithBooks iOS file URL ingress', () => {
   });
 });
 
+// NVK -->
 // useOpenLaunchLinks acts on these. Importing one as a file reloads the library
 // and drops the link.
 describe('useOpenWithBooks app links', () => {
@@ -90,6 +91,7 @@ describe('useOpenWithBooks app links', () => {
     expect(window.OPEN_WITH_FILES).toBeUndefined();
   });
 });
+// NVK <--
 
 describe('useOpenWithBooks non-iOS file URL ingress', () => {
   // #7553: same reserved-character decode as parseOpenWithFiles, on the live

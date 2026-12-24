@@ -14,15 +14,17 @@ export type AnnotationLinkType = 'app' | 'web';
 
 const ANNOTATION_PATH_PREFIX = '/o/book/';
 
+// NVK -->
 /**
  * Whether a URL uses one of the app's own schemes: `novikku://`, or the
  * `readest://` that Readest's web pages and sign-in redirects open.
  */
 export const isAppScheme = (protocol: string): boolean =>
   protocol === 'novikku:' || protocol === 'readest:';
+// NVK <--
 
 /**
- * Shared app-scheme / https://web.readest.com URL parsing: validates the
+ * Shared novikku:// / https://web.readest.com URL parsing: validates the
  * scheme and returns a uniform path-segment list, or null if neither
  * matches. Pass `allowWebHost: false` for links only ever sent natively
  * (widget group taps).
@@ -40,8 +42,11 @@ const parseReadestUrl = (
 
   let segments: string[];
 
+  // NVK -->
+  // if (parsed.protocol === 'readest:') {
   if (isAppScheme(parsed.protocol)) {
-    // App URLs park their first path segment in `host`, not pathname.
+    // NVK <--
+    // novikku:// URLs park their first path segment in `host`, not pathname.
     segments = [parsed.host, ...parsed.pathname.split('/')].filter(Boolean);
   } else if (
     allowWebHost &&
@@ -154,7 +159,7 @@ export const buildBookAppLink = (bookHash: string, cfi?: string): string =>
 /**
  * Parse a CrossPoint reader sign-in link: `https://web.readest.com/link?code=…`
  * (from the Readest card on the reader's web Settings page) or
- * an app-scheme `link?code=…` (from the web /link page). The code may be empty.
+ * `novikku://link?code=…` (from the web /link page). The code may be empty.
  */
 export const parseDeviceLinkDeepLink = (url: string): { code: string } | null => {
   let parsed: URL;
@@ -164,7 +169,10 @@ export const parseDeviceLinkDeepLink = (url: string): { code: string } | null =>
     return null;
   }
   const path = parsed.pathname.replace(/\/+$/, '');
+  // NVK -->
+  // const isAppLink = parsed.protocol === 'readest:' && parsed.host === 'link' && path === '';
   const isAppLink = isAppScheme(parsed.protocol) && parsed.host === 'link' && path === '';
+  // NVK <--
   const isWebLink =
     (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
     parsed.host === 'web.readest.com' &&

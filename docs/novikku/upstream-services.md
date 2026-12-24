@@ -48,7 +48,7 @@ Update this file in the same PR as any change to one of these rows. P0-01 switch
 | Legal and help pages | `readest.com` pages | Constant | `src/components/LegalLinks.tsx:12,20`, `src/app/user/components/PlansFaq.tsx:90`, `src-tauri/src/macos/menu.rs:60` | click only | P0-07: our own pages or remove the links. Readest's terms and privacy pages do not describe Novikku |
 | Nightly and companion downloads | `download.readest.com` | Constant | `/.github/workflows/nightly.yml:425,601`, `/.github/workflows/upload-to-r2.yml:66` | Workflows are off; never run them | Our pre-release channel, later |
 | Release notes | `raw.githubusercontent.com` (`novikku/novikku`, `main`) | Constant | `src/services/constants.ts:1084` | replaced (ours) | P0-04: notes move into the release index |
-| Updater endpoint | GitHub releases of `novikku/novikku` | Tauri config | `src-tauri/tauri.conf.json` | replaced (ours), **but the public key is still Readest's** (section 3) | P0-04 |
+| Updater endpoint | GitHub releases of `novikku/novikku` | Tauri config | `src-tauri/tauri.novikku.conf.json`, over Readest's in `src-tauri/tauri.conf.json`. A build without ours fails (`src-tauri/src/novikku/build_config.rs`) | replaced (ours); the key is a placeholder (section 3) | P0-04 |
 | Page metadata of the web build (canonical address, preview image) | `web.readest.com` | Constant | `src/app/layout.tsx` | live as text: a search engine or link preview may follow it, the app doesn't | P0-07 |
 | CORS allow-list | `web.readest.com`, Tauri, localhost | Constant | `src/middleware.ts:4` | Server side only | Phase 6: our origins |
 
@@ -82,16 +82,16 @@ Nearly all go through `navigateToLogin` (`src/utils/nav.ts:134`). The page is `s
 | Item | Value | File | Status | Planned replacement |
 |---|---|---|---|---|
 | App ID | `app.novikku`, `group.app.novikku`, `iCloud.app.novikku` | `src-tauri/tauri.conf.json`, Apple project files | replaced (ours) | – |
-| Deep link scheme | `novikku://` (added beside `readest://`) | `src-tauri/tauri.conf.json` (`deep-link`), `src-tauri/gen/android/app/src/main/AndroidManifest.xml:140,220`, `src-tauri/Info-ios.plist`, `src-tauri/gen/apple/Readest_iOS/Info.plist`, `src/utils/deeplink.ts:21-22` | Both schemes registered | P0-07: remove `readest://` |
+| Deep link scheme | `novikku://` (added beside `readest://`) | `src-tauri/tauri.novikku.conf.json` (`deep-link`), `src-tauri/gen/android/app/src/main/AndroidManifest.xml:209,222`, `src-tauri/Info-ios.plist`, `src-tauri/gen/apple/Readest_iOS/Info.plist`, `src/utils/deeplink.ts:23` | Both schemes registered | P0-07: remove `readest://` |
 | Sign-in redirect | `readest://auth-callback` | `src/app/auth/page.tsx:42` | Unused while sign-in is hidden; `/auth` goes to the library (P0-11) | Phase 6: `novikku://auth-callback` |
-| App link | `web.readest.com` | `src-tauri/tauri.conf.json:234`, `src-tauri/gen/android/app/src/main/AndroidManifest.xml:188-195`, `src-tauri/gen/apple/Readest_iOS/Readest_iOS.entitlements:11`, `src/utils/deeplink.ts:49,166` | Registered: the operating system fetches this host's app-link file at install. Cannot verify for `app.novikku` (the `.well-known` files name Readest's app) | P0-07: remove. Later: our own domain, if any |
+| App link | `web.readest.com` | `src-tauri/tauri.novikku.conf.json`, `src-tauri/gen/android/app/src/main/AndroidManifest.xml:188-195`, `src-tauri/gen/apple/Readest_iOS/Readest_iOS.entitlements:11`, `src/utils/deeplink.ts:49,166` | Registered: the operating system fetches this host's app-link file at install. Cannot verify for `app.novikku` (the `.well-known` files name Readest's app) | P0-07: remove. Later: our own domain, if any |
 | Google OAuth client ID | Readest's | `src/services/sync/providers/gdrive/buildGoogleDriveProvider.ts:30,45`; override `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID` | live if the user picks Google Drive | P0-07: hide Google Drive sync until the Maintainer's own client ID is set |
 | Microsoft OAuth client ID | Readest's | `src/services/sync/providers/onedrive/buildOneDriveProvider.ts:28`; override `NEXT_PUBLIC_MICROSOFT_CLIENT_ID` | live if the user picks OneDrive | P0-07: hide until ours is set |
 | Dropbox app key | Readest's | `src/services/sync/providers/dropbox/dropboxOAuthConfig.ts:17`; override `NEXT_PUBLIC_DROPBOX_APP_KEY` | live if the user picks Dropbox | P0-07: hide until ours is set |
-| OAuth redirect schemes | `readest-onedrive`, `readest-dropbox`, `com.googleusercontent.apps.<id>` | `src-tauri/tauri.conf.json:242-266`, `src-tauri/gen/android/app/src/main/AndroidManifest.xml:146-169,227-265`, both iOS plists | Registered | P0-07: ours, in every one of these files, when the client IDs exist |
+| OAuth redirect schemes | `readest-onedrive`, `readest-dropbox`, `com.googleusercontent.apps.<id>` | `src-tauri/tauri.novikku.conf.json`, `src-tauri/gen/android/app/src/main/AndroidManifest.xml:146-169,227-265`, both iOS plists | Registered | P0-07: ours, in every one of these files, when the client IDs exist |
 | Apple team ID | `J5W48D69VR` (Readest's) | `src-tauri/gen/apple/project.yml:19`, the Xcode project | Readest's | P0-07: a build setting. The Maintainer's own after enrolment |
 | macOS provisioning profile | For Readest's bundle ID | `src-tauri/profiles/ReadestDeveloperID.provisionprofile`, `src-tauri/tauri.macos-nonestore.conf.json` | Readest's; unusable for us | P0-07: not embedded; macOS ships unsigned until enrolment |
-| Updater public key | Readest's | `src-tauri/tauri.conf.json:270`, `src/services/constants.ts:1093` | Readest's: nothing we sign can verify | P0-04: the Maintainer's key, with a build check that fails if Readest's is still present |
+| Updater public key | A placeholder; Readest's in the nightly and portable updates | `src-tauri/tauri.novikku.conf.json`, `READEST_UPDATER_PUBKEY` in `src/services/constants.ts` | No update can verify, and a build that signs updates fails, until the placeholder is replaced. The build fails if the config has Readest's key (P0-02) | P0-04b: the Maintainer's key, in both places |
 | Discord application ID | Inherited (owner NV) | `src-tauri/src/discord_rpc.rs:7` | live when the user turns on Discord presence | P0-07: our own ID, or hide the feature |
 | Apple sign-in and in-app purchase | Readest's service IDs | Auth page, payment code | Hidden with sign-in | App Store phase |
 
@@ -116,21 +116,43 @@ These are not contacted by the app, but our builds depend on them.
 | Companion clients that contact Readest: the KOReader, Calibre and CrossPoint plugins (`apps/readest.koplugin`, `apps/readest-calibre-plugin`, `apps/readest-crosspoint-plugin`) and the browser extension (`extensions/send-to-readest`) | `/.github/workflows/release.yml:169-308` builds and publishes all four | P0-07: stop publishing them. The code stays for merges |
 | Readest's Cloudflare deployment | `wrangler.toml`, `worker.ts`, `open-next.config.ts`, `workers/` | Never deployed by us |
 
-## 6. JSON edits (no marker possible)
+## 6. Edits without a marker
 
-JSON has no comments, so fork edits to upstream JSON files are listed here (prompt 3.6). P0-02 moves our Tauri settings into `src-tauri/tauri.novikku.conf.json`.
+JSON and plain text have no comments, and a tool writes the lock files again without ours, so fork edits to those files of Readest's are listed here (prompt 3.6), and `pnpm nvk:markers` fails on one that isn't. So are files we deleted or moved, submodules we point at another commit, and files where a marker can't keep Readest's line as a comment; in those, every change still needs its marker. (A `${{ … }}` in a workflow is kept as `<secret>` in the comment, because GitHub fills it in inside a comment of a `run:` script too.) The script reads the first column: `*` stands for part of one path segment. It can't see a later edit to a JSON or text file that is already listed, so describe each one here. A plain text file where only the app's name differs needs no row.
 
 | File | Fork edit | Status |
 |---|---|---|
-| `src-tauri/tauri.conf.json` | App ID, `novikku` deep-link scheme, one updater endpoint | Present. P0-02: move the updater and deep-link settings to the overlay |
-| `src-tauri/capabilities/default.json` | Rebrand changes | Present. P0-02: list exactly what changed |
-| `public/manifest.json` | Icons | Present (name and artwork only) |
+| `src-tauri/tauri.conf.json` | App name, binary name, app ID, "Novikku Book Package" and "Novikku CLI". The updater and the deep-link lists are Readest's again: ours are in `src-tauri/tauri.novikku.conf.json`, which exists only in this fork | Present |
+| `src-tauri/tauri.windows.conf.json` | "Novikku Book Package"; the thumbnail DLL is installed as `novikku_thumbnail.dll` | Present (name only) |
+| `src-tauri/capabilities/default.json` | The opener may open `https://github.com/novikku/*` instead of `https://github.com/readest/*`; the validators of the three commands that start a downloaded update (`.exe`, and `.AppImage` twice) match `Novikku` instead of `Readest`. It still has `https://*.readest.com` for the HTTP client, as upstream | Present (name only). P0-07: the Readest host |
+| `public/manifest.json` | `name`, `short_name`, `description`; the icons are `/icon-192.png` and `/icon.png`, plus the maskable `/icon-maskable-192.png` and `/icon-maskable-512.png`, instead of `/icon.png` three times | Present (name and artwork only) |
+| `public/locales/*/translation.json` | The app's name, in keys and values. Our own strings are in `novikku.json` | Present (name only) |
 | `package.json` | Script `i18n:extract:nvk`, which extracts Novikku's own strings | Present |
+| `package.json` | Script `build-web` runs `next build` through `scripts/nvk-build-env.mjs web`, so the web build gets its flags | Present |
 | `package.json` | `version` is Novikku's own (0.1.0), not Readest's; keep it in every merge. The Readest version is in `src/novikku/upstream.json` | Present |
+| `package.json` | Script `nvk:markers`, which `lint` runs too | Present |
+| `package.json` | Every script that calls `tauri` itself passes `--config src-tauri/tauri.novikku.conf.json`. `pnpm tauri` adds it (`scripts/tauri.mjs`). `src/__tests__/novikku/tauri-overlay.test.ts` fails on a new script without it, and `src-tauri/build.rs` on any build | Present |
+| `package.json` | `Novikku.ipa` and `Novikku.app` in `dev-ios`, `dev-ios-sim` and `dev-macos` | Present (name only) |
+| `.claude/skills/release-qa/qa.example.json` | "Novikku QA", "Novikku Lite" | Present (name only) |
+| `/apps/readest-lite/src-tauri/tauri.conf.json` | "Novikku Lite", `app.novikku.lite` | Present (name only) |
+| `/apps/readest-lite/src-tauri/capabilities/default.json` | The opener may open `https://github.com/novikku/*` instead of `https://github.com/readest/*` | Present (name only) |
+| `/apps/readest-lite/kindle/menu.json` | "Novikku Lite" | Present (name only) |
+| `/apps/readest-lite/parity/scenarios/kindle-library-book.json` | "About Novikku" | Present (name only) |
+| `/data/metainfo/appdata.xml.sha256` | Checksum of our `appdata.xml`. Write it again after every edit to that file | Present |
+| `/fastlane/metadata/*/description.txt` | App name; the support address is our issue tracker, not `support@readest.com` | Present |
+| `/fastlane/metadata-macos/*/description.txt` | The same | Present |
+| `/fastlane/metadata/android/*/full_description.txt` | The same | Present |
+| `/fastlane/metadata/en-US/marketing_url.txt` | Our repository, not `readest.com` | Present |
+| `/fastlane/metadata/en-US/support_url.txt` | Our issue tracker, not `readest.com/support` | Present |
+| `/fastlane/metadata/android/en-US/video.txt` | Deleted: it named a video of Readest on `cdn.readest.com` | Deleted |
+| `src-tauri/gen/android/app/src/main/res/mipmap-tvdpi/ic_launcher_foreground.xml` | Deleted: Readest's icon for small e-ink screens. Ours is `drawable-tvdpi/ic_novikku_foreground.xml` | Deleted |
 
 ## 7. What the automated checks cover
 
 - `src/__tests__/i18n/brand-name.test.ts` and `.claude/skills/merge-upstream/brand-audit.mjs` check the app's name. The audit skips `(web|node|storage|assets|api|send|tts).readest.com` on purpose, and `auth-cf.readest.com` matches no rule, so neither is a server-contact check.
 - `src/__tests__/novikku/no-readest-hosts.test.ts` scans `src/`, `public/`, `worker.ts`, `/docker`, all of `src-tauri/` but build output, and the app's committed `.env*` files, for `readest.com` hosts and hosted Supabase projects. Each one left has an entry with a reason and a count in `readest-hosts-allowlist.json` beside it. The test's header lists what it can't see; it guards against accidents only.
 - `src/__tests__/novikku/readest-services-off.test.tsx` checks that every switch is off and what the app does then, and the guard in `release.yml`. `own-cloud-download.test.tsx` and `notion-old-markers.test.ts` check two things that broke without an account or with the new address. `stored-session.test.tsx` checks that a session left by an earlier build is not used or sent, and stays stored.
+- `scripts/nvk-check-built.mjs` checks a built app: the web, Node and Supabase addresses the build resolved must be the dead ones, whether they came from a tracked env file, a `.env*.local` file or an Actions secret, and no Sentry DSN or PostHog key may be in it. `scripts/nvk-check-absent.mjs` checks that the modules its channel leaves out are not in it. No workflow runs them before P0-09b.
+- `pnpm nvk:markers` (`scripts/nvk-markers.mjs`, part of `pnpm lint`) compares every file of Readest's with the commit we are based on. A change outside a marker, a marker without its pair, a line of Readest's that a marker drops without a comment, an unlisted file of section 6 and a commit in `src/novikku/upstream.json` that isn't the one merged last fail.
+- `src-tauri/build.rs` stops a native build whose updater isn't ours. `src/__tests__/novikku/tauri-overlay.test.ts` fails when Readest adds a link scheme that `src-tauri/tauri.novikku.conf.json` neither has nor leaves out on purpose.
 - `e2e/tests/novikku/no-readest-hosts.spec.ts` opens the library, a book and every settings tab in a browser, in English and Chinese, and fails on any request to `*.readest.com` or `*.supabase.co`. It can't see requests the web server makes.

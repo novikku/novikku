@@ -61,8 +61,10 @@ pub fn handle_menu_event(app: &AppHandle, event: &MenuEvent) {
     } else if event.id() == "report_issue" {
         let _ = opener.open_url("https://github.com/novikku/novikku/issues", None::<&str>);
     } else if event.id() == "readest_help" {
+        // NVK -->
         // let _ = opener.open_url("https://readest.com/support", None::<&str>);
         let _ = opener.open_url("https://github.com/novikku/novikku", None::<&str>);
+        // NVK <--
     }
 }
 

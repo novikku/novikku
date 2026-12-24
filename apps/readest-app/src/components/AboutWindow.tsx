@@ -168,9 +168,12 @@ export const AboutWindow = () => {
               <Image src='/icon.png' alt='App Logo' className='h-20 w-20' width={64} height={64} />
             </div>
             <div className='flex select-text flex-col items-center'>
+              {/* NVK --> */}
+              {/* <h2 className='mb-2 text-2xl font-bold'>Readest</h2> */}
               <h2 className='mb-2'>
                 <Wordmark />
               </h2>
+              {/* NVK <-- */}
               <button
                 type='button'
                 title={_('Copy')}
@@ -236,6 +239,7 @@ export const AboutWindow = () => {
               </Link>
               .
             </p>
+            {/* NVK --> */}
             <p className='text-neutral-content text-xs'>
               Novikku is a fork of{' '}
               <Link href='https://github.com/readest/readest' className='text-blue-500 underline'>
@@ -243,6 +247,7 @@ export const AboutWindow = () => {
               </Link>
               .
             </p>
+            {/* NVK <-- */}
 
             <LegalLinks />
           </div>

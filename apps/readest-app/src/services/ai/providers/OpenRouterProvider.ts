@@ -49,7 +49,10 @@ export class OpenRouterProvider implements AIProvider {
       // Optional OpenRouter app attribution. Harmless for other OpenAI-
       // compatible backends (they ignore unknown headers).
       headers: {
+        // NVK -->
+        // 'HTTP-Referer': 'https://readest.com',
         'HTTP-Referer': 'https://github.com/novikku/novikku',
+        // NVK <--
         'X-Title': 'Novikku',
       },
       // Route chat completions / embeddings through our environment-aware

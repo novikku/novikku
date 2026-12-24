@@ -1039,6 +1039,17 @@ const ControlPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterRes
         />
       </BoxedList>
 
+      {/* NVK --> */}
+      {/*
+      <BoxedList title={_('Privacy')} data-setting-id='settings.control.telemetry'>
+        <SettingsSwitchRow
+          label={_('Help improve Readest')}
+          description={isTelemetryEnabled ? _('Sharing anonymized statistics') : ''}
+          checked={isTelemetryEnabled}
+          onChange={toggleTelemetry}
+        />
+      </BoxedList>
+      */}
       {hasTelemetry() && (
         <BoxedList title={_('Privacy')} data-setting-id='settings.control.telemetry'>
           <SettingsSwitchRow
@@ -1049,6 +1060,7 @@ const ControlPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterRes
           />
         </BoxedList>
       )}
+      {/* NVK <-- */}
     </div>
   );
 };
