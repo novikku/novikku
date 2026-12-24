@@ -45,3 +45,104 @@ describe('a restored value is never used as a template', () => {
     expect(saved.notion.customTemplate ?? '').toBe('');
   });
 });
+
+describe('a restore does not switch on what sends text out or locks the app', () => {
+  const lock = {
+    discordRichPresenceEnabled: true,
+    pinCodeEnabled: true,
+    pinCodeHash: 'aa',
+    pinCodeSalt: 'bb',
+    biometricUnlockEnabled: true,
+  };
+
+  it('leaves them off on a device that has them off', async () => {
+    const saved = await restoreSettings(device(), {
+      ...lock,
+      ...view({ translationEnabled: true }),
+    });
+    expect(saved.globalViewSettings.translationEnabled).toBe(false);
+    for (const key of Object.keys(lock)) {
+      expect((saved as unknown as Loose)[key]).toBe((device() as unknown as Loose)[key]);
+    }
+  });
+
+  it('keeps them as they are on a device that has them on', async () => {
+    const mine = { ...lock, pinCodeHash: 'cc', pinCodeSalt: 'dd' };
+    const own = device(mine);
+    own.globalViewSettings.translationEnabled = true;
+    const saved = await restoreSettings(own, {
+      pinCodeEnabled: false,
+      discordRichPresenceEnabled: false,
+      pinCodeHash: 'ee',
+      ...view({ translationEnabled: false }),
+    });
+    expect(saved).toMatchObject(mine);
+    expect(saved.globalViewSettings.translationEnabled).toBe(true);
+  });
+});
+
+it('keeps the device AI provider when the restored one is unknown', async () => {
+  const saved = await restoreSettings(device(), {
+    aiSettings: { enabled: true, provider: 'elsewhere' },
+  });
+  expect(saved.aiSettings.provider).toBe(device().aiSettings.provider);
+});
+
+describe('a restored file entry stays inside its own folder', () => {
+  const font = { id: 'f', name: 'F', path: 'abc/F.ttf', bundleDir: 'abc' };
+  const dictionary = { id: 'd', kind: 'mdict', name: 'D', bundleDir: 'dir', addedAt: 1 };
+
+  it.each([
+    '.',
+    '..',
+    'a/b',
+    'abc/',
+    'x.',
+  ])('drops entries with the folder %j', async (bundleDir) => {
+    const saved = await restoreSettings(device(), {
+      customFonts: [{ ...font, bundleDir, path: `${bundleDir}/F.ttf` }],
+      customTextures: [{ ...font, bundleDir, path: `${bundleDir}/t.png` }],
+      customDictionaries: [{ ...dictionary, bundleDir, files: {} }],
+    });
+    expect([saved.customFonts, saved.customTextures, saved.customDictionaries]).toEqual([
+      [],
+      [],
+      [],
+    ]);
+  });
+
+  it.each([
+    { mdx: '../other/x.mdx' },
+    { mdd: ['ok.mdd', 'a/b.mdd'] },
+    { css: ['..'] },
+    { mdx: 7 },
+  ])('drops a dictionary naming %j', async (files) => {
+    const saved = await restoreSettings(device(), {
+      customDictionaries: [{ ...dictionary, files }],
+    });
+    expect(saved.customDictionaries).toEqual([]);
+  });
+
+  it('drops a font that is not in the folder it names', async () => {
+    const saved = await restoreSettings(device(), {
+      customFonts: [{ ...font, path: 'other/F.ttf' }],
+    });
+    expect(saved.customFonts).toEqual([]);
+  });
+
+  it("drops an entry that names another entry's folder", async () => {
+    const own = device({ customFonts: [font] });
+    const saved = await restoreSettings(own, {
+      customFonts: [font, { ...font, id: 'g', path: 'abc/G.ttf' }],
+    });
+    expect(saved.customFonts).toEqual([font]);
+  });
+
+  it('keeps ordinary entries', async () => {
+    const entries = {
+      customFonts: [font, { id: 'g', name: 'G', path: 'G.ttf' }],
+      customDictionaries: [{ ...dictionary, files: { mdx: 'x.mdx', mdd: ['x 1.mdd'] } }],
+    };
+    expect(await restoreSettings(device(), entries)).toMatchObject(entries);
+  });
+});

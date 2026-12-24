@@ -43,6 +43,27 @@ const FILE_LISTS = [
 /** Set while the app runs, never saved; each would be used as an address. */
 const RUNTIME_FIELDS = ['blobUrl', 'url', 'loaded', 'error'];
 
+/** One folder or file name, never `.`, `..` or a path. */
+const isPlainFileName = (name: unknown) =>
+  typeof name === 'string' && isPlainRelative(name) && !name.includes('/') && !/[. ]$/.test(name);
+
+/**
+ * The app deletes an entry's whole folder with it, and opens the files it names
+ * inside that folder.
+ */
+const staysInItsFolder = (entry: Loose) => {
+  const { bundleDir, path, files } = entry;
+  if (bundleDir !== undefined && !isPlainFileName(bundleDir)) return false;
+  if (typeof path === 'string') {
+    const name = bundleDir === undefined ? path : path.slice(String(bundleDir).length + 1);
+    if (bundleDir !== undefined && !path.startsWith(`${bundleDir}/`)) return false;
+    if (!isPlainFileName(name)) return false;
+  }
+  return (
+    files === undefined || (isObject(files) && Object.values(files).flat().every(isPlainFileName))
+  );
+};
+
 const safeFiles = (
   own: unknown,
   restored: unknown,
@@ -52,11 +73,17 @@ const safeFiles = (
   const device = Array.isArray(own) ? own.filter(isObject) : [];
   if (!Array.isArray(restored)) return device;
   const unchanged = new Set(device.map((entry) => JSON.stringify(entry)));
+  /** Whose folder each of the device's is. */
+  const folders = new Map(device.map((entry) => [entry['bundleDir'], entry['id']]));
   return restored.flatMap((entry) => {
     if (!isObject(entry)) return [];
     if (unchanged.has(JSON.stringify(entry))) return [entry];
     const safe =
       isValid(entry) &&
+      staysInItsFolder(entry) &&
+      (entry['bundleDir'] === undefined ||
+        !folders.has(entry['bundleDir']) ||
+        folders.get(entry['bundleDir']) === entry['id']) &&
       paths.every((key) => isPlainRelative(entry[key])) &&
       (entry['bundleDir'] === undefined || isPlainRelative(entry['bundleDir']));
     if (!safe) return device.filter((mine) => mine['id'] === entry['id']);
@@ -77,7 +104,17 @@ export const DEVICE_ONLY = [
   'globalViewSettings.noteExportConfig.customTemplate',
   'notion.useCustomTemplate',
   'notion.customTemplate',
+  // Sends the text of an opened book, or what is being read, to a service.
+  'globalViewSettings.translationEnabled',
+  'discordRichPresenceEnabled',
+  // A lock the restoring user doesn't know the PIN of would shut them out.
+  'pinCodeEnabled',
+  'pinCodeHash',
+  'pinCodeSalt',
+  'biometricUnlockEnabled',
 ];
+
+const AI_PROVIDERS: unknown[] = ['ollama', 'ai-gateway', 'openrouter'];
 
 /** Puts the device's value at `path` into `out`, or removes what `out` has there. */
 export const keepDeviceValue = (own: Loose, out: Loose, path: string) => {
@@ -104,6 +141,12 @@ export function keepSafeSettings(current: SystemSettings, restored: SystemSettin
   const own = current as unknown as Loose;
 
   for (const path of DEVICE_ONLY) keepDeviceValue(own, out, path);
+
+  // An unknown provider throws when the assistant opens.
+  const ai = out['aiSettings'];
+  if (isObject(ai) && !AI_PROVIDERS.includes(ai['provider'])) {
+    keepDeviceValue(own, out, 'aiSettings.provider');
+  }
 
   for (const { key, paths } of FILE_LISTS) {
     const isValid = key === 'customFonts' ? isPlainFont : () => true;
