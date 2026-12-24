@@ -3,7 +3,7 @@
  * (P0-16). A restore ignores such a value at every depth, and the loader puts a
  * default where a damaged file has one in place of an object or a list.
  */
-import { defaultSettings } from './restoreDefaults';
+import { defaultSettings, defaultViewSettings } from './restoreDefaults';
 import type { SystemSettings } from '@/types/settings';
 
 type Loose = Record<string, unknown>;
@@ -59,6 +59,12 @@ export function dropWrongTypes<T>(backup: T, current: SystemSettings): T {
   const { bookshelves, ...rest } = backup;
   clean(rest, defaultSettings(), current);
   return (bookshelves === undefined ? rest : { ...rest, bookshelves }) as T;
+}
+
+/** A book's own view settings without the values of the wrong type. */
+export function dropWrongViewTypes(view: Loose, current: Loose): Loose {
+  clean(view, defaultViewSettings(), current);
+  return view;
 }
 
 const repair = (value: Loose, defaults: Loose) => {

@@ -27,6 +27,12 @@ import {
   keepDeviceConnections,
 } from '@/novikku/restoreConnections';
 import { dropWrongTypes } from '@/novikku/settingsTypes';
+import {
+  cleanBackupBooks,
+  cleanBookConfig,
+  isSafeEntryName,
+  takeUncleanConfigs,
+} from '@/novikku/restoreLibrary';
 
 /** Book file extensions for identifying book files in backup directories. */
 const BOOK_EXTS = new Set(Object.values(EXTS));
@@ -751,10 +757,16 @@ async function restoreLibraryEntries(
 ): Promise<{ booksAdded: number; booksUpdated: number }> {
   const { Uint8ArrayWriter } = await import('@zip.js/zip.js');
   const libraryData = await libraryEntry.getData!(new Uint8ArrayWriter());
-  const backupBooks: Book[] = JSON.parse(new TextDecoder().decode(libraryData));
+  // NVK -->
+  // const backupBooks: Book[] = JSON.parse(new TextDecoder().decode(libraryData));
+  const listedBooks: Book[] = JSON.parse(new TextDecoder().decode(libraryData));
+  // NVK <--
 
   // Load current library
   const currentBooks = await appService.loadLibraryBooks();
+  // NVK -->
+  const backupBooks = cleanBackupBooks(listedBooks, currentBooks);
+  // NVK <--
 
   const currentBooksMap = new Map<string, Book>();
   for (const book of currentBooks) {
@@ -845,6 +857,10 @@ async function restoreLibraryEntries(
   // Merged configs are written only once the book files they describe are
   // on disk, so a failed extraction leaves the current configs untouched.
   const mergedConfigs: { filename: string; json: string }[] = [];
+  // NVK -->
+  // A new book's config is extracted as it is, so check it first.
+  mergedConfigs.push(...(await takeUncleanConfigs(bulkEntries)));
+  // NVK <--
   for (const entry of configMerges) {
     tick(entry.filename);
     const data = await entry.getData!(new Uint8ArrayWriter());
@@ -855,7 +871,14 @@ async function restoreLibraryEntries(
     } catch {
       /* use empty config if current doesn't exist */
     }
-    const backupConfig: Partial<BookConfig> = JSON.parse(new TextDecoder().decode(data));
+    // NVK -->
+    // const backupConfig: Partial<BookConfig> = JSON.parse(new TextDecoder().decode(data));
+    const backupConfig = cleanBookConfig(
+      JSON.parse(new TextDecoder().decode(data)),
+      currentConfig,
+      entry.filename.slice(0, entry.filename.indexOf('/')),
+    );
+    // NVK <--
     const mergedConfig = mergeBookConfigs(currentConfig, backupConfig);
     mergedConfigs.push({ filename: entry.filename, json: JSON.stringify(mergedConfig) });
   }
@@ -935,7 +958,14 @@ export async function restoreFromBackupZip(
   }
 
   // Filter to file entries only (directories don't have getData)
-  const fileEntries = entries.filter((e) => !e.directory);
+  // NVK -->
+  // const fileEntries = entries.filter((e) => !e.directory);
+  // A refused name is left out here, so neither writer sees it. Offline audio is
+  // never part of a backup.
+  const fileEntries = entries.filter(
+    (e) => !e.directory && isSafeEntryName(e.filename) && !isAbsOfflineEntry(e.filename),
+  );
+  // NVK <--
 
   // NVK -->
   // Asked before anything from the backup is written (P0-13).
