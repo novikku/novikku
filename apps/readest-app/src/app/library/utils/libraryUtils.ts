@@ -1492,6 +1492,7 @@ export const getBookContextMenuItemIds = (
     // Share is offered for any local-or-uploaded book; the dialog uploads first
     // if the book hasn't been pushed yet.
     // NVK -->
+    // if ((book.downloadedAt || book.uploadedAt) && !isAudiobook(book)) ids.push('share');
     if (SIGN_IN_OFFERED && (book.downloadedAt || book.uploadedAt) && !isAudiobook(book))
       ids.push('share');
     // NVK <--

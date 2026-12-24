@@ -367,6 +367,7 @@ const BookDetailEdit: React.FC<BookDetailEditProps> = ({
       <div className='mt-2 flex flex-wrap items-center gap-2'>
         {/* NVK --> */}
         <AutoRetrieveButton
+          // <button
           // NVK <--
           onClick={onAutoRetrieve}
           disabled={searchLoading}
@@ -381,10 +382,12 @@ const BookDetailEdit: React.FC<BookDetailEditProps> = ({
           <span className='sm:hidden'>{_('Auto')}</span>
           <span className='hidden sm:inline'>{_('Auto-Retrieve')}</span>
           {/* NVK --> */}
+          {/* </button> */}
         </AutoRetrieveButton>
         {/* NVK <-- */}
         {/* NVK --> */}
         {/* No divider without a button before it. */}
+        {/* <div className='border-base-300 flex items-center gap-1 border-s ps-2'> */}
         <div className={clsx('flex items-center gap-1', SIGN_IN_OFFERED && DIVIDER)}>
           {/* NVK <-- */}
           <button

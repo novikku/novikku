@@ -333,6 +333,7 @@ const BookDetailView: React.FC<BookDetailViewProps> = ({
                   />
                 )}
                 {/* NVK --> */}
+                {/* {onShare && book.format !== 'M4B' && ( */}
                 {SIGN_IN_OFFERED && onShare && book.format !== 'M4B' && (
                   // NVK <--
                   <MenuItem

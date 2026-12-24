@@ -268,12 +268,14 @@ const TranslatorPopup: React.FC<TranslatorPopupProps> = ({
               !error &&
               _('Translated by {{provider}}.', {
                 // NVK -->
+                // provider: providers.find((p) => p.name === provider)?.label,
                 provider: providers.find((p) => p.name === shownProvider)?.label,
                 // NVK <--
               })}
           </div>
           <Select
             // NVK -->
+            // value={provider}
             value={shownProvider}
             // NVK <--
             onChange={handleProviderChange}

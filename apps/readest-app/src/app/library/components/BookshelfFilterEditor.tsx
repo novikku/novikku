@@ -143,6 +143,7 @@ export default function BookshelfFilterEditor({
                     {builtInFields.map((field) => (
                       <option key={field.id} value={field.id}>
                         {/* NVK --> */}
+                        {/* {_(field.label)} */}
                         {label(field.label)}
                         {/* NVK <-- */}
                       </option>
@@ -224,6 +225,7 @@ export default function BookshelfFilterEditor({
                         {getBookshelfField(child.field, child.kind)!.choices!.map((choice) => (
                           <option key={choice.value} value={choice.value}>
                             {/* NVK --> */}
+                            {/* {_(choice.label)} */}
                             {label(choice.label)}
                             {/* NVK <-- */}
                           </option>

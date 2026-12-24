@@ -470,6 +470,7 @@ export const useTTSControl = ({ bookKey, onRequestHidePanel }: UseTTSControlProp
     const handleNeedAuth = () => {
       eventDispatcher.dispatch('toast', {
         // NVK -->
+        // message: _('Please log in to use advanced TTS features'),
         message: SIGN_IN_OFFERED
           ? _('Please log in to use advanced TTS features')
           : _nvk(VOICE_UNAVAILABLE),

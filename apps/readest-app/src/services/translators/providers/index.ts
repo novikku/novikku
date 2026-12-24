@@ -44,6 +44,7 @@ export const getTranslators = (): TranslationProvider[] => {
   // NVK -->
   // One that needs a Readest sign-in is not listed. The user's own services are.
   const offered = availableTranslators.filter((t) => SIGN_IN_OFFERED || !t.authRequired);
+  // return [...availableTranslators, ...custom];
   return [...offered, ...custom];
   // NVK <--
 };

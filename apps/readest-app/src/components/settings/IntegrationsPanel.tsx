@@ -567,6 +567,7 @@ const IntegrationsPanel: React.FC = () => {
   const SendRow = SIGN_IN_OFFERED ? IntegrationRow : Nothing;
   // NVK <--
   // NVK -->
+  // if (subPage === 'notion')
   if (subPage === 'notion' && notionOffered)
     // NVK <--
     return (
@@ -602,6 +603,7 @@ const IntegrationsPanel: React.FC = () => {
     return <DataFlowPage onBack={() => setSubPage(null)} onOpenSettings={setSubPage} />;
 
   // NVK -->
+  // if (subPage === 'send')
   if (subPage === 'send' && SIGN_IN_OFFERED)
     // NVK <--
     return (
@@ -861,6 +863,7 @@ const IntegrationsPanel: React.FC = () => {
             />
             {/* NVK --> */}
             <NotionRow
+              // <IntegrationRow
               // NVK <--
               icon={RiFileList3Line}
               title={_('Notion')}
@@ -1051,6 +1054,7 @@ const IntegrationsPanel: React.FC = () => {
             />
             {/* NVK --> */}
             <SendRow
+              // <IntegrationRow
               // NVK <--
               icon={RiSendPlaneLine}
               title={_('Send to Readest')}

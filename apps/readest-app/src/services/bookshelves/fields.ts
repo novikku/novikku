@@ -170,6 +170,7 @@ export const BOOKSHELF_FIELDS: BookshelfField[] = [
     choices: [
       { value: 'local', label: _('On this device') },
       // NVK -->
+      // { value: 'cloud', label: _('In Readest Cloud') },
       { value: 'cloud', label: READEST_CLOUD_OFFERED ? _('In Readest Cloud') : IN_THE_CLOUD },
       // NVK <--
       { value: 'streaming', label: _('Streaming') },
@@ -195,6 +196,7 @@ export const BOOKSHELF_FIELDS: BookshelfField[] = [
     read: (b) => !!(b.downloadedAt || b.absDownloadedAt),
   },
   // NVK -->
+  // { id: 'uploaded', label: _('In Readest Cloud'), kind: 'boolean', read: (b) => !!b.uploadedAt },
   {
     id: 'uploaded',
     label: READEST_CLOUD_OFFERED ? _('In Readest Cloud') : IN_THE_CLOUD,
