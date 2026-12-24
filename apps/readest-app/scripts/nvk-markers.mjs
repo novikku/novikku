@@ -64,22 +64,24 @@ const stop = (message) => {
 // history: it fetches the recorded commit.
 const findBase = () => {
   const recorded = JSON.parse(fs.readFileSync(path.join(repo, RECORD), 'utf8')).commit;
-  const merged = tryGit('merge-base', 'HEAD', 'refs/remotes/upstream/main');
+  if (!tryGit('rev-parse', '--verify', '--quiet', `${recorded}^{commit}`)) {
+    stop(`Readest's commit ${recorded} is not here. Run: git fetch --depth=1 origin ${recorded}`);
+  }
+  const upstream = 'refs/remotes/upstream/main';
+  const merged = tryGit('merge-base', 'HEAD', upstream);
   const isAncestor = (commit, of) =>
     spawnSync('git', ['merge-base', '--is-ancestor', commit, of], { cwd: repo }).status === 0;
-  // A local upstream/main from before the last merge gives an older one.
+  // The local upstream/main may be from before the last merge, and so older.
+  const isKnown = () => isAncestor(recorded, upstream) || isAncestor(upstream, recorded);
+  if (tryGit('ls-tree', recorded, RECORD) || (merged && !isKnown())) {
+    stop(`${recorded} is not a commit of Readest. Correct ${RECORD}.`);
+  }
   const isStale = () => isAncestor(recorded, 'HEAD') && isAncestor(merged, recorded);
   if (merged && merged !== recorded && !isStale()) {
     stop(
       `the last Readest commit merged here is ${merged}, but the record says ${recorded}. ` +
         `Update ${RECORD}: CI compares with the commit it names.`,
     );
-  }
-  if (!tryGit('rev-parse', '--verify', '--quiet', `${recorded}^{commit}`)) {
-    stop(`Readest's commit ${recorded} is not here. Run: git fetch --depth=1 origin ${recorded}`);
-  }
-  if (tryGit('ls-tree', recorded, RECORD)) {
-    stop(`${recorded} is not a commit of Readest: it has ${RECORD}. Correct that file.`);
   }
   return recorded;
 };
@@ -194,9 +196,6 @@ const PROSE = /\.(md|txt)$/;
 /** A line without its comment signs, to find one that is kept as a comment. */
 const uncommented = (text) =>
   withoutName(text)
-    // GitHub fills in an expression in a comment of a `run:` script too, so there
-    // a kept line has a placeholder for it.
-    .replace(/\$\{\{.*?\}\}/g, '<secret>')
     .replace(/^(\s*(\{?\/\*+|\/\/+|#+|--|<!--|\*(?!\/)))*/, '')
     .replace(/(\*\/\}?|-->)\s*$/, '')
     .replace(/\s+/g, ' ')
@@ -216,7 +215,13 @@ const contains = (text, part) => {
 const findDropped = (removed, marked, file) => {
   const old = removed.map(({ text }) => uncommented(text));
   const lines = marked.map(uncommented);
-  if (!BRACES.test(file)) return removed.filter((_, i) => !lines.includes(old[i]));
+  // GitHub fills in an expression in a comment of a `run:` script too, so there a
+  // kept line may have a placeholder for it.
+  const withoutSecrets = (line) => line.replace(/\$\{\{.*?\}\}/g, '<secret>');
+  if (!BRACES.test(file))
+    return removed.filter(
+      (_, i) => !lines.includes(old[i]) && !lines.includes(withoutSecrets(old[i])),
+    );
   const asOne = (texts) => unwrapped(texts.map((key) => ({ key })));
   const wrapped = asOne(lines);
   if (contains(wrapped, asOne(old))) return [];
