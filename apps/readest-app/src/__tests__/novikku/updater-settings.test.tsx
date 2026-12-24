@@ -14,7 +14,8 @@ vi.mock('@/novikku/flags', () => ({
 }));
 vi.mock('@/context/EnvContext', () => ({
   useEnv: () => ({
-    envConfig: {},
+    // The panel saves its settings when it opens.
+    envConfig: { getAppService: async () => ({ saveSettings: async () => {} }) },
     appService: {
       isMobileApp: false,
       get hasUpdater() {
