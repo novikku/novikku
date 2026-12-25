@@ -81,7 +81,7 @@
     "file": "src/pages/api/send/fetch-url.ts",
     "found": "readest.com",
     "count": 1,
-    "reason": "User-Agent of a server route behind sign-in (Send to Readest). Phase 6."
+    "reason": "Never sent: the route answers 404 while SIGN_IN_OFFERED is off."
   },
   {
     "file": "src/services/constants.ts",

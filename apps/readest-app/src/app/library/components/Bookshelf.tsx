@@ -81,11 +81,8 @@ import { MIMETYPES, EXTS } from '@/libs/document';
 import { makeSafeFilename } from '@/utils/misc';
 import { md5Fingerprint } from '@/utils/md5';
 import { isTauriAppPlatform } from '@/services/environment';
-// NVK -->
-// import { isLocalSendEnabled } from '@/services/localsend/devicePrefs';
-import { isSendNearbyOffered } from '@/novikku/nearbyBookDrop';
-// NVK <--
 import { isLocalSendEnabled } from '@/services/localsend/devicePrefs';
+import { isSendNearbyOffered } from '@/novikku/nearbyBookDrop';
 import { splitLibraryOpenIds } from '@/utils/audiobook';
 
 import { useSpatialNavigation } from '../hooks/useSpatialNavigation';

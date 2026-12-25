@@ -115,4 +115,9 @@ describe('the thumbnail download of a catalogue', () => {
   it("leaves a User-Agent of the user's own", async () => {
     expect(await sentFor({ 'User-Agent': 'Mine/1' })).toEqual({ 'User-Agent': 'Mine/1' });
   });
+
+  // The native download sends every key it is given: two spellings are two headers.
+  it('sends only theirs when it is spelled another way', async () => {
+    expect(await sentFor({ 'user-agent': 'Mine/1' })).toEqual({ 'user-agent': 'Mine/1' });
+  });
 });
