@@ -1356,6 +1356,10 @@ jobs:
           flags=''
           if [ "$PROFILE" = debug ]; then flags=--debug; fi
           cd apps/readest-app
+          # The Xcode project's files that git ignores (ExportOptions.plist, Sources/) are
+          # made afresh; the tracked ones are then put back as committed.
+          pnpm tauri ios init --ci
+          git checkout .
           node scripts/nvk-build-env.mjs ios-ipa -- pnpm tauri ios build $flags --ci --no-sign --archive-only
           app=$(find src-tauri/gen/apple/build -type d -name '*.app' -path '*.xcarchive/Products/Applications/*' -prune | head -n 1)
           [ -n "$app" ] || { echo '::error::the archive holds no app'; exit 1; }
