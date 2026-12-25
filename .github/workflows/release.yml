@@ -9,6 +9,10 @@ permissions: read-all
 
 jobs:
   get-release:
+    # NVK -->
+    # Replaced by the nvk-* jobs below.
+    if: false
+    # NVK <--
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -56,6 +60,10 @@ jobs:
             core.setOutput('release_note', releaseNote);
 
   update-release:
+    # NVK -->
+    # Replaced by the nvk-* jobs below.
+    if: false
+    # NVK <--
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -348,6 +356,10 @@ jobs:
           # NVK <--
 
   build-tauri:
+    # NVK -->
+    # Replaced by the nvk-* jobs below.
+    if: false
+    # NVK <--
     needs: get-release
     permissions:
       contents: write
@@ -864,7 +876,11 @@ jobs:
   # desktop legs that also rewrite latest.json) never race on the asset.
   update-android-latest-json:
     needs: [get-release, build-tauri]
-    if: ${{ !cancelled() }}
+    # NVK -->
+    # Replaced by the nvk-* jobs below.
+    # if: ${{ !cancelled() }}
+    if: false
+    # NVK <--
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -928,4 +944,608 @@ jobs:
   #   with:
   #     tag: ${{ needs.get-release.outputs.release_tag }}
   #   secrets: inherit
+  # NVK <--
+
+  # NVK -->
+  # Novikku's release. The build jobs hold no signing key and cannot write to the
+  # repository; nvk-publish does both and runs no build script. A run started by
+  # hand builds for debug and publishes nothing.
+  #
+  # What the Maintainer sets up before the first release:
+  # - the environment `release`, with the Maintainer as required reviewer and
+  #   limited to v* tags, holding the secrets TAURI_SIGNING_PRIVATE_KEY,
+  #   TAURI_SIGNING_PRIVATE_KEY_PASSWORD, ANDROID_KEY_BASE64, ANDROID_KEY_ALIAS
+  #   and ANDROID_KEY_PASSWORD (optional: APPLE_CERTIFICATE,
+  #   APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY, APPLE_ID,
+  #   APPLE_PASSWORD, APPLE_TEAM_ID), and the variable NVK_LAST_INDEX_SERIAL;
+  # - the updater's public key in tauri.novikku.conf.json;
+  # - the branch `updates` with a signed empty index.signed, made in a folder of
+  #   that branch with `nvk-release-index.mjs init index.json`, `tauri signer
+  #   sign index.json` and `nvk-release-index.mjs join index.json`, and its
+  #   serial in NVK_LAST_INDEX_SERIAL;
+  # - a tag rule so that only the Maintainer creates v* tags;
+  # - the version's notes in src/novikku/release-notes.json.
+  nvk-plan:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      publish: ${{ steps.plan.outputs.publish }}
+      profile: ${{ steps.plan.outputs.profile }}
+      serial: ${{ steps.index.outputs.serial }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: setup node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: decide what this run does
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          cd apps/readest-app
+          node scripts/nvk-release-plan.mjs package.json src-tauri/tauri.novikku.conf.json src/novikku/release-notes.json >> "$GITHUB_OUTPUT"
+      # A release build is told the serial of the index as published now.
+      - name: read the serial of the published index
+        id: index
+        if: steps.plan.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/index.signed?ref=updates" > "$RUNNER_TEMP/index.signed" || {
+            echo '::error::There is no index.signed on the updates branch. Sign and publish an empty index first.'
+            exit 1
+          }
+          serial=$(node apps/readest-app/scripts/nvk-verify-signed.mjs index "$RUNNER_TEMP/index.signed" apps/readest-app/src-tauri/tauri.novikku.conf.json "$RUNNER_TEMP/index.json")
+          echo "serial=$serial" >> "$GITHUB_OUTPUT"
+
+  nvk-android:
+    needs: nvk-plan
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            targets: aarch64-linux-android
+            abi: '-t aarch64'
+          - arch: armv7
+            targets: armv7-linux-androideabi
+            abi: '-t armv7'
+          - arch: legacy
+            targets: i686-linux-android,x86_64-linux-android
+            abi: '-t i686 -t x86_64'
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/nvk-setup
+        with:
+          targets: ${{ matrix.targets }}
+          cache-key: nvk-release-android-${{ matrix.arch }}
+          android: 'true'
+      # Unsigned in a release build: nvk-publish signs it.
+      - name: build the APK
+        env:
+          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
+          VERSION: ${{ needs.nvk-plan.outputs.version }}
+          PROFILE: ${{ needs.nvk-plan.outputs.profile }}
+          SERIAL: ${{ needs.nvk-plan.outputs.serial }}
+          ARCH: ${{ matrix.arch }}
+          ABI: ${{ matrix.abi }}
+        run: |
+          if [ -n "$SERIAL" ]; then export NVK_RELEASE_SERIAL="$SERIAL"; fi
+          flags=''
+          if [ "$PROFILE" = debug ]; then flags=--debug; fi
+          cd apps/readest-app
+          rm -rf src-tauri/gen/android
+          pnpm tauri android init
+          pnpm tauri icon ../../data/icons/novikku-icon.png
+          git checkout .
+          node scripts/nvk-build-env.mjs github -- pnpm tauri android build $flags --apk $ABI
+          apk=$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -n 1)
+          unzip -q "$apk" -d "$RUNNER_TEMP/app"
+          mkdir "$RUNNER_TEMP/files"
+          cp "$apk" "$RUNNER_TEMP/files/Novikku_${VERSION}_${ARCH}.apk"
+      - uses: ./.github/actions/nvk-check
+        with:
+          channel: github
+          app: ${{ runner.temp }}/app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nvk-release-android-${{ matrix.arch }}
+          path: ${{ runner.temp }}/files/*
+          if-no-files-found: error
+          retention-days: 7
+
+  nvk-linux:
+    needs: nvk-plan
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            targets: x86_64-unknown-linux-gnu
+            deb: amd64
+            appimage: amd64
+            rpm: x86_64
+          - os: ubuntu-22.04-arm
+            targets: aarch64-unknown-linux-gnu
+            deb: arm64
+            appimage: aarch64
+            rpm: aarch64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/nvk-setup
+        with:
+          targets: ${{ matrix.targets }}
+          cache-key: nvk-release-linux-${{ matrix.rpm }}
+      # The next three steps are those of the switched-off build-tauri above,
+      # where they are explained.
+      - name: install the CEF tauri CLI from readest/tauri
+        run: |
+          set -euo pipefail
+          rev=6beeb209b5514f597a26f48b7a5b9fe4c59b5f12
+          marker="$HOME/.cargo/bin/.cargo-tauri-rev"
+          if [ -x "$HOME/.cargo/bin/cargo-tauri" ] && [ "$(cat "$marker" 2>/dev/null)" = "$rev" ]; then
+            echo "cargo-tauri at $rev already installed"
+            exit 0
+          fi
+          cargo install tauri-cli --git https://github.com/readest/tauri --rev "$rev" --locked --force
+          echo "$rev" > "$marker"
+      - name: install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libasound2-dev libclang-dev g++ libfontconfig-dev libgtk-3-dev libwebkit2gtk-4.1 libwebkit2gtk-4.1-dev libjavascriptcoregtk-4.1 libjavascriptcoregtk-4.1-dev gir1.2-javascriptcoregtk-4.1 gir1.2-webkit2-4.1 libappindicator3-dev librsvg2-dev patchelf xdg-utils
+      - name: stage CEF AppImage runtime libraries
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y libnss3 libpulse0 libspeechd2 libxkbcommon-x11-0
+          nss_dir=$(dirname "$(ls /usr/lib/*-linux-gnu/nss/libsoftokn3.so)")
+          lib_dir=${nss_dir%/nss}
+          sudo cp -f --remove-destination "$nss_dir"/*.so "$lib_dir/"
+          conf=apps/readest-app/src-tauri/tauri.conf.json
+          jq --arg d "$lib_dir" '.bundle.linux.appimage.files += {
+              "/usr/lib/libspeechd.so.2": ($d + "/libspeechd.so.2"),
+              "/usr/lib/libxkbcommon-x11.so.0": ($d + "/libxkbcommon-x11.so.0")
+            }' "$conf" > "$conf.tmp" && mv "$conf.tmp" "$conf"
+      - name: build the deb, rpm and AppImage
+        env:
+          TAURI_CEF_CARGO: '1'
+          STRACE_MODE: '0'
+          NODE_OPTIONS: '--max-old-space-size=8192'
+          VERSION: ${{ needs.nvk-plan.outputs.version }}
+          PROFILE: ${{ needs.nvk-plan.outputs.profile }}
+          SERIAL: ${{ needs.nvk-plan.outputs.serial }}
+          DEB: ${{ matrix.deb }}
+          APPIMAGE_ARCH: ${{ matrix.appimage }}
+          RPM: ${{ matrix.rpm }}
+        run: |
+          if [ -n "$SERIAL" ]; then export NVK_RELEASE_SERIAL="$SERIAL"; fi
+          flags=''
+          if [ "$PROFILE" = debug ]; then flags=--debug; fi
+          cd apps/readest-app
+          node scripts/nvk-build-env.mjs github -- pnpm tauri build $flags --config src-tauri/nvk-unsigned.conf.json
+          cd "../../target/$PROFILE/bundle"
+          dpkg-deb -x deb/*.deb "$RUNNER_TEMP/app"
+          mkdir "$RUNNER_TEMP/files"
+          cp appimage/*.AppImage "$RUNNER_TEMP/files/Novikku_${VERSION}_${APPIMAGE_ARCH}.AppImage"
+          cp deb/*.deb "$RUNNER_TEMP/files/Novikku_${VERSION}_${DEB}.deb"
+          cp rpm/*.rpm "$RUNNER_TEMP/files/Novikku_${VERSION}_${RPM}.rpm"
+      - name: verify the AppImage bundle contents
+        env:
+          PROFILE: ${{ needs.nvk-plan.outputs.profile }}
+        run: |
+          set -euo pipefail
+          lib="target/$PROFILE/bundle/appimage/Novikku.AppDir/lib"
+          for so in libsoftokn3.so libfreeblpriv3.so libnssckbi.so libsqlite3.so.0 \
+                    libpulse.so.0 libspeechd.so.2 libxkbcommon-x11.so.0; do
+            [ -e "$lib/$so" ] || { echo "::error::$so is missing from the AppImage bundle"; exit 1; }
+          done
+          ls "$lib"/pulseaudio/libpulsecommon-*.so > /dev/null 2>&1 \
+            || { echo "::error::libpulsecommon is missing from the AppImage bundle"; exit 1; }
+          grep -qx '+/pulseaudio' "$lib/lib.path" \
+            || { echo "::error::lib.path does not cover lib/pulseaudio, so libpulse cannot load"; exit 1; }
+          [ -e "${lib%/lib}/bin/00-no-userns-prompt.hook" ] \
+            || { echo "::error::the no-userns-prompt hook is missing from the AppImage bundle"; exit 1; }
+      - uses: ./.github/actions/nvk-check
+        with:
+          channel: github
+          app: ${{ runner.temp }}/app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nvk-release-linux-${{ matrix.rpm }}
+          path: ${{ runner.temp }}/files/*
+          if-no-files-found: error
+          retention-days: 7
+
+  nvk-windows:
+    needs: nvk-plan
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            targets: x86_64-pc-windows-msvc
+          - arch: arm64
+            targets: aarch64-pc-windows-msvc
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/nvk-setup
+        with:
+          targets: ${{ matrix.targets }}
+          cache-key: nvk-release-windows-${{ matrix.arch }}
+      - name: build the installer
+        shell: bash
+        env:
+          VERSION: ${{ needs.nvk-plan.outputs.version }}
+          PROFILE: ${{ needs.nvk-plan.outputs.profile }}
+          SERIAL: ${{ needs.nvk-plan.outputs.serial }}
+          ARCH: ${{ matrix.arch }}
+          TARGET: ${{ matrix.targets }}
+        run: |
+          if [ -n "$SERIAL" ]; then export NVK_RELEASE_SERIAL="$SERIAL"; fi
+          flags=''
+          if [ "$PROFILE" = debug ]; then flags=--debug; fi
+          cd apps/readest-app
+          node scripts/nvk-build-env.mjs github -- pnpm tauri build $flags --target "$TARGET" --bundles nsis --config src-tauri/nvk-unsigned.conf.json
+          built="../../target/$TARGET/$PROFILE"
+          mkdir ../../nvk-files ../../nvk-app
+          cp "$built"/bundle/nsis/*-setup.exe "../../nvk-files/Novikku_${VERSION}_${ARCH}-setup.exe"
+          cp "$built/novikku.exe" ../../nvk-app/
+      - uses: ./.github/actions/nvk-check
+        with:
+          channel: github
+          app: ${{ github.workspace }}/nvk-app
+      # Not bundled, so that the program is not marked as installed by NSIS. The
+      # old one is removed first: the bundler wrote that mark into it.
+      - name: build the portable program
+        shell: bash
+        env:
+          NEXT_PUBLIC_PORTABLE_APP: 'true'
+          VERSION: ${{ needs.nvk-plan.outputs.version }}
+          PROFILE: ${{ needs.nvk-plan.outputs.profile }}
+          SERIAL: ${{ needs.nvk-plan.outputs.serial }}
+          ARCH: ${{ matrix.arch }}
+          TARGET: ${{ matrix.targets }}
+        run: |
+          if [ -n "$SERIAL" ]; then export NVK_RELEASE_SERIAL="$SERIAL"; fi
+          flags=''
+          if [ "$PROFILE" = debug ]; then flags=--debug; fi
+          built="target/$TARGET/$PROFILE"
+          rm -f "$built/novikku.exe" nvk-app/novikku.exe
+          cd apps/readest-app
+          node scripts/nvk-build-env.mjs github -- pnpm tauri build $flags --target "$TARGET" --no-bundle
+          cd ../..
+          cp "$built/novikku.exe" "nvk-files/Novikku_${VERSION}_${ARCH}-portable.exe"
+          cp "$built/novikku.exe" nvk-app/
+      - uses: ./.github/actions/nvk-check
+        with:
+          channel: github
+          app: ${{ github.workspace }}/nvk-app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nvk-release-windows-${{ matrix.arch }}
+          path: nvk-files/*
+          if-no-files-found: error
+          retention-days: 7
+
+  nvk-macos:
+    needs: nvk-plan
+    permissions:
+      contents: read
+    runs-on: macos-latest
+    # For the Apple secrets, when there are any. None when nothing is published:
+    # the environment takes release tags only.
+    environment: ${{ needs.nvk-plan.outputs.publish == 'true' && 'release' || '' }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/nvk-setup
+        with:
+          targets: x86_64-apple-darwin,aarch64-apple-darwin
+          cache-key: nvk-release-macos
+      # Without an Apple certificate the app is signed ad hoc and not notarised.
+      - name: build the universal app
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          NOTARY_ID: ${{ secrets.APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          VERSION: ${{ needs.nvk-plan.outputs.version }}
+          PROFILE: ${{ needs.nvk-plan.outputs.profile }}
+          SERIAL: ${{ needs.nvk-plan.outputs.serial }}
+        run: |
+          # Tauri takes an empty value for a certificate, so only set ones go on.
+          if [ -n "$CERTIFICATE" ]; then
+            export APPLE_CERTIFICATE="$CERTIFICATE" APPLE_CERTIFICATE_PASSWORD="$CERTIFICATE_PASSWORD"
+            export APPLE_SIGNING_IDENTITY="$SIGNING_IDENTITY"
+            if [ -n "$NOTARY_ID" ]; then
+              export APPLE_ID="$NOTARY_ID" APPLE_PASSWORD="$NOTARY_PASSWORD" APPLE_TEAM_ID="$TEAM_ID"
+            fi
+          else
+            export APPLE_SIGNING_IDENTITY=-
+          fi
+          unset CERTIFICATE CERTIFICATE_PASSWORD SIGNING_IDENTITY NOTARY_ID NOTARY_PASSWORD TEAM_ID
+          if [ -n "$SERIAL" ]; then export NVK_RELEASE_SERIAL="$SERIAL"; fi
+          flags=''
+          if [ "$PROFILE" = debug ]; then flags=--debug; fi
+          cd apps/readest-app
+          node scripts/nvk-build-env.mjs github -- pnpm tauri build $flags --target universal-apple-darwin --bundles app,dmg --config src-tauri/nvk-unsigned.conf.json
+          bundle="../../target/universal-apple-darwin/$PROFILE/bundle"
+          mkdir "$RUNNER_TEMP/files"
+          COPYFILE_DISABLE=1 tar -C "$bundle/macos" -czf "$RUNNER_TEMP/files/Novikku_${VERSION}_universal.app.tar.gz" Novikku.app
+          cp "$bundle"/dmg/*.dmg "$RUNNER_TEMP/files/Novikku_${VERSION}_universal.dmg"
+      - uses: ./.github/actions/nvk-check
+        with:
+          channel: github
+          app: ${{ github.workspace }}/target/universal-apple-darwin/${{ needs.nvk-plan.outputs.profile }}/bundle/macos/Novikku.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nvk-release-macos
+          path: ${{ runner.temp }}/files/*
+          if-no-files-found: error
+          retention-days: 7
+
+  nvk-ipa:
+    needs: nvk-plan
+    permissions:
+      contents: read
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/nvk-setup
+        with:
+          targets: aarch64-apple-ios
+          cache-key: nvk-release-ios
+      - name: build the unsigned IPA
+        env:
+          VERSION: ${{ needs.nvk-plan.outputs.version }}
+          PROFILE: ${{ needs.nvk-plan.outputs.profile }}
+          SERIAL: ${{ needs.nvk-plan.outputs.serial }}
+        run: |
+          if [ -n "$SERIAL" ]; then export NVK_RELEASE_SERIAL="$SERIAL"; fi
+          flags=''
+          if [ "$PROFILE" = debug ]; then flags=--debug; fi
+          cd apps/readest-app
+          node scripts/nvk-build-env.mjs ios-ipa -- pnpm tauri ios build $flags --ci --no-sign --archive-only
+          app=$(find src-tauri/gen/apple/build -type d -name '*.app' -path '*.xcarchive/Products/Applications/*' -prune | head -n 1)
+          [ -n "$app" ] || { echo '::error::the archive holds no app'; exit 1; }
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" "$RUNNER_TEMP/files"
+          cp -R "$app" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa"
+          zip -qry "$RUNNER_TEMP/files/Novikku_${VERSION}_aarch64.ipa" Payload
+      - uses: ./.github/actions/nvk-check
+        with:
+          channel: ios-ipa
+          app: ${{ runner.temp }}/ipa/Payload
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nvk-release-ipa
+          path: ${{ runner.temp }}/files/*
+          if-no-files-found: error
+          retention-days: 7
+
+  # Signs and publishes. It installs with --ignore-scripts, restores no cache and
+  # builds nothing.
+  nvk-publish:
+    needs: [nvk-plan, nvk-android, nvk-linux, nvk-windows, nvk-macos, nvk-ipa]
+    if: needs.nvk-plan.outputs.publish == 'true' && needs.nvk-plan.outputs.profile == 'release'
+    environment: release
+    concurrency:
+      group: nvk-release-index
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      # For actions/attest-build-provenance.
+      id-token: write
+      attestations: write
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      OVERLAY: ${{ github.workspace }}/apps/readest-app/src-tauri/tauri.novikku.conf.json
+      APP: ${{ github.workspace }}/apps/readest-app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: setup node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: stop unless everything needed to sign is there
+        env:
+          HAS_UPDATER_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+          HAS_ANDROID_KEY: ${{ secrets.ANDROID_KEY_BASE64 != '' }}
+          HAS_ANDROID_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS != '' }}
+          HAS_ANDROID_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD != '' }}
+          HAS_LAST_SERIAL: ${{ vars.NVK_LAST_INDEX_SERIAL != '' }}
+        run: |
+          missing=()
+          [ "$HAS_UPDATER_KEY" = true ] || missing+=(TAURI_SIGNING_PRIVATE_KEY)
+          [ "$HAS_ANDROID_KEY" = true ] || missing+=(ANDROID_KEY_BASE64)
+          [ "$HAS_ANDROID_ALIAS" = true ] || missing+=(ANDROID_KEY_ALIAS)
+          [ "$HAS_ANDROID_PASSWORD" = true ] || missing+=(ANDROID_KEY_PASSWORD)
+          [ "$HAS_LAST_SERIAL" = true ] || missing+=(NVK_LAST_INDEX_SERIAL)
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Not set in the release environment: ${missing[*]}. Nothing was published."
+            exit 1
+          fi
+
+      # From the API, not the raw address, which a cache may answer. The serial
+      # is compared with the one the Maintainer noted after the last publication,
+      # which a writer to the branch cannot change.
+      - name: verify the published index
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SERIAL: ${{ vars.NVK_LAST_INDEX_SERIAL }}
+        run: |
+          mkdir index
+          cd index
+          gh api "repos/$GITHUB_REPOSITORY/contents/index.signed?ref=updates" > blob.json || {
+            echo '::error::There is no index.signed on the updates branch. Nothing was published.'
+            exit 1
+          }
+          jq -r .content blob.json | base64 -d > index.signed
+          jq -r .sha blob.json > sha
+          serial=$(node "$APP/scripts/nvk-verify-signed.mjs" index index.signed "$OVERLAY" index.json)
+          if [ "$serial" != "$SERIAL" ]; then
+            echo "::error::The published index has serial $serial, not NVK_LAST_INDEX_SERIAL. Nothing was published."
+            exit 1
+          fi
+          if ! jq -e --arg v "${TAG#v}" 'all(.releases[]; .version != $v)' index.json > /dev/null; then
+            echo '::error::The index lists this version already, and its files must not change. Nothing was published.'
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: nvk-release-*
+          merge-multiple: true
+          path: release
+
+      - name: sign the APKs
+        env:
+          ANDROID_KEY_BASE64: ${{ secrets.ANDROID_KEY_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          base64 -d <<< "$ANDROID_KEY_BASE64" > "$RUNNER_TEMP/keystore.jks"
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner"
+          for apk in release/*.apk; do
+            "$apksigner" sign --ks "$RUNNER_TEMP/keystore.jks" --ks-key-alias "$ANDROID_KEY_ALIAS" \
+              --ks-pass env:ANDROID_KEY_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+              --v4-signing-enabled false "$apk"
+            "$apksigner" verify "$apk"
+          done
+          rm "$RUNNER_TEMP/keystore.jks"
+
+      # Each signature is checked with the key in the apps: a secret that is not
+      # its other half stops the release here.
+      - name: sign the update files
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          for file in release/*; do
+            node "$APP/node_modules/@tauri-apps/cli/tauri.js" signer sign "$PWD/$file" > /dev/null
+            node "$APP/scripts/nvk-verify-signed.mjs" file "$file" "$OVERLAY"
+          done
+
+      - name: attest the release files
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: release/*
+
+      - name: upload the files to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: .github/scripts/retry.sh gh release upload "$TAG" release/* --clobber
+
+      # The hashes are of the files as the release serves them.
+      - name: write latest.json and add the release to the index
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SERIAL: ${{ vars.NVK_LAST_INDEX_SERIAL }}
+        run: |
+          set -euo pipefail
+          .github/scripts/retry.sh gh release download "$TAG" --dir published --pattern 'Novikku_*' --clobber
+          diff -rq release published
+          notes="$APP/src/novikku/release-notes.json"
+          platforms=$(node "$APP/scripts/nvk-release-manifest.mjs" "${TAG#v}" published latest.json "$notes")
+          listed=$(node "$APP/scripts/nvk-release-notes.mjs" args "${TAG#v}" "$notes")
+          mapfile -t platform_args <<< "$platforms"
+          mapfile -t note_args <<< "$listed"
+          cd index
+          node "$APP/scripts/nvk-release-index.mjs" add index.json \
+            --expect-serial="$SERIAL" \
+            --version="${TAG#v}" \
+            --expect-version="$(node -p "require('$APP/package.json').version")" \
+            --date="$(date -u +%F)" \
+            "${platform_args[@]}" "${note_args[@]}"
+
+      - name: sign the index
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          cd index
+          node "$APP/node_modules/@tauri-apps/cli/tauri.js" signer sign index.json > /dev/null
+          node "$APP/scripts/nvk-release-index.mjs" join index.json
+          node "$APP/scripts/nvk-verify-signed.mjs" index index.signed "$OVERLAY" checked.json
+          cmp index.json checked.json
+
+      # The release and its latest.json first: the index names them.
+      - name: publish latest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: .github/scripts/retry.sh gh release upload "$TAG" latest.json --clobber
+
+      # With the old file's sha, so a change in between makes this fail.
+      - name: publish the index
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base64 -w 0 index/index.signed > index/content
+          jq -n --rawfile content index/content --rawfile sha index/sha --arg message "release index: $TAG" \
+            '{message: $message, branch: "updates", sha: ($sha | rtrimstr("\n")), content: $content}' |
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/index.signed" --input - > /dev/null
+          serial=$(jq .serial index/index.json)
+          echo "Published. Now set the variable NVK_LAST_INDEX_SERIAL of the release environment to $serial." |
+            tee -a "$GITHUB_STEP_SUMMARY"
+
+      # `pnpm update-metadata` would take Readest's notes. The Maintainer commits
+      # the file from the artifact.
+      - name: write the notes into appdata.xml
+        run: |
+          cd "$APP"
+          node scripts/nvk-release-notes.mjs appdata "${TAG#v}" src/novikku/release-notes.json "$(date -u +%F)" ../../data/metainfo/appdata.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appdata
+          path: data/metainfo/appdata.xml*
+          retention-days: 30
   # NVK <--

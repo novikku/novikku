@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   copyFileSync,
   existsSync,
@@ -140,6 +140,7 @@ const TRIGGERS: Record<string, string[]> = {
   'nix-build.yml': ['workflow_dispatch'],
   'nix-deps-check.yml': ['workflow_dispatch'],
   'nix-update-inputs.yml': ['workflow_dispatch'],
+  'nvk-builds.yml': ['workflow_call'],
   'pr-gate.yml': ['workflow_dispatch'],
   'pull-request.yml': ['pull_request', 'push'],
   'release.yml': ['release', 'workflow_dispatch'],
@@ -174,10 +175,15 @@ const OFF: Record<string, string[]> = {
   'nix-build.yml': ['tests'],
   'pull-request.yml': ['nix_flake_check'],
   'release.yml': [
+    // Replaced by the nvk-* jobs.
+    'get-release',
+    'update-release',
     'build-koreader-plugin',
     'build-calibre-plugin',
     'build-crosspoint-plugin',
     'build-browser-extension',
+    'build-tauri',
+    'update-android-latest-json',
   ],
   'upload-to-r2.yml': ['upload-to-r2'],
   'vercel-merge.yml': ['build_and_deploy'],
@@ -189,6 +195,7 @@ const offJobs = (all: Workflows) =>
       return off.length ? [[file, off.map(([id]) => id)]] : [];
     }),
   );
+const CALLS = ['pull-request.yml nvk_builds'];
 /** Jobs that are another workflow. A switched-off one could stay. */
 const jobCalls = (all: Workflows) =>
   Object.entries(all).flatMap(([file, workflow]) =>
@@ -263,8 +270,8 @@ describe('switched-off jobs', () => {
     expect(offJobs(workflows)).toEqual(OFF);
   });
 
-  it('are needed by no job that runs, and nothing calls a workflow', () => {
-    expect(jobCalls(workflows)).toEqual([]);
+  it('are needed by no job that runs, and only our builds are called', () => {
+    expect(jobCalls(workflows)).toEqual(CALLS);
   });
 
   it('leave no other job that builds a companion', () => {
@@ -363,7 +370,7 @@ describe('the checks see', () => {
       'release.yml',
       (text) => `${text}\n  upload-to-r2:\n    uses: ./.github/workflows/upload-to-r2.yml\n`,
     );
-    expect(jobCalls(all)).toEqual(['release.yml upload-to-r2']);
+    expect(jobCalls(all)).toEqual([...CALLS, 'release.yml upload-to-r2']);
   });
 
   it.each([
@@ -600,5 +607,231 @@ describe.skipIf(process.platform === 'win32')('upload-sourcemaps', () => {
 
   it('uploads to our own organisation', () => {
     expect(upload({ ...token, SENTRY_ORG: 'ours', SENTRY_PROJECT: 'ours' })).toBe('ours\nours\n');
+  });
+});
+
+// What runs: the jobs of a workflow that are not switched off.
+const live = (all = workflows) =>
+  Object.entries(all).flatMap(([file, workflow]) =>
+    jobsOf(workflow)
+      .filter(([, job]) => job['if'] !== 'false')
+      .map(([id, job]) => ({ file, id, job, where: `${file} ${id}` })),
+  );
+const BUILD = /\btauri (?:android |ios )?build\b/g;
+const WRAPPED = /nvk-build-env\.mjs (?:github|foss|ios-ipa|"\$CHANNEL") -- (?:\\\n\s*)?pnpm $/;
+const runOf = (step: Mapping) => code(String(step['run'] ?? ''));
+const builds = (step: Mapping) => new RegExp(BUILD.source).test(runOf(step));
+const CHECK = './.github/actions/nvk-check';
+
+/** Build commands that do not name their channel, and jobs that skip the checks. */
+const unwrapped = (all = workflows) =>
+  live(all).flatMap(({ where, job }) =>
+    stepsOf(job).flatMap((step) => {
+      if (String(step['uses']).startsWith('tauri-apps/tauri-action')) return [where];
+      const run = runOf(step);
+      return [...run.matchAll(BUILD)]
+        .filter((found) => !WRAPPED.test(run.slice(0, found.index)))
+        .map(() => where);
+    }),
+  );
+const unchecked = (all = workflows) =>
+  live(all)
+    .filter(({ job }) => {
+      const steps = stepsOf(job);
+      const built = steps.findLastIndex(builds);
+      if (built < 0) return false;
+      const checked = steps.findIndex((step, i) => i > built && step['uses'] === CHECK);
+      const uploaded = steps.findIndex((step) =>
+        String(step['uses']).startsWith('actions/upload-artifact'),
+      );
+      return checked < 0 || (uploaded >= 0 && uploaded < checked);
+    })
+    .map(({ where }) => where);
+
+describe('builds', () => {
+  const names = () =>
+    live()
+      .filter(({ job }) => stepsOf(job).some(builds))
+      .map(({ where }) => where);
+
+  it('are these', () => {
+    expect(names().sort()).toEqual([
+      'android-e2e.yml android-e2e',
+      'nvk-builds.yml android',
+      'nvk-builds.yml ipa',
+      'nvk-builds.yml macos',
+      'release.yml nvk-android',
+      'release.yml nvk-ipa',
+      'release.yml nvk-linux',
+      'release.yml nvk-macos',
+      'release.yml nvk-windows',
+      'try-appimage.yml appimage',
+    ]);
+  });
+
+  it('go through nvk-build-env.mjs with a channel named', () => {
+    expect(unwrapped()).toEqual([]);
+  });
+
+  // Readest's .gitignore leaves out `tauri.*.conf.json`: a file that is only on
+  // this machine is not there in CI.
+  it('name only config files that are committed', () => {
+    const named = live().flatMap(({ job }) =>
+      stepsOf(job).flatMap((step) =>
+        [...runOf(step).matchAll(/--config (src-tauri\/[\w.-]+\.json)/g)].map(([, path]) => path!),
+      ),
+    );
+    expect(named.length).toBeGreaterThan(0);
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
+    ) as NodeJS.ProcessEnv;
+    const tracked = execFileSync('git', ['ls-files', '--', ...named], {
+      cwd: APP_ROOT,
+      env,
+      encoding: 'utf8',
+    });
+    expect(tracked.trim().split('\n').sort()).toEqual([...new Set(named)].sort());
+  });
+
+  it('are each followed by the checks, before anything is uploaded', () => {
+    expect(unchecked()).toEqual([]);
+  });
+
+  it.each([
+    ['a build with no channel', '      - run: pnpm tauri build', unwrapped],
+    [
+      'a build with no check',
+      '      - run: node scripts/nvk-build-env.mjs github -- pnpm tauri build',
+      unchecked,
+    ],
+  ])('see %s', (_what, steps, find) => {
+    expect(find(withSteps(steps))).toContain('pull-request.yml added');
+  });
+
+  it('pull requests get an APK of each updater setting, an IPA and a macOS app', () => {
+    const jobs = Object.fromEntries(jobsOf(workflows['nvk-builds.yml']!));
+    const matrix = (jobs['android']!['strategy'] as Mapping)['matrix'] as Mapping;
+    expect((matrix['include'] as Mapping[]).map((leg) => leg['channel'])).toEqual([
+      'github',
+      'foss',
+    ]);
+    const text = JSON.stringify(workflows['nvk-builds.yml']);
+    expect(text).not.toMatch(/\bsecrets\b/);
+  });
+
+  it.each(['absent', 'built', 'embedded'])('the check action runs nvk-check-%s.mjs', (name) => {
+    expect(read('actions/nvk-check/action.yml')).toContain(`node scripts/nvk-check-${name}.mjs`);
+  });
+
+  it.skipIf(process.platform === 'win32').each([
+    ['passes', 'NVK: fine', 0],
+    ['fails', 'NVK: no source tree, so the copy check did not run', 1],
+  ])('the check action %s on "%s"', (_what, said, status) => {
+    const action = parseYaml(read('actions/nvk-check/action.yml')) as Mapping;
+    const [step] = (action['runs'] as Mapping)['steps'] as Mapping[];
+    const root = tempDir();
+    writeFileSync(join(root, 'node'), `#!/bin/sh\necho "${said}"\n`, { mode: 0o755 });
+    const run = spawnSync('bash', ['-e', '-c', String(step!['run'])], {
+      cwd: root,
+      env: {
+        PATH: `${root}:${process.env['PATH']}`,
+        CHANNEL: 'github',
+        APP: 'x',
+      } as unknown as NodeJS.ProcessEnv,
+    });
+    expect(run.status).toBe(status);
+  });
+});
+
+describe('the release', () => {
+  const jobs = () => Object.fromEntries(jobsOf(workflows['release.yml']!));
+  const publish = () => jobs()['nvk-publish']!;
+  const PUBLISH = /gh release upload|gh api (?:-X|--method) PUT/;
+
+  it('publishes only for a release, of a release profile, on the release environment', () => {
+    expect(publish()['if']).toBe(
+      "needs.nvk-plan.outputs.publish == 'true' && needs.nvk-plan.outputs.profile == 'release'",
+    );
+    expect(publish()['environment']).toBe('release');
+  });
+
+  it('writes to the repository and holds the updater key in that job alone', () => {
+    const writers = live().filter(
+      ({ file, job }) =>
+        file === 'release.yml' && (job['permissions'] as Mapping)?.['contents'] === 'write',
+    );
+    expect(writers.map(({ id }) => id)).toEqual(['nvk-publish']);
+    const keyed = live().filter(({ job }) =>
+      /TAURI_SIGNING_PRIVATE_KEY|ANDROID_KEY_BASE64/.test(JSON.stringify(job)),
+    );
+    expect(keyed.map(({ where }) => where)).toEqual(['release.yml nvk-publish']);
+  });
+
+  const SIGNING = [
+    'HAS_UPDATER_KEY',
+    'HAS_ANDROID_KEY',
+    'HAS_ANDROID_ALIAS',
+    'HAS_ANDROID_PASSWORD',
+    'HAS_LAST_SERIAL',
+  ];
+  const gate = () =>
+    stepsOf(publish()).findIndex((step) => runOf(step).includes('HAS_UPDATER_KEY'));
+
+  it('checks for the signing secrets before it publishes anything', () => {
+    const first = stepsOf(publish()).findIndex((step) => PUBLISH.test(runOf(step)));
+    expect(gate()).toBeGreaterThanOrEqual(0);
+    expect(first).toBeGreaterThan(gate());
+  });
+
+  it.skipIf(process.platform === 'win32').each(['', ...SIGNING])(
+    'stops, and says why, when %s is not set',
+    (missing) => {
+      const step = stepsOf(publish())[gate()]!;
+      const env = Object.fromEntries(SIGNING.map((name) => [name, String(name !== missing)]));
+      const run = spawnSync('bash', ['-e', '-c', String(step['run'])], {
+        encoding: 'utf8',
+        env: { PATH: process.env['PATH'], ...env } as unknown as NodeJS.ProcessEnv,
+      });
+      expect(run.status).toBe(missing ? 1 : 0);
+      if (missing) expect(run.stdout).toContain('Nothing was published');
+    },
+  );
+
+  it('verifies the index before add and after join, with the expected serial', () => {
+    const script = stepsOf(publish()).map(runOf).join('\n');
+    const order = [
+      'nvk-verify-signed.mjs" index',
+      'gh release upload',
+      'nvk-release-index.mjs" add',
+      '--expect-serial="$SERIAL"',
+      '--expect-version="$(node -p',
+      'signer sign index.json',
+      'nvk-release-index.mjs" join',
+      'nvk-verify-signed.mjs" index',
+      'latest.json --clobber',
+      'gh api -X PUT',
+    ];
+    let at = 0;
+    for (const text of order) {
+      const next = script.indexOf(text, at);
+      expect(next, text).toBeGreaterThanOrEqual(at);
+      at = next + 1;
+    }
+  });
+
+  it('marks the portable build in its environment', () => {
+    const step = stepsOf(jobs()['nvk-windows']!).find((s) => runOf(s).includes('--no-bundle'))!;
+    expect((step['env'] as Mapping)['NEXT_PUBLIC_PORTABLE_APP']).toBe('true');
+  });
+
+  it('names no server, bucket, project or profile of Readest, and no crash or usage key', () => {
+    const named = live()
+      .filter(({ file }) => ['release.yml', 'nvk-builds.yml'].includes(file))
+      .filter(({ job }) =>
+        /readest\.com|readest\/readest|releases\/latest|RELEASE_R2|SENTRY|POSTHOG|SUPABASE|nonestore/i.test(
+          JSON.stringify(stepsOf(job).map((step) => ({ ...step, run: runOf(step) }))),
+        ),
+      );
+    expect(named.map(({ where }) => where)).toEqual([]);
   });
 });

@@ -1,0 +1,68 @@
+# The toolchain of a Novikku app build. The job checks the repository out first.
+name: Set up a Novikku build
+description: pnpm, Node, the dependencies, Rust and its cache, and for Android the SDK and NDK
+inputs:
+  targets:
+    description: Rust targets, comma separated
+    required: true
+  cache-key:
+    description: Key of the Rust cache
+    required: true
+  android:
+    description: Set to true for an Android build
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: initialize git submodules
+      shell: bash
+      run: git submodule update --init --recursive
+
+    - name: setup pnpm
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+    - name: setup node
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
+      with:
+        node-version: 24
+        cache: pnpm
+
+    - name: setup Java
+      if: inputs.android == 'true'
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: 'zulu'
+        java-version: '17'
+
+    - name: setup Android SDK
+      if: inputs.android == 'true'
+      uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+      with:
+        packages: 'platform-tools'
+
+    - name: install NDK
+      if: inputs.android == 'true'
+      shell: bash
+      run: sdkmanager "ndk;28.2.13676358"
+
+    - name: install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile --prefer-offline
+
+    - name: copy pdfjs-dist and simplecc-dist to public directory
+      shell: bash
+      run: pnpm --filter @readest/readest-app setup-vendors
+
+    - name: install Rust stable
+      uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+      with:
+        targets: ${{ inputs.targets }}
+
+    - name: allow long paths in cargo git checkouts (Windows only)
+      if: runner.os == 'Windows'
+      shell: bash
+      run: git config --global core.longpaths true
+
+    - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+      with:
+        key: ${{ inputs.cache-key }}

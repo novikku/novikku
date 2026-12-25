@@ -172,6 +172,17 @@ jobs:
         working-directory: apps/readest.koplugin/native/localsend-bin
         run: cargo test
 
+  # NVK -->
+  # The Android, iOS and macOS builds of nvk-builds.yml.
+  nvk_builds:
+    needs: gate
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/nvk-builds.yml
+  # NVK <--
+
   build_web_app:
     needs: gate
     # Pinned: our Playwright (1.60) has no Chromium build for ubuntu26.04,
