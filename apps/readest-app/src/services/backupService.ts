@@ -29,6 +29,7 @@ import {
 import { dropWrongTypes } from '@/novikku/settingsTypes';
 import {
   cleanBackupBooks,
+  groupByFolder,
   isSafeEntryName,
   mergedContent,
   prepareBookConfigs,
@@ -834,6 +835,7 @@ async function restoreLibraryEntries(
   // Folders are made once everything is planned; each row as it was, null for a new book.
   const folders = new Set<string>();
   const before = new Map<string, Book | null>();
+  const filesOf = groupByFolder(fileEntries);
   // NVK <--
 
   for (const backupBook of backupBooks) {
@@ -841,7 +843,10 @@ async function restoreLibraryEntries(
     const bookDir = backupBook.hash;
 
     // Get all file entries for this book's directory
-    const bookFileEntries = fileEntries.filter((e) => e.filename.startsWith(`${bookDir}/`));
+    // NVK -->
+    // const bookFileEntries = fileEntries.filter((e) => e.filename.startsWith(`${bookDir}/`));
+    const bookFileEntries = filesOf(bookDir);
+    // NVK <--
 
     // NVK -->
     if (!before.has(bookDir)) before.set(bookDir, existingBook ? { ...existingBook } : null);
@@ -882,7 +887,10 @@ async function restoreLibraryEntries(
   for (const hash of orphanHashes) {
     const existingBook = currentBooksMap.get(hash);
     if (existingBook && !existingBook.deletedAt) continue;
-    const orphanEntries = fileEntries.filter((e) => e.filename.startsWith(`${hash}/`));
+    // NVK -->
+    // const orphanEntries = fileEntries.filter((e) => e.filename.startsWith(`${hash}/`));
+    const orphanEntries = filesOf(hash);
+    // NVK <--
     // Find the book file by extension, right under the hash dir: a recording
     // paired with the book is in a folder below it.
     const bookEntry = orphanEntries.find((e) => {

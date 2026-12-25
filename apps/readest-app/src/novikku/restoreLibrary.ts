@@ -242,6 +242,24 @@ export async function mergedContent(
 }
 
 /**
+ * The entries of each folder. Grouped once: looking through every entry for
+ * each book takes minutes for a large library, with the window frozen.
+ */
+export function groupByFolder(entries: FileEntry[]): (folder: string) => FileEntry[] {
+  const folders = new Map<string, FileEntry[]>();
+  for (const entry of entries) {
+    const name = entry.filename;
+    const at = name.indexOf('/');
+    if (at < 0) continue;
+    const folder = name.slice(0, at);
+    const group = folders.get(folder);
+    if (group) group.push(entry);
+    else folders.set(folder, [entry]);
+  }
+  return (folder) => folders.get(folder) ?? [];
+}
+
+/**
  * Takes every book's config out of the entries to be extracted, and returns
  * what writes it once all the other files are in place: the checked config of
  * the backup, else the one the device had, else none. The config on disk is
@@ -267,17 +285,20 @@ export async function prepareBookConfigs(
     configs.set(hash!, entry);
     return false;
   });
-  entries.splice(0, entries.length, ...keep);
+  // One at a time: a large library holds more entries than a call takes arguments.
+  entries.length = 0;
+  for (const entry of keep) entries.push(entry);
 
   type Write = { path: string; content: () => Promise<string | ArrayBuffer | null> };
   const writes: Write[] = [];
   const unmerged: Write[] = [];
+  const written = new Set(merged.map((config) => config.filename));
   for (const hash of hashes) {
     const path = `${hash}/config.json`;
     const before = (await appService.exists(path, 'Books'))
       ? ((await appService.readFile(path, 'Books', 'text')) as string)
       : null;
-    if (merged.some((config) => config.filename === path)) {
+    if (written.has(path)) {
       unmerged.push({ path, content: async () => before });
       continue;
     }
