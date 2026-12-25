@@ -53,5 +53,8 @@
   "Another app or a web page sent this link. Novikku will open it to save the page.": "Μια άλλη εφαρμογή ή μια ιστοσελίδα έστειλε αυτόν τον σύνδεσμο. Το Novikku θα τον ανοίξει για να αποθηκεύσει τη σελίδα.",
   "Save page": "Αποθήκευση σελίδας",
   "Novikku does not open addresses on a private network": "Το Novikku δεν ανοίγει διευθύνσεις σε ιδιωτικό δίκτυο",
-  "Open image": "Άνοιγμα εικόνας"
+  "Open image": "Άνοιγμα εικόνας",
+  "feeds on a private network": "ροές σε ιδιωτικό δίκτυο",
+  "The address of this page could not be found": "Δεν βρέθηκε η διεύθυνση αυτής της σελίδας",
+  "Novikku opens links from other apps only over https": "Το Novikku ανοίγει συνδέσμους από άλλες εφαρμογές μόνο μέσω https"
 }

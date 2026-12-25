@@ -55,5 +55,8 @@
   "Another app or a web page sent this link. Novikku will open it to save the page.": "To povezavo je poslala druga aplikacija ali spletna stran. Novikku jo bo odprl, da shrani stran.",
   "Save page": "Shrani stran",
   "Novikku does not open addresses on a private network": "Novikku ne odpira naslovov v zasebnem omrežju",
-  "Open image": "Odpri sliko"
+  "Open image": "Odpri sliko",
+  "feeds on a private network": "viri v zasebnem omrežju",
+  "The address of this page could not be found": "Naslova te strani ni bilo mogoče najti",
+  "Novikku opens links from other apps only over https": "Novikku povezave iz drugih aplikacij odpira samo prek https"
 }

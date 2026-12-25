@@ -54,5 +54,8 @@
   "Another app or a web page sent this link. Novikku will open it to save the page.": "אפליקציה אחרת או דף אינטרנט שלחו את הקישור הזה. Novikku יפתח אותו כדי לשמור את הדף.",
   "Save page": "שמירת הדף",
   "Novikku does not open addresses on a private network": "Novikku אינו פותח כתובות ברשת פרטית",
-  "Open image": "פתיחת התמונה"
+  "Open image": "פתיחת התמונה",
+  "feeds on a private network": "עדכונים ברשת פרטית",
+  "The address of this page could not be found": "הכתובת של הדף הזה לא נמצאה",
+  "Novikku opens links from other apps only over https": "Novikku פותח קישורים מאפליקציות אחרות רק דרך https"
 }

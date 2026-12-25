@@ -52,5 +52,8 @@
   "Another app or a web page sent this link. Novikku will open it to save the page.": "其他應用程式或網頁傳送了此連結。Novikku 將開啟它以儲存頁面。",
   "Save page": "儲存頁面",
   "Novikku does not open addresses on a private network": "Novikku 不會開啟私人網路中的位址",
-  "Open image": "開啟圖片"
+  "Open image": "開啟圖片",
+  "feeds on a private network": "私人網路中的訂閱來源",
+  "The address of this page could not be found": "找不到此頁面的位址",
+  "Novikku opens links from other apps only over https": "Novikku 僅透過 https 開啟來自其他應用程式的連結"
 }

@@ -230,6 +230,8 @@ export function useConnectionsQuestion(isOpen: boolean) {
         return _nvk('sync and update choices');
       case 'networkPaths':
         return _nvk('files on network shares');
+      case 'privateFeeds':
+        return _nvk('feeds on a private network');
     }
   };
   const pending = useRef<QuestionProps['answer'] | null>(null);

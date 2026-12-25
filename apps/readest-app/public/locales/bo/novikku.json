@@ -52,5 +52,8 @@
   "Another app or a web page sent this link. Novikku will open it to save the page.": "ཉེར་སྤྱོད་གཞན་ཞིག་གམ་དྲ་ངོས་ཤིག་གིས་སྦྲེལ་ཐག་འདི་བསྐུར་བྱུང་། ཤོག་ངོས་ཉར་བར་ Novikku ཡིས་དེ་ཁ་ཕྱེ་ངེས།",
   "Save page": "ཤོག་ངོས་ཉར་བ།",
   "Novikku does not open addresses on a private network": "Novikku ཡིས་སྒེར་གྱི་དྲ་རྒྱའི་ས་གནས་ཁ་མི་ཕྱེ།",
-  "Open image": "པར་རིས་ཁ་ཕྱེ།"
+  "Open image": "པར་རིས་ཁ་ཕྱེ།",
+  "feeds on a private network": "སྒེར་གྱི་དྲ་རྒྱའི་ནང་གི་ཕྱི་དྲིལ།",
+  "The address of this page could not be found": "ཤོག་ངོས་འདིའི་ས་གནས་རྙེད་མ་བྱུང་།",
+  "Novikku opens links from other apps only over https": "Novikku ཡིས་ཉེར་སྤྱོད་གཞན་གྱི་སྦྲེལ་ཐག་ https བརྒྱུད་ནས་མ་གཏོགས་ཁ་མི་ཕྱེ།"
 }

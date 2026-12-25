@@ -53,5 +53,8 @@
   "Another app or a web page sent this link. Novikku will open it to save the page.": "வேறொரு செயலி அல்லது வலைப்பக்கம் இந்த இணைப்பை அனுப்பியது. பக்கத்தைச் சேமிக்க Novikku இதைத் திறக்கும்.",
   "Save page": "பக்கத்தைச் சேமி",
   "Novikku does not open addresses on a private network": "தனிப்பட்ட பிணைய முகவரிகளை Novikku திறக்காது",
-  "Open image": "படத்தைத் திற"
+  "Open image": "படத்தைத் திற",
+  "feeds on a private network": "தனிப்பட்ட பிணையத்தின் ஊட்டங்கள்",
+  "The address of this page could not be found": "இந்தப் பக்கத்தின் முகவரியைக் கண்டறிய முடியவில்லை",
+  "Novikku opens links from other apps only over https": "பிற செயலிகளின் இணைப்புகளை Novikku https வழியாக மட்டுமே திறக்கும்"
 }

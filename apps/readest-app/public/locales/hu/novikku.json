@@ -53,5 +53,8 @@
   "Another app or a web page sent this link. Novikku will open it to save the page.": "Egy másik alkalmazás vagy weboldal küldte ezt a hivatkozást. A Novikku megnyitja, hogy mentse az oldalt.",
   "Save page": "Oldal mentése",
   "Novikku does not open addresses on a private network": "A Novikku nem nyit meg magánhálózati címeket",
-  "Open image": "Kép megnyitása"
+  "Open image": "Kép megnyitása",
+  "feeds on a private network": "magánhálózati hírcsatornák",
+  "The address of this page could not be found": "Az oldal címe nem található",
+  "Novikku opens links from other apps only over https": "A Novikku más alkalmazások hivatkozásait csak https-en nyitja meg"
 }

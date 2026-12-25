@@ -54,5 +54,8 @@
   "Another app or a web page sent this link. Novikku will open it to save the page.": "O altă aplicație sau o pagină web a trimis acest link. Novikku îl va deschide pentru a salva pagina.",
   "Save page": "Salvează pagina",
   "Novikku does not open addresses on a private network": "Novikku nu deschide adrese dintr-o rețea privată",
-  "Open image": "Deschide imaginea"
+  "Open image": "Deschide imaginea",
+  "feeds on a private network": "fluxuri dintr-o rețea privată",
+  "The address of this page could not be found": "Adresa acestei pagini nu a fost găsită",
+  "Novikku opens links from other apps only over https": "Novikku deschide linkurile din alte aplicații numai prin https"
 }

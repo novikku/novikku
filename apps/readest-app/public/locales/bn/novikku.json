@@ -53,5 +53,8 @@
   "Another app or a web page sent this link. Novikku will open it to save the page.": "অন্য কোনো অ্যাপ বা ওয়েব পৃষ্ঠা এই লিঙ্কটি পাঠিয়েছে। পৃষ্ঠাটি সংরক্ষণ করতে Novikku এটি খুলবে।",
   "Save page": "পৃষ্ঠা সংরক্ষণ করুন",
   "Novikku does not open addresses on a private network": "Novikku ব্যক্তিগত নেটওয়ার্কের ঠিকানা খোলে না",
-  "Open image": "ছবি খুলুন"
+  "Open image": "ছবি খুলুন",
+  "feeds on a private network": "ব্যক্তিগত নেটওয়ার্কের ফিড",
+  "The address of this page could not be found": "এই পৃষ্ঠার ঠিকানা খুঁজে পাওয়া যায়নি",
+  "Novikku opens links from other apps only over https": "Novikku অন্য অ্যাপের লিঙ্ক শুধু https দিয়ে খোলে"
 }

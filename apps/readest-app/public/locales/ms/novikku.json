@@ -52,5 +52,8 @@
   "Another app or a web page sent this link. Novikku will open it to save the page.": "Aplikasi lain atau halaman web menghantar pautan ini. Novikku akan membukanya untuk menyimpan halaman.",
   "Save page": "Simpan halaman",
   "Novikku does not open addresses on a private network": "Novikku tidak membuka alamat pada rangkaian peribadi",
-  "Open image": "Buka imej"
+  "Open image": "Buka imej",
+  "feeds on a private network": "suapan pada rangkaian peribadi",
+  "The address of this page could not be found": "Alamat halaman ini tidak ditemui",
+  "Novikku opens links from other apps only over https": "Novikku hanya membuka pautan daripada aplikasi lain melalui https"
 }

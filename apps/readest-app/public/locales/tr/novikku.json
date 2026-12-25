@@ -53,5 +53,8 @@
   "Another app or a web page sent this link. Novikku will open it to save the page.": "Bu bağlantıyı başka bir uygulama veya bir web sayfası gönderdi. Novikku sayfayı kaydetmek için bağlantıyı açacak.",
   "Save page": "Sayfayı kaydet",
   "Novikku does not open addresses on a private network": "Novikku özel ağdaki adresleri açmaz",
-  "Open image": "Görseli aç"
+  "Open image": "Görseli aç",
+  "feeds on a private network": "özel ağdaki akışlar",
+  "The address of this page could not be found": "Bu sayfanın adresi bulunamadı",
+  "Novikku opens links from other apps only over https": "Novikku diğer uygulamalardan gelen bağlantıları yalnızca https ile açar"
 }

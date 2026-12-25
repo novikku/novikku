@@ -57,5 +57,8 @@
   "Another app or a web page sent this link. Novikku will open it to save the page.": "أرسل تطبيق آخر أو صفحة ويب هذا الرابط. سيفتحه Novikku لحفظ الصفحة.",
   "Save page": "حفظ الصفحة",
   "Novikku does not open addresses on a private network": "لا يفتح Novikku العناوين الموجودة على شبكة خاصة",
-  "Open image": "فتح الصورة"
+  "Open image": "فتح الصورة",
+  "feeds on a private network": "خلاصات على شبكة خاصة",
+  "The address of this page could not be found": "تعذّر العثور على عنوان هذه الصفحة",
+  "Novikku opens links from other apps only over https": "لا يفتح Novikku الروابط الواردة من تطبيقات أخرى إلا عبر https"
 }

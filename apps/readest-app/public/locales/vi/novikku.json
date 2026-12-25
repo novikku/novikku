@@ -53,5 +53,8 @@
   "Another app or a web page sent this link. Novikku will open it to save the page.": "Một ứng dụng khác hoặc một trang web đã gửi liên kết này. Novikku sẽ mở liên kết để lưu trang.",
   "Save page": "Lưu trang",
   "Novikku does not open addresses on a private network": "Novikku không mở địa chỉ trong mạng riêng",
-  "Open image": "Mở hình ảnh"
+  "Open image": "Mở hình ảnh",
+  "feeds on a private network": "nguồn cấp trong mạng riêng",
+  "The address of this page could not be found": "Không tìm thấy địa chỉ của trang này",
+  "Novikku opens links from other apps only over https": "Novikku chỉ mở liên kết từ ứng dụng khác qua https"
 }

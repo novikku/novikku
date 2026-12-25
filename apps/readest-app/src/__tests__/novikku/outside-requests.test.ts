@@ -14,6 +14,7 @@ vi.mock('@/services/environment', async (importOriginal) => ({
 import { probeAuth } from '@/app/opds/utils/opdsReq';
 import { buildOpdsAudioUrl } from '@/services/opds/audioStream';
 import { fetchAndParseFeed, fetchFeedText } from '@/services/rss/feedClient';
+import { guardedFetchText } from '@/services/rss/feedGuardedFetch';
 import { buildAbsMediaUrl } from '@/utils/audiobook';
 import { tlsFetch } from '@/utils/tls';
 
@@ -72,21 +73,62 @@ describe('the media address of an Audiobookshelf server', () => {
 });
 
 describe('a feed', () => {
-  it.each([
-    'http://192.168.1.1/feed',
-    'http://127.0.0.1:8080/',
-    'http://nas.local/rss',
-    'file:///a',
-  ])('is not asked for at %s', async (url) => {
-    await expect(fetchFeedText(url)).rejects.toThrow(/Blocked/);
-    expect(requested()).toEqual([]);
+  const PRIVATE = 'http://192.168.1.5/feed';
+  const PUBLIC = 'https://example.com/feed';
+  const FEED =
+    '<rss version="2.0"><channel><title>A feed</title><item><title>One</title><link>https://example.com/1</link></item></channel></rss>';
+  const answers = (by: Record<string, string>) =>
+    httpFetch.mockImplementation(async (url: string) =>
+      by[url]!.startsWith('<')
+        ? new Response(by[url])
+        : new Response(null, { status: 302, headers: { Location: by[url]! } }),
+    );
+  const page = (href: string) =>
+    `<!doctype html><link rel="alternate" type="application/rss+xml" href="${href}">`;
+
+  it('of the user works on their own network', async () => {
+    answers({ [PRIVATE]: FEED });
+    expect((await fetchAndParseFeed(PRIVATE)).title).toBe('A feed');
   });
 
-  it('is not asked for at a private address that a page names', async () => {
-    const page =
-      '<!doctype html><link rel="alternate" type="application/rss+xml" href="http://10.0.0.1/feed">';
-    httpFetch.mockImplementation(async () => new Response(page));
-    await expect(fetchAndParseFeed('https://example.com/')).rejects.toThrow(/Blocked/);
-    expect(requested()).toEqual(['https://example.com/']);
+  it('on their own network may lead to another place there', async () => {
+    answers({ [PRIVATE]: 'http://nas.local/rss', 'http://nas.local/rss': FEED });
+    expect((await fetchAndParseFeed(PRIVATE)).title).toBe('A feed');
+  });
+
+  it.each([
+    'http://192.168.1.1/',
+    'http://localhost:8080/',
+    'http://[64:ff9b::a00:1]/',
+    'https://web.readest.com/x',
+  ])('of a public site is not followed to %s', async (location) => {
+    for (const fetchText of [fetchFeedText, guardedFetchText]) {
+      httpFetch.mockClear();
+      answers({ [PUBLIC]: location, [location]: FEED });
+      await expect(fetchText(PUBLIC)).rejects.toThrow(/Blocked host|Readest's web site/);
+      expect(requested()).toEqual([PUBLIC]);
+    }
+  });
+
+  it('is followed to another public site', async () => {
+    answers({ [PUBLIC]: 'https://feeds.example.net/a', 'https://feeds.example.net/a': FEED });
+    expect(await fetchFeedText(PUBLIC)).toBe(FEED);
+    expect(await guardedFetchText(PUBLIC)).toBe(FEED);
+  });
+
+  it('is not asked for at a private address that a public page names', async () => {
+    answers({ [PUBLIC]: page('http://10.0.0.1/feed') });
+    await expect(fetchAndParseFeed(PUBLIC)).rejects.toThrow(/Blocked host/);
+    expect(requested()).toEqual([PUBLIC]);
+  });
+
+  it('is asked for at the address that a page on the same network names', async () => {
+    answers({ [PRIVATE]: page('http://192.168.1.5/rss'), 'http://192.168.1.5/rss': FEED });
+    expect((await fetchAndParseFeed(PRIVATE)).title).toBe('A feed');
+  });
+
+  it('is only asked for over http', async () => {
+    await expect(fetchFeedText('file:///a')).rejects.toThrow(/Blocked scheme/);
+    expect(requested()).toEqual([]);
   });
 });
