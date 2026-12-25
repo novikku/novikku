@@ -32,6 +32,7 @@ const record = (fields: Record<string, string> = {}) =>
     ...DEAD,
     posthog: 'unset',
     sentry: 'unset',
+    selfhosted: 'true',
     ...fields,
   })
     .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
@@ -361,6 +362,8 @@ describe('scripts/nvk-check-built.mjs', () => {
     ['web', ''],
     ['posthog', 'set'],
     ['sentry', 'set'],
+    // Without it, features that run on the device ask for an account.
+    ['selfhosted', 'unset'],
   ])('fails when the build resolved %s to "%s"', (field, value) => {
     const result = check({ [OUT]: bundle(record({ [field]: value })) });
     expect(result.status).not.toBe(0);
