@@ -357,11 +357,12 @@ Run all of these from `apps/readest-app`, after the merge commit
 
 | # | Command | Expected | When it fails |
 |---|---|---|---|
-| 1 | `pnpm nvk:markers` | `all marked` | Mark our change, keeping Readest's line as a comment; a listed JSON or text file needs its row in `docs/novikku/upstream-services.md` section 6, and if Readest moved or renamed a listed file, update its path there. For `upstream.json`, see below the table |
+| 1 | `pnpm nvk:markers` | `all marked` | Mark our change, keeping Readest's line as a comment; a listed JSON or text file needs its row in `docs/novikku/upstream-services.md` section 6, and if Readest moved or renamed a listed file, update its path there. Complaints about fingerprints are expected here, where Readest changed a listed file near our edits: row 3 settles them. For `upstream.json`, see below the table |
 | 2 | `node scripts/nvk-listed-diff.mjs $OURS` | `0 of N listed files ... differ` | It shows how our changes to the section 6 files differ from before the merge, which the lint can't see. `no longer: +…` is an edit of ours that was lost: put it back. `now: +…` is new: rename it, undo it, or record it in the section 6 row. A changed `-` line means Readest changed a line we replace: check our value still fits. A name renamed with a suffix or in another script also shows: say so in the report. It can't show a lost name (Readest's app ID, binary name or opener address back in place): the audit of step 5 does |
-| 3 | tests A, below | all pass | See the next table |
-| 4 | `pnpm format:check` and `pnpm lint` | clean | Format only files the fork changed |
-| 5 | `NODE_OPTIONS=--no-experimental-webstorage pnpm test --run` | all pass | See below |
+| 3 | `pnpm nvk:markers --write`, only once row 2 has shown that our edits survived; then `git diff src/novikku/listed-fingerprints.json`, and commit that file on the merge branch, with the merge | Changed lines only for listed files that Readest changed or that you edited for row 2, and `pnpm nvk:markers` now says `all marked` | It records whatever the files hold now, a lost edit too: never run it before row 2 is settled. A changed line for any other file is an edit nobody has looked at: find it |
+| 4 | tests A, below | all pass | See the next table |
+| 5 | `pnpm format:check` and `pnpm lint` | clean | Format only files the fork changed |
+| 6 | `NODE_OPTIONS=--no-experimental-webstorage pnpm test --run` | all pass | See below |
 
 When the lint says the recorded commit `is not a commit of Readest`, check that
 `upstream.json` names `$TARGET`'s commit (`git rev-parse $TARGET^{commit}`), and
@@ -423,7 +424,7 @@ as a rebrand problem. A Readest test that expects Readest's name, artwork,
 address or app ID is changed to expect ours, not deleted, and the change to the
 test is marked.
 
-Run the audit and checks 1 and 2 once more at the end.
+Run the audit and checks 1 and 2 once more at the end. If that led to another edit of a listed file, do check 3 again.
 
 ## 8. Commit and report
 
