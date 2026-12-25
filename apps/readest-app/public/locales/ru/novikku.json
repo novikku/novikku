@@ -50,5 +50,21 @@
   "The version you are using was withdrawn, and there is no other yet.": "Версия, которой вы пользуетесь, отозвана, а другой пока нет.",
   "This is an urgent update.": "Это срочное обновление.",
   "From the release list of {{date}}": "Из списка выпусков от {{date}}",
-  "Open the download page": "Открыть страницу загрузки"
+  "Open the download page": "Открыть страницу загрузки",
+  "Restore finished with problems": "Восстановление завершено с проблемами",
+  "Not restored because they are damaged in the backup: {{files}}": "Не восстановлены, так как повреждены в резервной копии: {{files}}",
+  "This backup file is too large to restore.": "Этот файл резервной копии слишком велик для восстановления.",
+  "This backup file holds too many files to restore.": "В этом файле резервной копии слишком много файлов для восстановления.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._one": "Не удалось полностью восстановить {{count}} книгу: их файлы в резервной копии слишком велики.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._few": "Не удалось полностью восстановить {{count}} книги: их файлы в резервной копии слишком велики.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._many": "Не удалось полностью восстановить {{count}} книг: их файлы в резервной копии слишком велики.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "Не удалось полностью восстановить {{count}} книги: их файлы в резервной копии слишком велики.",
+  "Not restored because they are too large: {{files}}": "Не восстановлены, так как слишком велики: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "Резервное копирование завершается. Отменить его уже нельзя.",
+  "Finishing the restore. It can no longer be cancelled.": "Восстановление завершается. Отменить его уже нельзя.",
+  "This backup is damaged and can't be restored.": "Эта резервная копия повреждена, и восстановить её нельзя.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "Не удалось полностью восстановить {{count}} книгу: их файлы в резервной копии повреждены. Эти файлы не записаны.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._few": "Не удалось полностью восстановить {{count}} книги: их файлы в резервной копии повреждены. Эти файлы не записаны.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._many": "Не удалось полностью восстановить {{count}} книг: их файлы в резервной копии повреждены. Эти файлы не записаны.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Не удалось полностью восстановить {{count}} книги: их файлы в резервной копии повреждены. Эти файлы не записаны."
 }

@@ -48,5 +48,17 @@
   "The version you are using was withdrawn, and there is no other yet.": "Die von Ihnen verwendete Version wurde zurückgezogen, und es gibt noch keine andere.",
   "This is an urgent update.": "Dies ist ein dringendes Update.",
   "From the release list of {{date}}": "Aus der Versionsliste vom {{date}}",
-  "Open the download page": "Downloadseite öffnen"
+  "Open the download page": "Downloadseite öffnen",
+  "Restore finished with problems": "Wiederherstellung mit Problemen abgeschlossen",
+  "Not restored because they are damaged in the backup: {{files}}": "Nicht wiederhergestellt, weil sie in der Sicherung beschädigt sind: {{files}}",
+  "This backup file is too large to restore.": "Diese Sicherungsdatei ist zu groß zum Wiederherstellen.",
+  "This backup file holds too many files to restore.": "Diese Sicherungsdatei enthält zu viele Dateien zum Wiederherstellen.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._one": "{{count}} Buch konnte nicht vollständig wiederhergestellt werden, weil seine Dateien in der Sicherung zu groß sind.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} Bücher konnten nicht vollständig wiederhergestellt werden, weil ihre Dateien in der Sicherung zu groß sind.",
+  "Not restored because they are too large: {{files}}": "Nicht wiederhergestellt, weil sie zu groß sind: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "Die Sicherung wird abgeschlossen. Sie kann nicht mehr abgebrochen werden.",
+  "Finishing the restore. It can no longer be cancelled.": "Die Wiederherstellung wird abgeschlossen. Sie kann nicht mehr abgebrochen werden.",
+  "This backup is damaged and can't be restored.": "Diese Sicherung ist beschädigt und kann nicht wiederhergestellt werden.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} Buch konnte nicht vollständig wiederhergestellt werden, weil seine Dateien in der Sicherung beschädigt sind. Diese Dateien wurden nicht geschrieben.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} Bücher konnten nicht vollständig wiederhergestellt werden, weil ihre Dateien in der Sicherung beschädigt sind. Diese Dateien wurden nicht geschrieben."
 }

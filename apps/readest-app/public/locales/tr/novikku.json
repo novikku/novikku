@@ -48,5 +48,17 @@
   "The version you are using was withdrawn, and there is no other yet.": "Kullandığınız sürüm geri çekildi ve henüz başka sürüm yok.",
   "This is an urgent update.": "Bu acil bir güncellemedir.",
   "From the release list of {{date}}": "{{date}} tarihli sürüm listesinden",
-  "Open the download page": "İndirme sayfasını aç"
+  "Open the download page": "İndirme sayfasını aç",
+  "Restore finished with problems": "Geri yükleme sorunlarla tamamlandı",
+  "Not restored because they are damaged in the backup: {{files}}": "Yedekte bozuk oldukları için geri yüklenmedi: {{files}}",
+  "This backup file is too large to restore.": "Bu yedek dosyası geri yüklenemeyecek kadar büyük.",
+  "This backup file holds too many files to restore.": "Bu yedek dosyası geri yüklenemeyecek kadar çok dosya içeriyor.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._one": "Yedekteki dosyaları çok büyük olduğu için {{count}} kitap tam olarak geri yüklenemedi.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "Yedekteki dosyaları çok büyük olduğu için {{count}} kitap tam olarak geri yüklenemedi.",
+  "Not restored because they are too large: {{files}}": "Çok büyük oldukları için geri yüklenmedi: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "Yedekleme tamamlanıyor. Artık iptal edilemez.",
+  "Finishing the restore. It can no longer be cancelled.": "Geri yükleme tamamlanıyor. Artık iptal edilemez.",
+  "This backup is damaged and can't be restored.": "Bu yedek bozuk olduğu için geri yüklenemiyor.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "Yedekteki dosyaları bozuk olduğu için {{count}} kitap tam olarak geri yüklenemedi. Bu dosyalar yazılmadı.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Yedekteki dosyaları bozuk olduğu için {{count}} kitap tam olarak geri yüklenemedi. Bu dosyalar yazılmadı."
 }

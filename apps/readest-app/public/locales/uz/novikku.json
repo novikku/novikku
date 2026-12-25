@@ -48,5 +48,17 @@
   "The version you are using was withdrawn, and there is no other yet.": "Siz foydalanayotgan versiya qaytarib olingan, boshqasi esa hali yo‘q.",
   "This is an urgent update.": "Bu shoshilinch yangilanish.",
   "From the release list of {{date}}": "{{date}} sanali relizlar ro‘yxatidan",
-  "Open the download page": "Yuklab olish sahifasini ochish"
+  "Open the download page": "Yuklab olish sahifasini ochish",
+  "Restore finished with problems": "Tiklash muammolar bilan tugadi",
+  "Not restored because they are damaged in the backup: {{files}}": "Zaxira nusxada shikastlangani uchun tiklanmadi: {{files}}",
+  "This backup file is too large to restore.": "Bu zaxira fayli tiklash uchun juda katta.",
+  "This backup file holds too many files to restore.": "Bu zaxira faylida tiklash uchun juda ko‘p fayl bor.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._one": "Zaxira nusxadagi fayllari juda katta bo‘lgani uchun {{count}} ta kitob to‘liq tiklanmadi.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "Zaxira nusxadagi fayllari juda katta bo‘lgani uchun {{count}} ta kitob to‘liq tiklanmadi.",
+  "Not restored because they are too large: {{files}}": "Juda katta bo‘lgani uchun tiklanmadi: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "Zaxiralash yakunlanmoqda. Endi bekor qilib bo‘lmaydi.",
+  "Finishing the restore. It can no longer be cancelled.": "Tiklash yakunlanmoqda. Endi bekor qilib bo‘lmaydi.",
+  "This backup is damaged and can't be restored.": "Bu zaxira nusxa shikastlangan va uni tiklab bo‘lmaydi.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "Zaxira nusxadagi fayllari shikastlangani uchun {{count}} ta kitob to‘liq tiklanmadi. O‘sha fayllar yozilmadi.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Zaxira nusxadagi fayllari shikastlangani uchun {{count}} ta kitob to‘liq tiklanmadi. O‘sha fayllar yozilmadi."
 }

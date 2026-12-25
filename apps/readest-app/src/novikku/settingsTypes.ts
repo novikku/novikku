@@ -4,6 +4,7 @@
  * default where a file has something else in place of an object or a list.
  */
 import { defaultSettings, defaultViewSettings } from './restoreDefaults';
+import { dropLongTexts } from './restoreText';
 import { isObject, type Loose } from './restoreValues';
 import type { SystemSettings } from '@/types/settings';
 
@@ -51,6 +52,7 @@ const clean = (value: Loose, defaults: unknown, own: unknown) => {
 export function dropWrongTypes<T>(backup: T, current: SystemSettings): T {
   if (!isObject(backup)) return {} as T;
   dropBrokenRows(backup);
+  dropLongTexts(backup);
   // Bookshelf rows are checked against their own schema when they are merged.
   const { bookshelves, ...rest } = backup;
   clean(rest, defaultSettings(), current);
@@ -59,6 +61,7 @@ export function dropWrongTypes<T>(backup: T, current: SystemSettings): T {
 
 /** A book's own view settings without the values of the wrong type. */
 export function dropWrongViewTypes(view: Loose, current: Loose): Loose {
+  dropLongTexts(view);
   clean(view, defaultViewSettings(), current);
   return view;
 }

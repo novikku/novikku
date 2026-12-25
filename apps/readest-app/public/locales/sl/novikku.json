@@ -50,5 +50,21 @@
   "The version you are using was withdrawn, and there is no other yet.": "Različica, ki jo uporabljate, je bila umaknjena, druge pa še ni.",
   "This is an urgent update.": "To je nujna posodobitev.",
   "From the release list of {{date}}": "S seznama izdaj z dne {{date}}",
-  "Open the download page": "Odpri stran za prenos"
+  "Open the download page": "Odpri stran za prenos",
+  "Restore finished with problems": "Obnovitev je končana s težavami",
+  "Not restored because they are damaged in the backup: {{files}}": "Ni obnovljeno, ker je v varnostni kopiji poškodovano: {{files}}",
+  "This backup file is too large to restore.": "Ta datoteka varnostne kopije je prevelika za obnovitev.",
+  "This backup file holds too many files to restore.": "Ta datoteka varnostne kopije vsebuje preveč datotek za obnovitev.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._one": "{{count}} knjige ni bilo mogoče v celoti obnoviti, ker so datoteke v varnostni kopiji prevelike.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._two": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker so datoteke v varnostni kopiji prevelike.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._few": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker so datoteke v varnostni kopiji prevelike.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker so datoteke v varnostni kopiji prevelike.",
+  "Not restored because they are too large: {{files}}": "Ni obnovljeno, ker je preveliko: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "Zaključevanje varnostne kopije. Preklic ni več mogoč.",
+  "Finishing the restore. It can no longer be cancelled.": "Zaključevanje obnovitve. Preklic ni več mogoč.",
+  "This backup is damaged and can't be restored.": "Ta varnostna kopija je poškodovana in je ni mogoče obnoviti.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} knjige ni bilo mogoče v celoti obnoviti, ker so datoteke v varnostni kopiji poškodovane. Te datoteke niso bile zapisane.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._two": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker so datoteke v varnostni kopiji poškodovane. Te datoteke niso bile zapisane.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._few": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker so datoteke v varnostni kopiji poškodovane. Te datoteke niso bile zapisane.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker so datoteke v varnostni kopiji poškodovane. Te datoteke niso bile zapisane."
 }

@@ -1,0 +1,142 @@
+/**
+ * What a restore could not take from the files of a backup (P0-20a). A file
+ * that does not match the archive's checksum is never written, and a book it
+ * belongs to does not count as restored.
+ */
+import type { FileEntry } from '@zip.js/zip.js';
+import type { Book } from '@/types/book';
+import type { AppService } from '@/types/system';
+import { getLocalBookFilename } from '@/utils/book';
+import { stubNvkTranslation as _nvk } from './i18nStub';
+import { translateNvk } from './i18nNamespace';
+import { isOverLimit, tooLargeError } from './restoreLimits';
+
+export interface RestoreProblemSummary {
+  /** Books with a damaged file. */
+  damagedBooks: number;
+  /** Damaged files that belong to no book. */
+  damagedFiles: string[];
+  /** Books with a file over its size limit. */
+  oversizeBooks: number;
+  /** Files over their size limit that belong to no book. */
+  oversizeFiles: string[];
+}
+
+const DAMAGED = _nvk("This backup is damaged and can't be restored.");
+
+export const damagedError = () => new Error(translateNvk(DAMAGED));
+
+/** The book folder an entry is in, none for a file at the root. */
+const folderOf = (name: string) => (name.includes('/') ? name.slice(0, name.indexOf('/')) : '');
+
+export class RestoreProblems {
+  private damaged = new Set<string>();
+  private oversize = new Set<string>();
+
+  /**
+   * A name the archive holds twice is refused with every entry that has it: the
+   * two readers would not agree on which one counts. The native one looks a name
+   * up by its bytes, which the page may read as two different names.
+   */
+  refuseRepeated(entries: { filename: string; rawFilename?: Uint8Array }[]): void {
+    const names = new Set<string>();
+    const ofBytes = new Map<string, string>();
+    for (const { filename, rawFilename } of entries) {
+      if (names.has(filename)) this.damaged.add(filename);
+      names.add(filename);
+      if (!rawFilename) continue;
+      const bytes = String(rawFilename);
+      const first = ofBytes.get(bytes);
+      if (first === undefined) ofBytes.set(bytes, filename);
+      else this.damaged.add(first).add(filename);
+    }
+  }
+
+  /** The entries the restore may read: no refused name, and within their size limit. */
+  usable<T extends { filename: string; uncompressedSize: number }>(entries: T[]): T[] {
+    for (const { filename, uncompressedSize } of entries) {
+      if (isOverLimit(filename, uncompressedSize)) this.oversize.add(filename);
+    }
+    return entries.filter(({ filename }) => !this.has(filename));
+  }
+
+  /** Why nothing of a backup can be restored. */
+  unusableError(): Error {
+    return this.damaged.size ? damagedError() : tooLargeError();
+  }
+
+  /** The bytes of an entry; when it can't be read it is noted, and the backup said to be damaged. */
+  async readOrThrow(entry: FileEntry): Promise<Uint8Array> {
+    const { Uint8ArrayWriter } = await import('@zip.js/zip.js');
+    try {
+      // The reader is opened to check each entry against its checksum.
+      return await entry.getData!(new Uint8ArrayWriter());
+    } catch (error) {
+      console.warn(`Damaged in the backup: ${entry.filename}`, error);
+      this.damaged.add(entry.filename);
+      throw damagedError();
+    }
+  }
+
+  /** `readOrThrow`, or undefined for a damaged entry. */
+  read(entry: FileEntry): Promise<Uint8Array | undefined> {
+    return this.readOrThrow(entry).catch(() => undefined);
+  }
+
+  /** Whether the backup's file of this name is not restored. */
+  has(name: string): boolean {
+    return this.damaged.has(name) || this.oversize.has(name);
+  }
+
+  /**
+   * Takes back what the restore planned for a book whose own file it could not
+   * write and the device does not have: no row for a new book, the device's row
+   * for a known one. `before` holds each listed book's row as it was, null for a
+   * new one. Returns the books to count less: a known one only when its own file
+   * was not restored. Nothing on disk is removed: a folder without a row shows
+   * nowhere, and may hold what the device had.
+   */
+  async settleBooks(
+    appService: AppService,
+    library: Book[],
+    before: ReadonlyMap<string, Book | null>,
+  ) {
+    let notAdded = 0;
+    let notUpdated = 0;
+    const takenBack = new Set<string>();
+    const failed = [...this.damaged, ...this.oversize];
+    for (const hash of new Set(failed.map(folderOf).filter(Boolean))) {
+      const row = before.get(hash);
+      const at = library.findIndex((book) => book.hash === hash);
+      // A folder the list leaves out has no row to take back.
+      if (row === undefined || at < 0) continue;
+      const own = [row, library[at]!]
+        .filter((book) => !!book)
+        .map((book) => getLocalBookFilename(book))
+        .find((name) => this.has(name));
+      if (!own) continue;
+      if (row) notUpdated++;
+      if (await appService.exists(own, 'Books')) continue;
+      if (row) library[at] = row;
+      else {
+        library.splice(at, 1);
+        notAdded++;
+      }
+      takenBack.add(hash);
+    }
+    return { notAdded, notUpdated, takenBack };
+  }
+
+  /** Undefined when every file was taken. */
+  summary(): RestoreProblemSummary | undefined {
+    if (!this.damaged.size && !this.oversize.size) return undefined;
+    const books = (names: Set<string>) => new Set([...names].map(folderOf).filter(Boolean)).size;
+    const files = (names: Set<string>) => [...names].filter((name) => !folderOf(name));
+    return {
+      damagedBooks: books(this.damaged),
+      damagedFiles: files(this.damaged),
+      oversizeBooks: books(this.oversize),
+      oversizeFiles: files(this.oversize),
+    };
+  }
+}

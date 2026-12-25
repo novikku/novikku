@@ -49,5 +49,19 @@
   "The version you are using was withdrawn, and there is no other yet.": "Versiunea pe care o folosești a fost retrasă și nu există încă alta.",
   "This is an urgent update.": "Aceasta este o actualizare urgentă.",
   "From the release list of {{date}}": "Din lista de versiuni din {{date}}",
-  "Open the download page": "Deschide pagina de descărcare"
+  "Open the download page": "Deschide pagina de descărcare",
+  "Restore finished with problems": "Restaurarea s-a încheiat cu probleme",
+  "Not restored because they are damaged in the backup: {{files}}": "Nerestaurate deoarece sunt deteriorate în copia de rezervă: {{files}}",
+  "This backup file is too large to restore.": "Acest fișier de rezervă este prea mare pentru a fi restaurat.",
+  "This backup file holds too many files to restore.": "Acest fișier de rezervă conține prea multe fișiere pentru a fi restaurat.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._one": "{{count}} carte nu a putut fi restaurată complet deoarece fișierele ei din copia de rezervă sunt prea mari.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._few": "{{count}} cărți nu au putut fi restaurate complet deoarece fișierele lor din copia de rezervă sunt prea mari.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} de cărți nu au putut fi restaurate complet deoarece fișierele lor din copia de rezervă sunt prea mari.",
+  "Not restored because they are too large: {{files}}": "Nerestaurate deoarece sunt prea mari: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "Se finalizează copia de rezervă. Nu mai poate fi anulată.",
+  "Finishing the restore. It can no longer be cancelled.": "Se finalizează restaurarea. Nu mai poate fi anulată.",
+  "This backup is damaged and can't be restored.": "Această copie de rezervă este deteriorată și nu poate fi restaurată.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} carte nu a putut fi restaurată complet deoarece fișierele ei din copia de rezervă sunt deteriorate. Acele fișiere nu au fost scrise.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._few": "{{count}} cărți nu au putut fi restaurate complet deoarece fișierele lor din copia de rezervă sunt deteriorate. Acele fișiere nu au fost scrise.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} de cărți nu au putut fi restaurate complet deoarece fișierele lor din copia de rezervă sunt deteriorate. Acele fișiere nu au fost scrise."
 }

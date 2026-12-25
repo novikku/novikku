@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { RunControl } from '@/novikku/runControl';
 import { eventDispatcher } from '@/utils/event';
 
 /**
- * P0-13: closing the restore window with the question open cancels the restore.
+ * P0-13: closing the restore window with the question open cancels the restore. Since
+ * P0-20a, Escape and Back do what the question's Cancel does, and the window stays.
  * These render the real `Dialog`, whose key listener is bound once per open.
  */
 
@@ -119,11 +121,14 @@ describe('closing the restore window with the question open', () => {
   it.each([
     ['Escape', pressEscape],
     ['Android Back', androidBack],
-  ])('cancels the restore on %s and reopens clean', async (_route, close) => {
+  ])('cancels the restore on %s and leaves a clean window', async (_route, close) => {
     await prepare();
     await open();
     await restore();
     await asked();
+    await close();
+    expect(isOpen()).toBe(true);
+    expect(await stateOf(mocks.results[0])).toMatchObject({ cancelled: true });
     await close();
     expect(isOpen()).toBe(false);
     expect(await stateOf(mocks.results[0])).toMatchObject({ cancelled: true });
@@ -163,7 +168,7 @@ describe('closing the restore window with the question open', () => {
     mocks.gate = new Promise((resolve) => (release = resolve));
     await open();
     await restore();
-    // Closed by the app: Escape and Back do nothing while a restore runs.
+    // Closed by the app: Escape and Back cancel a run that has written nothing.
     await act(async () => setBackupDialogVisible(false));
     if (reopen) await open();
     await act(async () => release());
@@ -210,7 +215,11 @@ describe('closing the restore window while a restore or backup runs', () => {
   });
 
   it('keeps a backup on screen', async () => {
-    mocks.save.mockReturnValue(new Promise(() => {}));
+    // Writing: before that Escape cancels it.
+    mocks.save.mockImplementation((...args: unknown[]) => {
+      (args[4] as RunControl).startWriting();
+      return new Promise(() => {});
+    });
     await prepare();
     await open();
     await act(async () => {

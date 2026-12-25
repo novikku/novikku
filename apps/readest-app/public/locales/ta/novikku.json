@@ -48,5 +48,17 @@
   "The version you are using was withdrawn, and there is no other yet.": "நீங்கள் பயன்படுத்தும் பதிப்பு திரும்பப் பெறப்பட்டது, வேறு பதிப்பு இன்னும் இல்லை.",
   "This is an urgent update.": "இது ஒரு அவசரப் புதுப்பிப்பு.",
   "From the release list of {{date}}": "{{date}} வெளியீட்டுப் பட்டியலிலிருந்து",
-  "Open the download page": "பதிவிறக்கப் பக்கத்தைத் திற"
+  "Open the download page": "பதிவிறக்கப் பக்கத்தைத் திற",
+  "Restore finished with problems": "சிக்கல்களுடன் மீட்டமைப்பு முடிந்தது",
+  "Not restored because they are damaged in the backup: {{files}}": "காப்புப்பிரதியில் சேதமடைந்திருப்பதால் மீட்டமைக்கப்படவில்லை: {{files}}",
+  "This backup file is too large to restore.": "இந்தக் காப்புப்பிரதிக் கோப்பு மீட்டமைக்க முடியாத அளவு பெரியது.",
+  "This backup file holds too many files to restore.": "இந்தக் காப்புப்பிரதிக் கோப்பில் மீட்டமைக்க முடியாத அளவு அதிகக் கோப்புகள் உள்ளன.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._one": "காப்புப்பிரதியில் கோப்புகள் மிகப் பெரியவை என்பதால் {{count}} புத்தகங்களை முழுமையாக மீட்டமைக்க முடியவில்லை.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "காப்புப்பிரதியில் கோப்புகள் மிகப் பெரியவை என்பதால் {{count}} புத்தகங்களை முழுமையாக மீட்டமைக்க முடியவில்லை.",
+  "Not restored because they are too large: {{files}}": "மிகப் பெரியவை என்பதால் மீட்டமைக்கப்படவில்லை: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "காப்புப்பிரதி நிறைவடைகிறது. இனி ரத்துசெய்ய முடியாது.",
+  "Finishing the restore. It can no longer be cancelled.": "மீட்டமைப்பு நிறைவடைகிறது. இனி ரத்துசெய்ய முடியாது.",
+  "This backup is damaged and can't be restored.": "இந்தக் காப்புப்பிரதி சேதமடைந்துள்ளது, மீட்டமைக்க முடியாது.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "காப்புப்பிரதியில் கோப்புகள் சேதமடைந்திருப்பதால் {{count}} புத்தகங்களை முழுமையாக மீட்டமைக்க முடியவில்லை. அந்தக் கோப்புகள் எழுதப்படவில்லை.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "காப்புப்பிரதியில் கோப்புகள் சேதமடைந்திருப்பதால் {{count}} புத்தகங்களை முழுமையாக மீட்டமைக்க முடியவில்லை. அந்தக் கோப்புகள் எழுதப்படவில்லை."
 }

@@ -48,5 +48,17 @@
   "The version you are using was withdrawn, and there is no other yet.": "আপনার ব্যবহৃত সংস্করণটি প্রত্যাহার করা হয়েছে, এবং এখনও অন্য কোনো সংস্করণ নেই।",
   "This is an urgent update.": "এটি একটি জরুরি আপডেট।",
   "From the release list of {{date}}": "{{date}}-এর রিলিজ তালিকা থেকে",
-  "Open the download page": "ডাউনলোড পৃষ্ঠা খুলুন"
+  "Open the download page": "ডাউনলোড পৃষ্ঠা খুলুন",
+  "Restore finished with problems": "সমস্যাসহ পুনরুদ্ধার শেষ হয়েছে",
+  "Not restored because they are damaged in the backup: {{files}}": "ব্যাকআপে ক্ষতিগ্রস্ত থাকায় পুনরুদ্ধার করা হয়নি: {{files}}",
+  "This backup file is too large to restore.": "এই ব্যাকআপ ফাইলটি পুনরুদ্ধারের জন্য অতিরিক্ত বড়।",
+  "This backup file holds too many files to restore.": "এই ব্যাকআপ ফাইলে পুনরুদ্ধারের জন্য অতিরিক্ত বেশি ফাইল রয়েছে।",
+  "{{count}} books could not be fully restored because their files in the backup are too large._one": "{{count}}টি বই পুরোপুরি পুনরুদ্ধার করা যায়নি, কারণ ব্যাকআপে সেগুলোর ফাইল অতিরিক্ত বড়।",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}}টি বই পুরোপুরি পুনরুদ্ধার করা যায়নি, কারণ ব্যাকআপে সেগুলোর ফাইল অতিরিক্ত বড়।",
+  "Not restored because they are too large: {{files}}": "অতিরিক্ত বড় হওয়ায় পুনরুদ্ধার করা হয়নি: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "ব্যাকআপ শেষ করা হচ্ছে। এটি আর বাতিল করা যাবে না।",
+  "Finishing the restore. It can no longer be cancelled.": "পুনরুদ্ধার শেষ করা হচ্ছে। এটি আর বাতিল করা যাবে না।",
+  "This backup is damaged and can't be restored.": "এই ব্যাকআপটি ক্ষতিগ্রস্ত, তাই পুনরুদ্ধার করা যাচ্ছে না।",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}}টি বই পুরোপুরি পুনরুদ্ধার করা যায়নি, কারণ ব্যাকআপে সেগুলোর ফাইল ক্ষতিগ্রস্ত। সেই ফাইলগুলো লেখা হয়নি।",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}}টি বই পুরোপুরি পুনরুদ্ধার করা যায়নি, কারণ ব্যাকআপে সেগুলোর ফাইল ক্ষতিগ্রস্ত। সেই ফাইলগুলো লেখা হয়নি।"
 }

@@ -10,6 +10,7 @@ import type { AppService } from '@/types/system';
 import type { Book, BookConfig } from '@/types/book';
 import { makeAbsFilePath } from '@/utils/audiobook';
 import { STRICT_BOOK_HASHES } from './bookHash';
+import { damagedError, type RestoreProblems } from './restoreProblems';
 import { cleanRow } from './restoreRows';
 import { checkViewSettings, isPlainColour, isPlainName } from './restoreCss';
 import {
@@ -203,6 +204,87 @@ const parse = (data: Uint8Array | string): unknown => {
   }
 };
 
+/** Far deeper than any config the app writes. */
+const MAX_DEPTH = 100;
+
+const isTooDeep = (value: unknown, left = MAX_DEPTH): boolean =>
+  typeof value === 'object' &&
+  value !== null &&
+  (!left || Object.values(value).some((item) => isTooDeep(item, left - 1)));
+
+/**
+ * Runs `clean` over a parsed config. One that is nested too deeply, or that the
+ * cleaning fails on, makes the backup a damaged one.
+ */
+const cleaned = <T>(config: unknown, clean: () => T): T => {
+  try {
+    if (!isTooDeep(config)) return clean();
+  } catch (error) {
+    console.warn('Could not clean a config of the backup:', error);
+  }
+  throw damagedError();
+};
+
+/**
+ * A backup's config as it is written over `before`, the device's: checked, or
+ * `before` itself when it can't be read.
+ */
+async function restoredContent(
+  entry: FileEntry,
+  before: string | null,
+  hash: string,
+  leftOut: Set<LeftOut>,
+  problems: RestoreProblems,
+): Promise<string | ArrayBuffer | null> {
+  const data = await problems.read(entry);
+  const restored = data && parse(data);
+  if (restored === undefined) return before;
+  const own = (before && parse(before)) || {};
+  return cleaned(restored, () => {
+    const clean = cleanBookConfig(restored, own as Partial<BookConfig>, hash, leftOut);
+    return same(clean, restored) ? (data!.slice().buffer as ArrayBuffer) : JSON.stringify(clean);
+  });
+}
+
+/**
+ * A known book's config, read again and merged with `own` as it is written, so
+ * that no backup's config is held until then.
+ */
+export async function mergedContent(
+  entry: FileEntry,
+  own: Partial<BookConfig>,
+  merge: (current: Partial<BookConfig>, backup: Partial<BookConfig>) => Partial<BookConfig>,
+  leftOut: Set<LeftOut>,
+  problems: RestoreProblems,
+): Promise<string | undefined> {
+  const data = await problems.read(entry);
+  if (!data) return undefined;
+  const hash = entry.filename.slice(0, entry.filename.indexOf('/'));
+  const restored = parse(data);
+  if (restored === undefined) throw damagedError();
+  return cleaned(restored, () =>
+    JSON.stringify(merge(own, cleanBookConfig(restored, own, hash, leftOut))),
+  );
+}
+
+/**
+ * The entries of each folder. Grouped once: looking through every entry for
+ * each book takes minutes for a large library, with the window frozen.
+ */
+export function groupByFolder(entries: FileEntry[]): (folder: string) => FileEntry[] {
+  const folders = new Map<string, FileEntry[]>();
+  for (const entry of entries) {
+    const name = entry.filename;
+    const at = name.indexOf('/');
+    if (at < 0) continue;
+    const folder = name.slice(0, at);
+    const group = folders.get(folder);
+    if (group) group.push(entry);
+    else folders.set(folder, [entry]);
+  }
+  return (folder) => folders.get(folder) ?? [];
+}
+
 /**
  * Takes every book's config out of the entries to be extracted, and returns
  * what writes it once all the other files are in place: the checked config of
@@ -215,8 +297,10 @@ export async function prepareBookConfigs(
   /** Configs the merge writes itself. */
   merged: { filename: string }[],
   leftOut: Set<LeftOut>,
+  problems: RestoreProblems,
+  /** Called as each config is checked. */
+  onCheck?: (name: string) => void,
 ): Promise<(complete?: boolean) => Promise<void>> {
-  const { Uint8ArrayWriter } = await import('@zip.js/zip.js');
   const configs = new Map<string, FileEntry>();
   const hashes = new Set<string>();
   const keep = entries.filter((entry) => {
@@ -227,32 +311,31 @@ export async function prepareBookConfigs(
     configs.set(hash!, entry);
     return false;
   });
-  entries.splice(0, entries.length, ...keep);
+  // One at a time: a large library holds more entries than a call takes arguments.
+  entries.length = 0;
+  for (const entry of keep) entries.push(entry);
 
-  type Write = { path: string; content: string | ArrayBuffer | null };
+  type Write = { path: string; content: () => Promise<string | ArrayBuffer | null> };
   const writes: Write[] = [];
   const unmerged: Write[] = [];
+  const written = new Set(merged.map((config) => config.filename));
   for (const hash of hashes) {
     const path = `${hash}/config.json`;
     const before = (await appService.exists(path, 'Books'))
       ? ((await appService.readFile(path, 'Books', 'text')) as string)
       : null;
-    if (merged.some((config) => config.filename === path)) {
-      unmerged.push({ path, content: before });
+    if (written.has(path)) {
+      unmerged.push({ path, content: async () => before });
       continue;
     }
-    let content: string | ArrayBuffer | null = before;
+    let content = async (): Promise<string | ArrayBuffer | null> => before;
     const entry = configs.get(hash);
     if (entry) {
-      const data = await entry.getData!(new Uint8ArrayWriter());
-      const restored = parse(data);
-      if (restored !== undefined) {
-        const own = (before && parse(before)) || {};
-        const clean = cleanBookConfig(restored, own as Partial<BookConfig>, hash, leftOut);
-        content = same(clean, restored)
-          ? (data.slice().buffer as ArrayBuffer)
-          : JSON.stringify(clean);
-      }
+      onCheck?.(entry.filename);
+      // Cleaned now by what will write it, so that nothing can fail once the
+      // restore writes, and again as it is written: one config is held at a time.
+      content = () => restoredContent(entry, before, hash, leftOut, problems);
+      await content();
     }
     writes.push({ path, content });
   }
@@ -260,7 +343,9 @@ export async function prepareBookConfigs(
   /** `complete` is false when the writers stopped part way. */
   return async (complete = true) => {
     // A config the merge would have written is put back when it never does.
-    for (const { path, content } of complete ? writes : [...writes, ...unmerged]) {
+    for (const write of complete ? writes : [...writes, ...unmerged]) {
+      const { path } = write;
+      const content = await write.content();
       if (content !== null) await appService.writeFile(path, 'Books', content);
       else if (await appService.exists(path, 'Books')) await appService.deleteFile(path, 'Books');
     }

@@ -47,5 +47,15 @@
   "The version you are using was withdrawn, and there is no other yet.": "Versi yang anda gunakan telah ditarik balik, dan belum ada versi lain.",
   "This is an urgent update.": "Ini ialah kemas kini segera.",
   "From the release list of {{date}}": "Daripada senarai keluaran {{date}}",
-  "Open the download page": "Buka halaman muat turun"
+  "Open the download page": "Buka halaman muat turun",
+  "Restore finished with problems": "Pemulihan selesai dengan masalah",
+  "Not restored because they are damaged in the backup: {{files}}": "Tidak dipulihkan kerana rosak dalam sandaran: {{files}}",
+  "This backup file is too large to restore.": "Fail sandaran ini terlalu besar untuk dipulihkan.",
+  "This backup file holds too many files to restore.": "Fail sandaran ini mengandungi terlalu banyak fail untuk dipulihkan.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} buku tidak dapat dipulihkan sepenuhnya kerana failnya dalam sandaran terlalu besar.",
+  "Not restored because they are too large: {{files}}": "Tidak dipulihkan kerana terlalu besar: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "Menyelesaikan sandaran. Ia tidak boleh dibatalkan lagi.",
+  "Finishing the restore. It can no longer be cancelled.": "Menyelesaikan pemulihan. Ia tidak boleh dibatalkan lagi.",
+  "This backup is damaged and can't be restored.": "Sandaran ini rosak dan tidak boleh dipulihkan.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} buku tidak dapat dipulihkan sepenuhnya kerana failnya dalam sandaran rosak. Fail tersebut tidak ditulis."
 }

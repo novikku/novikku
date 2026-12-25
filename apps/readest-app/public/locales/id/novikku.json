@@ -47,5 +47,15 @@
   "The version you are using was withdrawn, and there is no other yet.": "Versi yang Anda gunakan telah ditarik, dan belum ada versi lain.",
   "This is an urgent update.": "Ini adalah pembaruan mendesak.",
   "From the release list of {{date}}": "Dari daftar rilis {{date}}",
-  "Open the download page": "Buka halaman unduhan"
+  "Open the download page": "Buka halaman unduhan",
+  "Restore finished with problems": "Pemulihan selesai dengan masalah",
+  "Not restored because they are damaged in the backup: {{files}}": "Tidak dipulihkan karena rusak di cadangan: {{files}}",
+  "This backup file is too large to restore.": "Berkas cadangan ini terlalu besar untuk dipulihkan.",
+  "This backup file holds too many files to restore.": "Berkas cadangan ini berisi terlalu banyak berkas untuk dipulihkan.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} buku tidak dapat dipulihkan sepenuhnya karena berkasnya di cadangan terlalu besar.",
+  "Not restored because they are too large: {{files}}": "Tidak dipulihkan karena terlalu besar: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "Menyelesaikan pencadangan. Sudah tidak bisa dibatalkan.",
+  "Finishing the restore. It can no longer be cancelled.": "Menyelesaikan pemulihan. Sudah tidak bisa dibatalkan.",
+  "This backup is damaged and can't be restored.": "Cadangan ini rusak dan tidak dapat dipulihkan.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} buku tidak dapat dipulihkan sepenuhnya karena berkasnya di cadangan rusak. Berkas tersebut tidak ditulis."
 }

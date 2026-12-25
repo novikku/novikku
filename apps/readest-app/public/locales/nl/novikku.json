@@ -48,5 +48,17 @@
   "The version you are using was withdrawn, and there is no other yet.": "De versie die je gebruikt is ingetrokken en er is nog geen andere.",
   "This is an urgent update.": "Dit is een dringende update.",
   "From the release list of {{date}}": "Uit de versielijst van {{date}}",
-  "Open the download page": "Downloadpagina openen"
+  "Open the download page": "Downloadpagina openen",
+  "Restore finished with problems": "Herstellen voltooid met problemen",
+  "Not restored because they are damaged in the backup: {{files}}": "Niet hersteld omdat ze beschadigd zijn in de back-up: {{files}}",
+  "This backup file is too large to restore.": "Dit back-upbestand is te groot om te herstellen.",
+  "This backup file holds too many files to restore.": "Dit back-upbestand bevat te veel bestanden om te herstellen.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._one": "{{count}} boek kon niet volledig worden hersteld omdat de bestanden in de back-up te groot zijn.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} boeken konden niet volledig worden hersteld omdat de bestanden in de back-up te groot zijn.",
+  "Not restored because they are too large: {{files}}": "Niet hersteld omdat ze te groot zijn: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "Back-up wordt afgerond. Annuleren kan niet meer.",
+  "Finishing the restore. It can no longer be cancelled.": "Herstellen wordt afgerond. Annuleren kan niet meer.",
+  "This backup is damaged and can't be restored.": "Deze back-up is beschadigd en kan niet worden hersteld.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} boek kon niet volledig worden hersteld omdat de bestanden in de back-up beschadigd zijn. Die bestanden zijn niet weggeschreven.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} boeken konden niet volledig worden hersteld omdat de bestanden in de back-up beschadigd zijn. Die bestanden zijn niet weggeschreven."
 }

@@ -47,5 +47,15 @@
   "The version you are using was withdrawn, and there is no other yet.": "您使用的版本已被撤回，目前還沒有其他版本。",
   "This is an urgent update.": "這是緊急更新。",
   "From the release list of {{date}}": "來自 {{date}} 的版本清單",
-  "Open the download page": "開啟下載頁面"
+  "Open the download page": "開啟下載頁面",
+  "Restore finished with problems": "還原已完成，但有問題",
+  "Not restored because they are damaged in the backup: {{files}}": "下列檔案在備份中已損壞，未還原：{{files}}",
+  "This backup file is too large to restore.": "此備份檔案過大，無法還原。",
+  "This backup file holds too many files to restore.": "此備份檔案包含的檔案過多，無法還原。",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "有 {{count}} 本書的備份檔案過大，未能完整還原。",
+  "Not restored because they are too large: {{files}}": "下列檔案過大，未還原：{{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "正在完成備份，已無法取消。",
+  "Finishing the restore. It can no longer be cancelled.": "正在完成還原，已無法取消。",
+  "This backup is damaged and can't be restored.": "此備份已損壞，無法還原。",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "有 {{count}} 本書的備份檔案已損壞，未能完整還原。這些檔案未寫入。"
 }

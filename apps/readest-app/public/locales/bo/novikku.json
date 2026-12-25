@@ -47,5 +47,15 @@
   "The version you are using was withdrawn, and there is no other yet.": "ཁྱེད་ཀྱིས་བེད་སྤྱོད་བྱེད་བཞིན་པའི་པར་གཞི་ཕྱིར་འཐེན་བྱས་ཟིན། ད་དུང་པར་གཞི་གཞན་མེད།",
   "This is an urgent update.": "འདི་ནི་ཛ་དྲག་གི་གསར་སྒྱུར་ཡིན།",
   "From the release list of {{date}}": "{{date}} ཡི་པར་གཞིའི་རེའུ་མིག་ནས།",
-  "Open the download page": "ཕབ་ལེན་ཤོག་ངོས་ཁ་ཕྱེ།"
+  "Open the download page": "ཕབ་ལེན་ཤོག་ངོས་ཁ་ཕྱེ།",
+  "Restore finished with problems": "སླར་གསོ་ཟིན་ཡང་དཀའ་ངལ་འདུག",
+  "Not restored because they are damaged in the backup: {{files}}": "གྲབས་ཉར་ནང་སྐྱོན་ཤོར་བས་སླར་གསོ་མ་བྱས་པ། {{files}}",
+  "This backup file is too large to restore.": "གྲབས་ཉར་ཡིག་ཆ་འདི་སླར་གསོ་བྱེད་པར་ཆེ་དྲགས་འདུག",
+  "This backup file holds too many files to restore.": "གྲབས་ཉར་ཡིག་ཆ་འདིའི་ནང་སླར་གསོ་བྱེད་པར་ཡིག་ཆ་མང་དྲགས་འདུག",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "གྲབས་ཉར་ནང་ཡིག་ཆ་ཆེ་དྲགས་པས་དཔེ་དེབ་ {{count}} ཆ་ཚང་སླར་གསོ་མ་ཐུབ།",
+  "Not restored because they are too large: {{files}}": "ཆེ་དྲགས་པས་སླར་གསོ་མ་བྱས་པ། {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "གྲབས་ཉར་མཇུག་སྒྲིལ་བཞིན་པ། ད་ནི་འདོར་མི་ཐུབ།",
+  "Finishing the restore. It can no longer be cancelled.": "སླར་གསོ་མཇུག་སྒྲིལ་བཞིན་པ། ད་ནི་འདོར་མི་ཐུབ།",
+  "This backup is damaged and can't be restored.": "གྲབས་ཉར་འདི་སྐྱོན་ཤོར་བས་སླར་གསོ་བྱེད་མི་ཐུབ།",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "གྲབས་ཉར་ནང་ཡིག་ཆ་སྐྱོན་ཤོར་བས་དཔེ་དེབ་ {{count}} ཆ་ཚང་སླར་གསོ་མ་ཐུབ། ཡིག་ཆ་དེ་དག་བྲིས་མེད།"
 }
