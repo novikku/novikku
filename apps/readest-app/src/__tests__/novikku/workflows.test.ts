@@ -1,0 +1,1124 @@
+// @vitest-environment node
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+
+// The GitHub workflows as the Maintainer decided them (D11): what may start by
+// itself, what may not run at all, and how secrets reach a script.
+
+const APP_ROOT = join(import.meta.dirname, '../../..');
+const GITHUB = join(APP_ROOT, '../../.github');
+
+type Node = string | null | Node[] | { [key: string]: Node };
+type Mapping = { [key: string]: Node };
+
+// No YAML parser is a declared dependency, so this reads the part of YAML that
+// workflow files use and throws on anything else, a duplicate key included.
+const parseYaml = (text: string): Node => {
+  const lines = text.split('\n');
+  let at = 0;
+  const indentOf = (line: string) => line.length - line.trimStart().length;
+  const skip = () => {
+    while (at < lines.length && /^\s*(#.*)?$/.test(lines[at]!)) at++;
+  };
+  const fail = (why: string): never => {
+    throw new Error(`line ${at + 1}: ${why}: ${lines[at]}`);
+  };
+  const scalar = (value: string): Node => {
+    if (/^(['"]).*\1$/.test(value)) return value.slice(1, -1);
+    const plain = value.replace(/\s+#.*$/, '').trim();
+    // A step or a mapping written this way would be one string here, and its
+    // script never read.
+    if (plain !== '{}' && (/^[{&*]/.test(plain) || (plain.startsWith('[') && !plain.endsWith(']'))))
+      fail('a form this parser does not read');
+    const list = plain.match(/^\[(.*)\]$/);
+    if (list) return list[1]!.split(',').map((item) => scalar(item.trim()));
+    return plain;
+  };
+  const blockScalar = (parent: number) => {
+    const body: string[] = [];
+    while (at < lines.length && (!lines[at]!.trim() || indentOf(lines[at]!) > parent))
+      body.push(lines[at++]!);
+    const first = body.find((line) => line.trim());
+    return body.map((line) => line.slice(first ? indentOf(first) : 0)).join('\n');
+  };
+  const block = (indent: number): Node => {
+    const list: Node[] = [];
+    const map: Mapping = {};
+    let isList: boolean | undefined;
+    for (skip(); at < lines.length; skip()) {
+      const line = lines[at]!;
+      if (line.slice(0, indentOf(line) + 1).includes('\t')) fail('tab in the indentation');
+      if (indentOf(line) < indent) break;
+      if (indentOf(line) > indent) fail('unexpected indentation');
+      const content = line.trim();
+      const dash = content === '-' || content.startsWith('- ');
+      if (isList === true && !dash) break;
+      if (isList === false && dash) fail('a list item among keys');
+      isList = dash;
+      if (dash) {
+        const rest = content.slice(1).trim();
+        if (/^[\w'"-]+:(\s|$)/.test(rest)) {
+          lines[at] = `${' '.repeat(indent + 2)}${rest}`;
+          list.push(block(indent + 2));
+        } else {
+          at++;
+          list.push(rest ? scalar(rest) : block(indent + 2));
+        }
+        continue;
+      }
+      const pair = content.match(/^("[^"]*"|'[^']*'|[^'":#][^:]*):(?:\s+(.*))?$/);
+      if (!pair) fail('neither a key nor a list item');
+      const key = scalar(pair![1]!) as string;
+      if (Object.hasOwn(map, key)) fail(`the key ${key} twice`);
+      const value = (pair![2] ?? '').replace(/^#.*$/, '').trim();
+      at++;
+      if (/^[|>][+-]?$/.test(value)) map[key] = blockScalar(indent);
+      else if (value) map[key] = scalar(value);
+      else {
+        skip();
+        const next = lines[at] ?? '';
+        const deeper = indentOf(next) > indent;
+        const sameList = indentOf(next) === indent && next.trim().startsWith('- ');
+        map[key] = next && (deeper || sameList) ? block(indentOf(next)) : null;
+      }
+    }
+    return isList ? list : map;
+  };
+  return block(0);
+};
+
+const read = (path: string) => readFileSync(join(GITHUB, path), 'utf8');
+const names = readdirSync(join(GITHUB, 'workflows')).filter((name) => /\.ya?ml$/.test(name));
+const load = (name: string) => parseYaml(read(`workflows/${name}`)) as Mapping;
+const jobsOf = (workflow: Mapping) => Object.entries(workflow['jobs'] as Record<string, Mapping>);
+const stepsOf = (job: Mapping) => (job['steps'] ?? []) as Mapping[];
+
+type Workflows = Record<string, Mapping>;
+const workflows: Workflows = Object.fromEntries(names.map((name) => [name, load(name)]));
+
+// The inputs of actions that hold a program or its arguments.
+const PROGRAM = /^(run|script|command|args|[\w-]+-(script|command|args))$/;
+
+/** Every text that is run as a program, one entry each, with what its step sees. */
+const scripts = (all = workflows) =>
+  Object.entries(all).flatMap(([file, workflow]) =>
+    jobsOf(workflow).flatMap(([jobId, job]) =>
+      stepsOf(job).flatMap((step) => {
+        const env = { ...(job['env'] as Mapping), ...(step['env'] as Mapping) };
+        return Object.entries({ run: step['run'], ...(step['with'] as Mapping) }).flatMap(
+          ([input, script]) => {
+            if (typeof script !== 'string' || !PROGRAM.test(input)) return [];
+            const where = `${file} ${jobId}: ${step['name'] ?? script}`;
+            return [{ where, input, job, step, script, env }];
+          },
+        );
+      }),
+    ),
+  );
+/** A script without the comment lines, which do nothing. */
+const code = (script: string) => script.replace(/^\s*#.*$/gm, '');
+
+const TRIGGERS: Record<string, string[]> = {
+  'android-e2e.yml': ['pull_request', 'workflow_dispatch'],
+  'codeql.yml': ['pull_request', 'push', 'schedule'],
+  'docker-deps-check.yml': ['pull_request'],
+  'docker-image.yml': ['workflow_dispatch'],
+  'nightly.yml': ['workflow_dispatch'],
+  'nix-build.yml': ['workflow_dispatch'],
+  'nix-deps-check.yml': ['workflow_dispatch'],
+  'nix-update-inputs.yml': ['workflow_dispatch'],
+  'nvk-builds.yml': ['workflow_call'],
+  'pr-gate.yml': ['workflow_dispatch'],
+  'pull-request.yml': ['pull_request', 'push'],
+  'release.yml': ['release', 'workflow_dispatch'],
+  'scorecard.yml': ['workflow_dispatch'],
+  'try-appimage.yml': ['workflow_dispatch'],
+  'upload-to-r2.yml': ['workflow_call', 'workflow_dispatch'],
+  'vercel-merge.yml': ['workflow_dispatch'],
+};
+
+describe('workflow triggers', () => {
+  it('knows every workflow, so one that arrives from Readest is decided on', () => {
+    expect([...names].sort()).toEqual(Object.keys(TRIGGERS).sort());
+  });
+
+  it.each(Object.entries(TRIGGERS))('%s starts only on %j', (file, triggers) => {
+    const workflow = load(file);
+    expect(jobsOf(workflow).length).toBeGreaterThan(0);
+    expect(Object.keys(workflow['on'] as Mapping).sort()).toEqual(triggers);
+  });
+
+  it('lets Dependabot open no version update', () => {
+    const { updates } = parseYaml(read('dependabot.yml')) as { updates: Mapping[] };
+    expect(updates.map((update) => update['open-pull-requests-limit'])).toEqual(
+      updates.map(() => '0'),
+    );
+  });
+});
+
+// The jobs that must never run.
+const OFF: Record<string, string[]> = {
+  'nightly.yml': ['compute-version', 'build', 'build-koreader-plugin', 'assemble-manifest'],
+  'nix-build.yml': ['tests'],
+  'pull-request.yml': ['nix_flake_check'],
+  'release.yml': [
+    // Replaced by the nvk-* jobs.
+    'get-release',
+    'update-release',
+    'build-koreader-plugin',
+    'build-calibre-plugin',
+    'build-crosspoint-plugin',
+    'build-browser-extension',
+    'build-tauri',
+    'update-android-latest-json',
+  ],
+  'upload-to-r2.yml': ['upload-to-r2'],
+  'vercel-merge.yml': ['build_and_deploy'],
+};
+const offJobs = (all: Workflows) =>
+  Object.fromEntries(
+    Object.entries(all).flatMap(([file, workflow]) => {
+      const off = jobsOf(workflow).filter(([, job]) => job['if'] === 'false');
+      return off.length ? [[file, off.map(([id]) => id)]] : [];
+    }),
+  );
+const CALLS = ['pull-request.yml nvk_builds'];
+/** Jobs that are another workflow. A switched-off one could stay. */
+const jobCalls = (all: Workflows) =>
+  Object.entries(all).flatMap(([file, workflow]) =>
+    jobsOf(workflow)
+      .filter(([, job]) => 'uses' in job && job['if'] !== 'false')
+      .map(([id]) => `${file} ${id}`),
+  );
+
+// GitHub reads names in expressions in any letter case.
+const expression = (what: string) => new RegExp(`\\$\\{\\{(?:(?!\\}\\}).)*(${what})`, 'is');
+const interpolated = (all: Workflows) => {
+  const secret = expression('\\bsecrets\\b');
+  const context = expression('\\benv\\s*[.[]|\\bgithub\\.token\\b');
+  return scripts(all)
+    .filter(
+      // `build-args` is Docker's, not a program: it may read `env`.
+      ({ script, input }) =>
+        secret.test(script) || (input !== 'build-args' && context.test(script)),
+    )
+    .map(({ where }) => where);
+};
+
+// The job environments that hold secrets: that of a job that is off.
+const WIDE_SECRETS = ['upload-to-r2.yml upload-to-r2'];
+/** Secrets every step of a job or of a workflow would see. */
+const wideSecrets = (all: Workflows) => {
+  const holds = (env: Node | undefined) =>
+    expression('\\bsecrets\\b|\\bgithub\\.token\\b').test(JSON.stringify(env ?? null));
+  return Object.entries(all).flatMap(([file, workflow]) => [
+    ...(holds(workflow['env']) ? [file] : []),
+    ...jobsOf(workflow)
+      .filter(([, job]) => holds(job['env']))
+      .map(([id]) => `${file} ${id}`)
+      .filter((where) => !WIDE_SECRETS.includes(where)),
+  ]);
+};
+
+// Jobs that build or test a companion and publish nothing.
+const UNPUBLISHED = ['pull-request.yml koplugin_rust_lint', 'pull-request.yml test_extensions'];
+const COMPANION =
+  /readest\.koplugin|readest-calibre-plugin|readest-crosspoint-plugin|send-to-readest|build-browser-ext/;
+const PUBLISHES = /gh release|rclone|docker push|npm publish|upload-artifact|gh-release|"write"/;
+const companions = (all: Workflows) =>
+  Object.entries(all).flatMap(([file, workflow]) =>
+    jobsOf(workflow).flatMap(([id, job]) => {
+      const where = `${file} ${id}`;
+      const steps = stepsOf(job).map((step) =>
+        typeof step['run'] === 'string' ? { ...step, run: code(step['run']) } : step,
+      );
+      const text = JSON.stringify([{ ...job, steps }, workflow['defaults'], workflow['env']]);
+      if (job['if'] === 'false' || !COMPANION.test(text)) return [];
+      return UNPUBLISHED.includes(where) && !PUBLISHES.test(text) ? [] : [where];
+    }),
+  );
+
+const UNLABELLED =
+  "github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'e2e-android')";
+/** Kept workflows that start more often than decided. */
+const widened = (all: Workflows) => {
+  const mainOnly = JSON.stringify({ branches: ['main'] });
+  const problems = ['pull-request.yml', 'codeql.yml'].flatMap((file) =>
+    ['push', 'pull_request']
+      .filter((event) => JSON.stringify((all[file]!['on'] as Mapping)[event]) !== mainOnly)
+      .map((event) => `${file} ${event}`),
+  );
+  const e2e = Object.fromEntries(jobsOf(all['android-e2e.yml']!))['android-e2e'];
+  return e2e?.['if'] === UNLABELLED ? problems : [...problems, 'android-e2e.yml android-e2e'];
+};
+
+describe('switched-off jobs', () => {
+  it('are exactly these', () => {
+    expect(offJobs(workflows)).toEqual(OFF);
+  });
+
+  it('are needed by no job that runs, and only our builds are called', () => {
+    expect(jobCalls(workflows)).toEqual(CALLS);
+  });
+
+  it('leave no other job that builds a companion', () => {
+    expect(companions(workflows)).toEqual([]);
+  });
+
+  it('keep the kept workflows to their events', () => {
+    expect(widened(workflows)).toEqual([]);
+  });
+});
+
+describe('secrets reach a script by its environment', () => {
+  it('and are never written into it, not even into its comments', () => {
+    expect(interpolated(workflows)).toEqual([]);
+  });
+
+  it('of the step alone', () => {
+    expect(wideSecrets(workflows)).toEqual([]);
+  });
+
+  it('quoted, the tag of a release included', () => {
+    const bad = scripts().filter(({ script, env }) => {
+      if (/\$\{\{(?:(?!\}\}).)*\brelease_tag\b/s.test(script)) return true;
+      const lines = code(script)
+        .split('\n')
+        .filter((line) => /\$\{?RELEASE_TAG/.test(line));
+      const unquoted = lines.some(
+        (line) => line.split(/\$\{?RELEASE_TAG/)[0]!.split('"').length % 2,
+      );
+      const unset = env['RELEASE_TAG'] !== '${{ needs.get-release.outputs.release_tag }}';
+      return lines.length > 0 && (unquoted || unset);
+    });
+    expect(bad.map(({ where }) => where)).toEqual([]);
+  });
+
+  it('and leaves no marker in a file it writes', () => {
+    const inside = scripts().filter(({ script }) =>
+      [...script.matchAll(/<<-?\s*'?(\w+)'?\n([\s\S]*?)\n\1$/gm)].some(([, , body]) =>
+        body!.includes('NVK'),
+      ),
+    );
+    expect(inside.map(({ where }) => where)).toEqual([]);
+  });
+});
+
+describe('secrets', () => {
+  it('that a script reads are in its environment, in a shell that can read them', () => {
+    const read =
+      /\$\{?((?:\w*(?:SECRET|TOKEN|PASSWORD|KEY|SUPABASE|SENTRY|POSTHOG|DOCKERHUB|R2)\w*))/g;
+    const problems = scripts().flatMap(({ where, job, step, script, env }) => {
+      const used = [...code(script).matchAll(read)]
+        .map(([, name]) => name!)
+        .filter((name) => name === name.toUpperCase());
+      const missing = used.filter((name) => !(name in env)).map((name) => `${where}: ${name}`);
+      // PowerShell, the default on Windows, reads `$NAME` as a variable of its own.
+      const windows =
+        String(job['runs-on']).includes('matrix.') && !/'android'|'linux'/.test(String(step['if']));
+      return used.length && windows && step['shell'] !== 'bash'
+        ? [...missing, `${where}: no shell: bash`]
+        : missing;
+    });
+    expect(problems).toEqual([]);
+  });
+});
+
+describe('Sentry', () => {
+  it('names no project of Readest', () => {
+    const named = scripts().filter(
+      ({ script, env }) =>
+        /(SENTRY_(ORG|PROJECT)=|--(org|project)[ =])["']?readest/i.test(code(script)) ||
+        [env['SENTRY_ORG'], env['SENTRY_PROJECT']].includes('readest'),
+    );
+    expect(named.map(({ where }) => where)).toEqual([]);
+  });
+});
+
+// Each is a change the checks must see. It is made to the text of a real workflow.
+const changed = (file: string, change: (text: string) => string): Workflows => {
+  const before = read(`workflows/${file}`);
+  const after = change(before);
+  expect(after).not.toBe(before);
+  return { ...workflows, [file]: parseYaml(after) as Mapping };
+};
+const replaced = (file: string, from: string, to: string) =>
+  changed(file, (text) => text.replace(from, to));
+/** `steps` as a new job, the last of pull-request.yml. */
+const withSteps = (steps: string) =>
+  changed(
+    'pull-request.yml',
+    (text) => `${text}\n  added:\n    runs-on: ubuntu-latest\n    steps:\n${steps}\n`,
+  );
+
+describe('the checks see', () => {
+  it('the call to upload-to-r2 restored in release.yml', () => {
+    const all = changed(
+      'release.yml',
+      (text) => `${text}\n  upload-to-r2:\n    uses: ./.github/workflows/upload-to-r2.yml\n`,
+    );
+    expect(jobCalls(all)).toEqual([...CALLS, 'release.yml upload-to-r2']);
+  });
+
+  it.each([
+    ['a secret in another letter case', '      - run: echo ${{ Secrets.FOO }}'],
+    ['the env context', '      - run: echo ${{ env.FOO }}'],
+    ['the token of the run', '      - run: echo ${{ github.token }}'],
+    [
+      'a secret in the arguments of an action',
+      '      - uses: a/b\n        with:\n          args: --token ${{ secrets.FOO }}',
+    ],
+    [
+      'a secret in the script of an action',
+      '      - uses: a/b\n        with:\n          script: log("${{ secrets.FOO }}")',
+    ],
+  ])('%s', (_what, steps) => {
+    expect(interpolated(withSteps(steps))).toHaveLength(1);
+  });
+
+  it.each([
+    [
+      'job',
+      () =>
+        replaced(
+          'pull-request.yml',
+          '  build_web_app:\n',
+          '  build_web_app:\n    env:\n      A: ${{ secrets.FOO }}\n',
+        ),
+    ],
+    [
+      'workflow',
+      () => changed('pull-request.yml', (text) => `${text}\nenv:\n  A: \${{ secrets.FOO }}\n`),
+    ],
+  ])('a secret in the environment of a whole %s', (_level, all) => {
+    expect(wideSecrets(all())).toHaveLength(1);
+  });
+
+  it.each([
+    ['a step in flow form', 'steps:\n  - { run: "echo ${{ secrets.FOO }}" }'],
+    ['steps in a flow list of their own lines', 'steps: [\n  ]'],
+    ['an anchor', 'run: &a echo'],
+    ['an alias', 'run: *a'],
+  ])('no way past them: %s is not read', (_what, text) => {
+    expect(() => parseYaml(text)).toThrow();
+  });
+
+  it.each([
+    [
+      'in a folder of its own',
+      '      - run: make zip\n        working-directory: apps/readest-calibre-plugin',
+    ],
+    ['by its path', '      - run: zip -r p.zip apps/readest.koplugin'],
+    ['by its package', '      - run: pnpm --filter @readest/send-to-readest-extension zip'],
+  ])('a companion built in another workflow, %s', (_how, steps) => {
+    expect(companions(withSteps(steps))).toEqual(['pull-request.yml added']);
+  });
+
+  it.each([
+    [
+      'android-e2e runs unlabelled',
+      () =>
+        replaced(
+          'android-e2e.yml',
+          "    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'e2e-android')\n",
+          '',
+        ),
+    ],
+    [
+      'pull-request runs on every branch',
+      () => replaced('pull-request.yml', 'branches: [main]', "branches: ['**']"),
+    ],
+    [
+      'codeql runs on every pull request',
+      () =>
+        replaced('codeql.yml', "  pull_request:\n    branches: ['main']\n", '  pull_request:\n'),
+    ],
+  ])('that %s', (_what, all) => {
+    expect(widened(all())).toHaveLength(1);
+  });
+
+  it.each(
+    Object.entries(OFF).flatMap(([file, jobs]) => jobs.map((job) => [file, job])),
+  )('that %s no longer switches %s off', (file, job) => {
+    expect(offJobs(workflows)[file]).toContain(job);
+    const all = changed(file, (text) => {
+      const at = text.indexOf(`\n  ${job}:\n`);
+      return text.slice(0, at) + text.slice(at).replace('    if: false\n', '');
+    });
+    expect(offJobs(all)[file] ?? []).not.toContain(job);
+  });
+});
+
+const scratch: string[] = [];
+const tempDir = () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'nvk-workflows-')));
+  scratch.push(dir);
+  return dir;
+};
+afterAll(() => {
+  for (const dir of scratch) rmSync(dir, { recursive: true, force: true });
+});
+
+describe.each([
+  'release.yml',
+  'nightly.yml',
+  'try-appimage.yml',
+])('the .env.local of %s', (file) => {
+  const step = () =>
+    scripts().find(({ where }) => where.startsWith(file) && /\.env\.local/.test(where))!;
+
+  /** Runs the step with each secret it asks for set to `value(name of the secret)`. */
+  const envFile = (value: (secret: string) => string) => {
+    const { script, env } = step();
+    const dir = tempDir();
+    mkdirSync(join(dir, 'apps/readest-app'), { recursive: true });
+    const secrets = Object.entries(env).map(([name, expression]) => [
+      name,
+      value(String(expression).match(/^\$\{\{ secrets\.(\w+) \}\}$/)![1]!),
+    ]);
+    execFileSync('bash', ['-c', script], {
+      cwd: dir,
+      env: { PATH: process.env['PATH'], ...Object.fromEntries(secrets) } as NodeJS.ProcessEnv,
+    });
+    return readFileSync(join(dir, 'apps/readest-app/.env.local'), 'utf8').trim().split('\n');
+  };
+
+  it('holds our secrets under their own names', () => {
+    expect(envFile((secret) => `value-of-${secret}`)).toEqual(
+      expect.arrayContaining(
+        [
+          'NEXT_PUBLIC_POSTHOG_KEY',
+          'NEXT_PUBLIC_POSTHOG_HOST',
+          'NEXT_PUBLIC_SUPABASE_URL',
+          'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+          'SENTRY_DSN',
+          'SENTRY_AUTH_TOKEN',
+          'SENTRY_ORG',
+          'SENTRY_PROJECT',
+        ].map((name) => `${name}=value-of-${name}`),
+      ),
+    );
+  });
+
+  it('names no Sentry project without our own', () => {
+    const lines = envFile((secret) => (secret === 'SENTRY_AUTH_TOKEN' ? 'token' : ''));
+    expect(lines).toContain('SENTRY_ORG=');
+    expect(lines).toContain('SENTRY_PROJECT=');
+  });
+
+  it.each([
+    'NEXT_PUBLIC_SUPABASE_URL',
+    'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+  ])('writes neither Supabase line when only %s is set', (only) => {
+    const lines = envFile((secret) => (secret === only ? 'x' : ''));
+    expect(lines.filter((line) => line.includes('SUPABASE'))).toEqual([]);
+  });
+});
+
+// The build reads the two files; it has no use for the values.
+describe.skipIf(process.platform === 'win32').each(['release.yml', 'nightly.yml'])(
+  'the Android step of %s',
+  (file) => {
+    it('writes the keystore and hands no pnpm command its values', () => {
+      const { script } = scripts().find(
+        ({ where, script }) => where.startsWith(file) && script.includes('keystore.properties'),
+      )!;
+      const dir = tempDir();
+      const stub = (path: string, text: string) =>
+        writeFileSync(join(dir, path), `#!/bin/sh\n${text}\n`, { mode: 0o755 });
+      for (const folder of ['bin', 'apps/readest-app', '.github/scripts'])
+        mkdirSync(join(dir, folder), { recursive: true });
+      stub(
+        'bin/pnpm',
+        'env | grep -c "^ANDROID_KEY\\|^key_" >> "$LOG"\nmkdir -p src-tauri/gen/android',
+      );
+      for (const name of ['git', 'node', 'cp']) stub(`bin/${name}`, 'exit 0');
+      stub('.github/scripts/retry.sh', 'exit 0');
+      execFileSync('bash', ['-ec', script.replace(/\$\{\{.*?\}\}/g, 'x')], {
+        cwd: dir,
+        stdio: 'pipe',
+        env: {
+          PATH: `${join(dir, 'bin')}:${process.env['PATH']}`,
+          LOG: join(dir, 'log'),
+          RUNNER_TEMP: dir,
+          ANDROID_KEY_ALIAS: 'alias',
+          ANDROID_KEY_PASSWORD: 'pass $(word)',
+          ANDROID_KEY_BASE64: Buffer.from('keystore').toString('base64'),
+        } as unknown as NodeJS.ProcessEnv,
+      });
+      const file_ = (path: string) => readFileSync(join(dir, path), 'utf8');
+      expect(file_('apps/readest-app/src-tauri/gen/android/keystore.properties')).toBe(
+        `keyAlias=alias\npassword=pass $(word)\nstoreFile=${dir}/keystore.jks\n`,
+      );
+      expect(file_('keystore.jks')).toBe('keystore');
+      expect(new Set(file_('log').trim().split('\n'))).toEqual(new Set(['0']));
+    });
+  },
+);
+
+// What uploads the browser source maps in a build that one of these runs.
+describe.skipIf(process.platform === 'win32')('upload-sourcemaps', () => {
+  const upload = (values: Record<string, string>) => {
+    const dir = tempDir();
+    const write = (path: string, text: string) => writeFileSync(join(dir, path), text);
+    mkdirSync(join(dir, 'scripts'));
+    mkdirSync(join(dir, 'out/_next/static'), { recursive: true });
+    mkdirSync(join(dir, 'node_modules/@sentry/cli'), { recursive: true });
+    copyFileSync(join(APP_ROOT, 'scripts/upload-sourcemaps.mjs'), join(dir, 'scripts/upload.mjs'));
+    write('package.json', '{ "version": "0.0.0" }');
+    // A stand-in for sentry-cli: Node, which then runs `./sourcemaps.js`.
+    write('node_modules/@sentry/cli/index.js', 'exports.getPath = () => process.execPath;');
+    write(
+      'sourcemaps.js',
+      `require('fs').appendFileSync('calls', process.env.SENTRY_ORG + '\\n');`,
+    );
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([name]) => !name.startsWith('SENTRY_')),
+    );
+    execFileSync(process.execPath, [join(dir, 'scripts/upload.mjs')], {
+      cwd: dir,
+      env: { ...env, ...values } as NodeJS.ProcessEnv,
+      stdio: 'pipe',
+    });
+    const calls = join(dir, 'calls');
+    return existsSync(calls) ? readFileSync(calls, 'utf8') : '';
+  };
+  const token = { SENTRY_AUTH_TOKEN: 'token' };
+
+  it.each([
+    ['organisation', { ...token, SENTRY_PROJECT: 'ours' }],
+    ['project', { ...token, SENTRY_ORG: 'ours' }],
+  ])('uploads nothing without our %s', (_missing, values) => {
+    expect(upload(values)).toBe('');
+  });
+
+  it('uploads to our own organisation', () => {
+    expect(upload({ ...token, SENTRY_ORG: 'ours', SENTRY_PROJECT: 'ours' })).toBe('ours\nours\n');
+  });
+});
+
+// What runs: the jobs of a workflow that are not switched off.
+const live = (all = workflows) =>
+  Object.entries(all).flatMap(([file, workflow]) =>
+    jobsOf(workflow)
+      .filter(([, job]) => job['if'] !== 'false')
+      .map(([id, job]) => ({ file, id, job, where: `${file} ${id}` })),
+  );
+const BUILD = /\btauri (?:android |ios )?build\b/g;
+const WRAPPED = /nvk-build-env\.mjs (?:github|foss|ios-ipa|"\$CHANNEL") -- (?:\\\n\s*)?pnpm $/;
+const runOf = (step: Mapping) => code(String(step['run'] ?? ''));
+const builds = (step: Mapping) => new RegExp(BUILD.source).test(runOf(step));
+const CHECK = './.github/actions/nvk-check';
+
+/** Build commands that do not name their channel, and jobs that skip the checks. */
+const unwrapped = (all = workflows) =>
+  live(all).flatMap(({ where, job }) =>
+    stepsOf(job).flatMap((step) => {
+      if (String(step['uses']).startsWith('tauri-apps/tauri-action')) return [where];
+      const run = runOf(step);
+      return [...run.matchAll(BUILD)]
+        .filter((found) => !WRAPPED.test(run.slice(0, found.index)))
+        .map(() => where);
+    }),
+  );
+const unchecked = (all = workflows) =>
+  live(all)
+    .filter(({ job }) => {
+      const steps = stepsOf(job);
+      const built = steps.findLastIndex(builds);
+      if (built < 0) return false;
+      const checked = steps.findIndex((step, i) => i > built && step['uses'] === CHECK);
+      const uploaded = steps.findIndex((step) =>
+        String(step['uses']).startsWith('actions/upload-artifact'),
+      );
+      return checked < 0 || (uploaded >= 0 && uploaded < checked);
+    })
+    .map(({ where }) => where);
+
+describe('builds', () => {
+  const names = () =>
+    live()
+      .filter(({ job }) => stepsOf(job).some(builds))
+      .map(({ where }) => where);
+
+  it('are these', () => {
+    expect(names().sort()).toEqual([
+      'android-e2e.yml android-e2e',
+      'nvk-builds.yml android',
+      'nvk-builds.yml ipa',
+      'nvk-builds.yml macos',
+      'release.yml nvk-android',
+      'release.yml nvk-ipa',
+      'release.yml nvk-linux',
+      'release.yml nvk-macos',
+      'release.yml nvk-windows',
+      'try-appimage.yml appimage',
+    ]);
+  });
+
+  it('go through nvk-build-env.mjs with a channel named', () => {
+    expect(unwrapped()).toEqual([]);
+  });
+
+  // Readest's .gitignore leaves out `tauri.*.conf.json`: a file that is only on
+  // this machine is not there in CI.
+  it('name only config files that are committed', () => {
+    const named = live().flatMap(({ job }) =>
+      stepsOf(job).flatMap((step) =>
+        [...runOf(step).matchAll(/--config (src-tauri\/[\w.-]+\.json)/g)].map(([, path]) => path!),
+      ),
+    );
+    expect(named.length).toBeGreaterThan(0);
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
+    ) as NodeJS.ProcessEnv;
+    const tracked = execFileSync('git', ['ls-files', '--', ...named], {
+      cwd: APP_ROOT,
+      env,
+      encoding: 'utf8',
+    });
+    expect(tracked.trim().split('\n').sort()).toEqual([...new Set(named)].sort());
+  });
+
+  it('are each followed by the checks, before anything is uploaded', () => {
+    expect(unchecked()).toEqual([]);
+  });
+
+  it.each([
+    ['a build with no channel', '      - run: pnpm tauri build', unwrapped],
+    [
+      'a build with no check',
+      '      - run: node scripts/nvk-build-env.mjs github -- pnpm tauri build',
+      unchecked,
+    ],
+  ])('see %s', (_what, steps, find) => {
+    expect(find(withSteps(steps))).toContain('pull-request.yml added');
+  });
+
+  it('pull requests get an APK of each updater setting, an IPA and a macOS app', () => {
+    const jobs = Object.fromEntries(jobsOf(workflows['nvk-builds.yml']!));
+    const matrix = (jobs['android']!['strategy'] as Mapping)['matrix'] as Mapping;
+    expect((matrix['include'] as Mapping[]).map((leg) => leg['channel'])).toEqual([
+      'github',
+      'foss',
+    ]);
+    const text = JSON.stringify(workflows['nvk-builds.yml']);
+    expect(text).not.toMatch(/\bsecrets\b/);
+  });
+
+  it.each(['absent', 'built', 'embedded'])('the check action runs nvk-check-%s.mjs', (name) => {
+    expect(read('actions/nvk-check/action.yml')).toContain(`node scripts/nvk-check-${name}.mjs`);
+  });
+
+  it.skipIf(process.platform === 'win32').each([
+    ['passes', 'NVK: fine', 0],
+    ['fails', 'NVK: no source tree, so the copy check did not run', 1],
+  ])('the check action %s on "%s"', (_what, said, status) => {
+    const action = parseYaml(read('actions/nvk-check/action.yml')) as Mapping;
+    const [step] = (action['runs'] as Mapping)['steps'] as Mapping[];
+    const root = tempDir();
+    writeFileSync(join(root, 'node'), `#!/bin/sh\necho "${said}"\n`, { mode: 0o755 });
+    const run = spawnSync('bash', ['-e', '-c', String(step!['run'])], {
+      cwd: root,
+      env: {
+        PATH: `${root}:${process.env['PATH']}`,
+        CHANNEL: 'github',
+        APP: 'x',
+      } as unknown as NodeJS.ProcessEnv,
+    });
+    expect(run.status).toBe(status);
+  });
+});
+
+describe('the release', () => {
+  const jobs = () => Object.fromEntries(jobsOf(workflows['release.yml']!));
+  const publish = () => jobs()['nvk-publish']!;
+  const PUBLISH = /gh release upload|gh api (?:-X|--method) PUT/;
+
+  it('publishes only for a release, of a release profile, on the release environment', () => {
+    expect(publish()['if']).toBe(
+      "needs.nvk-plan.outputs.publish == 'true' && needs.nvk-plan.outputs.profile == 'release'",
+    );
+    expect(publish()['environment']).toBe('release');
+  });
+
+  it('writes to the repository and holds the updater key in that job alone', () => {
+    const writers = live().filter(
+      ({ file, job }) =>
+        file === 'release.yml' && (job['permissions'] as Mapping)?.['contents'] === 'write',
+    );
+    expect(writers.map(({ id }) => id)).toEqual(['nvk-publish']);
+    const keyed = live().filter(({ job }) =>
+      /TAURI_SIGNING_PRIVATE_KEY|ANDROID_KEY_BASE64/.test(JSON.stringify(job)),
+    );
+    expect(keyed.map(({ where }) => where)).toEqual(['release.yml nvk-publish']);
+  });
+
+  const SIGNING = [
+    'HAS_UPDATER_KEY',
+    'HAS_ANDROID_KEY',
+    'HAS_ANDROID_ALIAS',
+    'HAS_ANDROID_PASSWORD',
+  ];
+  const gate = () =>
+    stepsOf(publish()).findIndex((step) => runOf(step).includes('HAS_UPDATER_KEY'));
+
+  it('checks for the signing secrets before it publishes anything', () => {
+    const first = stepsOf(publish()).findIndex((step) => PUBLISH.test(runOf(step)));
+    expect(gate()).toBeGreaterThanOrEqual(0);
+    expect(first).toBeGreaterThan(gate());
+  });
+
+  it.skipIf(process.platform === 'win32').each(['', ...SIGNING])(
+    'stops, and says why, when %s is not set',
+    (missing) => {
+      const step = stepsOf(publish())[gate()]!;
+      const env = Object.fromEntries(SIGNING.map((name) => [name, String(name !== missing)]));
+      const run = spawnSync('bash', ['-e', '-c', String(step['run'])], {
+        encoding: 'utf8',
+        env: { PATH: process.env['PATH'], ...env } as unknown as NodeJS.ProcessEnv,
+      });
+      expect(run.status).toBe(missing ? 1 : 0);
+      if (missing) expect(run.stdout).toContain('Nothing was published');
+    },
+  );
+
+  it('verifies the index before add and after join, with the expected serial', () => {
+    const script = stepsOf(publish()).map(runOf).join('\n');
+    const order = [
+      'nvk-verify-signed.mjs" index',
+      'gh release upload',
+      'nvk-release-index.mjs" add',
+      '--expect-serial="$serial"',
+      '--expect-version="$(node -p',
+      'signer sign index.json',
+      'nvk-release-index.mjs" join',
+      'nvk-verify-signed.mjs" index',
+      'latest.json --clobber',
+      'gh api -X PUT',
+    ];
+    let at = 0;
+    for (const text of order) {
+      const next = script.indexOf(text, at);
+      expect(next, text).toBeGreaterThanOrEqual(at);
+      at = next + 1;
+    }
+  });
+
+  it('marks the portable build in its environment', () => {
+    const step = stepsOf(jobs()['nvk-windows']!).find((s) => runOf(s).includes('--no-bundle'))!;
+    expect((step['env'] as Mapping)['NEXT_PUBLIC_PORTABLE_APP']).toBe('true');
+  });
+
+  it('names no server, bucket, project or profile of Readest, and no crash or usage key', () => {
+    const named = live()
+      .filter(({ file }) => ['release.yml', 'nvk-builds.yml'].includes(file))
+      .filter(({ job }) =>
+        /readest\.com|readest\/readest|releases\/latest|RELEASE_R2|SENTRY|POSTHOG|SUPABASE|nonestore/i.test(
+          JSON.stringify(stepsOf(job).map((step) => ({ ...step, run: runOf(step) }))),
+        ),
+      );
+    expect(named.map(({ where }) => where)).toEqual([]);
+  });
+});
+
+const actionSteps = (name: string) =>
+  ((parseYaml(read(`actions/${name}/action.yml`)) as Mapping)['runs'] as Mapping)[
+    'steps'
+  ] as Mapping[];
+const OURS = [
+  'release.yml',
+  'nvk-builds.yml',
+  'android-e2e.yml',
+  'try-appimage.yml',
+  'pull-request.yml',
+];
+/** Steps whose failure would not stop their job. */
+const lenient = (all = workflows) =>
+  live(all)
+    .filter(({ file }) => OURS.includes(file))
+    .filter(
+      ({ job }) =>
+        'continue-on-error' in job || stepsOf(job).some((step) => 'continue-on-error' in step),
+    )
+    .map(({ where }) => where);
+/** Scripts with text of the event in them, which whoever made the event chose. */
+const eventText = (all = workflows) =>
+  scripts(all)
+    .filter(({ script }) => expression('\\bgithub\\.event\\b').test(script))
+    .map(({ where }) => where);
+/** Actions named by something that can be moved. */
+const unpinned = (all = workflows) =>
+  [
+    ...Object.values(all).flatMap((workflow) =>
+      jobsOf(workflow).flatMap(([, job]) => stepsOf(job)),
+    ),
+    ...actionSteps('nvk-setup'),
+    ...actionSteps('nvk-check'),
+  ]
+    .map((step) => step['uses'])
+    .filter((uses) => typeof uses === 'string' && !/^\.\/|@[0-9a-f]{40}$/.test(uses));
+const inheriting = (all = workflows) =>
+  live(all)
+    .filter(({ job }) => 'secrets' in job)
+    .map(({ where }) => where);
+/** Jobs that run what the dependencies bring with them, and hold a secret. */
+const exposed = (all = workflows) =>
+  live(all)
+    .filter(({ job }) => {
+      const steps = stepsOf(job).filter((step) => step['if'] !== 'false');
+      const building = steps.some(
+        (step) =>
+          step['uses'] === './.github/actions/nvk-setup' ||
+          runOf(step)
+            .split('\n')
+            .some(
+              (line) =>
+                !/pnpm install .*--ignore-scripts/.test(line) &&
+                /(^|\s)(pnpm|cargo)\s|\btauri (android |ios )?build\b/.test(line),
+            ),
+      );
+      return building && /\bsecrets\./.test(JSON.stringify({ ...job, steps }));
+    })
+    .map(({ where }) => where);
+
+describe('what would weaken the release', () => {
+  it('no step of ours may fail quietly', () => {
+    expect(lenient()).toEqual([]);
+  });
+
+  it('no script holds text of the event', () => {
+    expect(eventText()).toEqual([]);
+  });
+
+  it('every action is pinned to a commit', () => {
+    expect(unpinned()).toEqual([]);
+  });
+
+  it('no job hands its secrets to another workflow', () => {
+    expect(inheriting()).toEqual([]);
+  });
+
+  it('no job that runs a build script holds a secret', () => {
+    expect(exposed()).toEqual([]);
+  });
+
+  it.each([
+    [
+      'a check step that may fail',
+      () =>
+        replaced(
+          'nvk-builds.yml',
+          '      - uses: ./.github/actions/nvk-check\n',
+          '      - uses: ./.github/actions/nvk-check\n        continue-on-error: true\n',
+        ),
+      lenient,
+    ],
+    [
+      'the release name in a script',
+      () => withSteps('      - run: echo "${{ github.event.release.name }}"'),
+      eventText,
+    ],
+    ['an action pinned by tag', () => withSteps('      - uses: actions/checkout@v7'), unpinned],
+    [
+      'secrets handed to the builds',
+      () =>
+        replaced(
+          'pull-request.yml',
+          '    uses: ./.github/workflows/nvk-builds.yml\n',
+          '    uses: ./.github/workflows/nvk-builds.yml\n    secrets: inherit\n',
+        ),
+      inheriting,
+    ],
+    [
+      'a signing secret in a build job',
+      () =>
+        replaced(
+          'release.yml',
+          '          ABI: ${{ matrix.abi }}\n',
+          '          ABI: ${{ matrix.abi }}\n          KEY: ${{ secrets.ANDROID_KEY_BASE64 }}\n',
+        ),
+      exposed,
+    ],
+  ])('the checks see %s', (_what, all, find) => {
+    expect(find(all())).not.toEqual([]);
+  });
+
+  it.each([
+    'absent',
+    'built',
+    'embedded',
+  ])('the check action fails when nvk-check-%s does', (name) => {
+    if (process.platform === 'win32') return;
+    const root = tempDir();
+    writeFileSync(join(root, 'node'), `#!/bin/sh\ncase $1 in *-${name}.mjs) exit 1 ;; esac\n`, {
+      mode: 0o755,
+    });
+    const run = spawnSync('bash', ['-e', '-c', String(actionSteps('nvk-check')[0]!['run'])], {
+      cwd: root,
+      env: {
+        PATH: `${root}:${process.env['PATH']}`,
+        CHANNEL: 'github',
+        APP: 'x',
+      } as unknown as NodeJS.ProcessEnv,
+    });
+    expect(run.status).not.toBe(0);
+  });
+
+  it.each(['nvk-plan', 'nvk-publish'])('%s runs no install script', (id) => {
+    const installs = stepsOf(Object.fromEntries(jobsOf(workflows['release.yml']!))[id]!)
+      .flatMap((step) => runOf(step).split('\n'))
+      .filter((line) => /pnpm (install|i)\b/.test(line));
+    expect(installs.length).toBeGreaterThan(0);
+    expect(installs.filter((line) => !line.includes('--ignore-scripts'))).toEqual([]);
+  });
+});
+
+// Steps of the release, run with stand-ins for what they call.
+describe.skipIf(process.platform === 'win32')('the steps of the release', () => {
+  const jobs = () => Object.fromEntries(jobsOf(workflows['release.yml']!));
+  const stepWith = (job: string, text: string) =>
+    stepsOf(jobs()[job]!).find((step) => runOf(step).includes(text))!;
+  const execute = (step: Mapping, root: string, env: Record<string, string> = {}) =>
+    spawnSync('bash', ['-e', '-c', String(step['run'])], {
+      cwd: root,
+      encoding: 'utf8',
+      env: {
+        PATH: `${join(root, 'bin')}:${process.env['PATH']}`,
+        ...env,
+      } as unknown as NodeJS.ProcessEnv,
+    });
+  const sandbox = (stubs: Record<string, string>) => {
+    const root = tempDir();
+    mkdirSync(join(root, 'bin'));
+    for (const [name, text] of Object.entries(stubs))
+      writeFileSync(join(root, 'bin', name), `#!/bin/sh\n${text}\n`, { mode: 0o755 });
+    return root;
+  };
+
+  it.each([
+    ['the noted serial', '5', '0.1.0', 0],
+    ['another serial', '6', '0.1.0', 1],
+    ['a version already listed', '5', '0.1.1', 1],
+  ])('the published index is taken only with %s', (_what, noted, listed, status) => {
+    const blob = JSON.stringify({ sha: 'a', content: Buffer.from('x').toString('base64') });
+    const root = sandbox({
+      gh: `echo '${blob}'`,
+      node: `echo '{"releases":[{"version":"${listed}"}]}' > index.json; echo 5`,
+    });
+    mkdirSync(join(root, 'app/src/novikku'), { recursive: true });
+    writeFileSync(join(root, 'app/src/novikku/release-serial'), `${noted}\n`);
+    const run = execute(stepWith('nvk-publish', 'jq -r .sha'), root, {
+      APP: join(root, 'app'),
+      TAG: 'v0.1.1',
+      GITHUB_REPOSITORY: 'o/r',
+    });
+    expect(run.status).toBe(status);
+    if (status) expect(run.stdout).toContain('Nothing was published');
+  });
+
+  it('stops before the index when what the release serves is not what was signed', () => {
+    const root = sandbox({
+      node: 'echo "$*" >> "$PWD/called"',
+      gh: 'mkdir -p published; echo other > published/a',
+    });
+    mkdirSync(join(root, '.github/scripts'), { recursive: true });
+    writeFileSync(join(root, '.github/scripts/retry.sh'), '#!/bin/sh\n"$@"\n', { mode: 0o755 });
+    mkdirSync(join(root, 'release'));
+    writeFileSync(join(root, 'release/a'), 'signed\n');
+    mkdirSync(join(root, 'src/novikku'), { recursive: true });
+    writeFileSync(join(root, 'src/novikku/release-serial'), '5\n');
+    const run = execute(stepWith('nvk-publish', 'gh release download'), root, {
+      APP: root,
+      TAG: 'v0.1.1',
+    });
+    expect(run.status).not.toBe(0);
+    expect(run.stdout).toContain('differ');
+    expect(existsSync(join(root, 'called'))).toBe(false);
+  });
+
+  it.each([
+    ['different names', 'b', 0],
+    ['one name twice', 'a', 1],
+  ])('collects the files of the build jobs, of %s', (_what, second, status) => {
+    const root = sandbox({});
+    for (const [artifact, name] of [
+      ['one', 'a'],
+      ['two', second],
+    ] as const) {
+      mkdirSync(join(root, 'artifacts', artifact), { recursive: true });
+      writeFileSync(join(root, 'artifacts', artifact, name), artifact);
+    }
+    expect(execute(stepWith('nvk-publish', 'artifacts/'), root).status).toBe(status);
+  });
+
+  it('checks the files before anything is signed', () => {
+    const script = stepsOf(jobs()['nvk-publish']!).map(runOf).join('\n');
+    const checked = script.indexOf('nvk-release-manifest.mjs" check');
+    expect(checked).toBeGreaterThanOrEqual(0);
+    expect(script.indexOf('apksigner')).toBeGreaterThan(checked);
+    expect(script.indexOf('signer sign')).toBeGreaterThan(checked);
+  });
+
+  it('plans with the environment, the branch and the index checked', () => {
+    const plan = jobs()['nvk-plan']!;
+    expect((plan['permissions'] as Mapping)['actions']).toBe('read');
+    for (const text of ['environments/release', 'nvk-release-plan.mjs index ']) {
+      const step = stepWith('nvk-plan', text);
+      expect(step['if'], text).toBe("steps.plan.outputs.publish == 'true'");
+    }
+    expect(runOf(stepWith('nvk-plan', 'environments/release'))).toContain(
+      'compare/main...$GITHUB_SHA',
+    );
+  });
+
+  it('stops when the environment cannot be read', () => {
+    const root = sandbox({ gh: 'exit 1', node: 'exit 0' });
+    const run = execute(stepWith('nvk-plan', 'environments/release'), root, {
+      RUNNER_TEMP: root,
+      GITHUB_REPOSITORY: 'o/r',
+      GITHUB_SHA: 'a',
+    });
+    expect(run.status).toBe(1);
+    expect(run.stdout).toContain('release environment');
+  });
+
+  it('takes the serial from a committed file, never from a variable', () => {
+    expect(JSON.stringify(workflows['release.yml'])).not.toMatch(/\bvars\./);
+    expect(readFileSync(join(APP_ROOT, 'src/novikku/release-serial'), 'utf8')).toMatch(/^\d+\n$/);
+  });
+
+  it('restores no cache in a build that will be published', () => {
+    const cached = actionSteps('nvk-setup').filter((step) =>
+      String(step['uses']).startsWith('Swatinem/rust-cache'),
+    );
+    expect(cached.map((step) => step['if'])).toEqual(["inputs.cache != 'false'"]);
+    const setups = jobsOf(workflows['release.yml']!).flatMap(([id, job]) =>
+      stepsOf(job)
+        .filter((step) => step['uses'] === './.github/actions/nvk-setup')
+        .map((step) => [id, (step['with'] as Mapping)['cache']]),
+    );
+    expect(setups).toHaveLength(5);
+    for (const [id, cache] of setups)
+      expect(cache, String(id)).toBe("${{ needs.nvk-plan.outputs.publish != 'true' }}");
+  });
+
+  it('gives each Android leg a cache of its own', () => {
+    const builds = jobsOf(workflows['nvk-builds.yml']!).find(([id]) => id === 'android')![1];
+    const setup = stepsOf(builds).find((s) => s['uses'] === './.github/actions/nvk-setup')!;
+    expect((setup['with'] as Mapping)['cache-key']).toBe('nvk-android-${{ matrix.channel }}');
+  });
+});

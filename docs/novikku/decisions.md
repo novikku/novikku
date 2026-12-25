@@ -13,8 +13,24 @@ Paths are relative to `apps/readest-app/` unless they start with `/`. `F/` is `p
 | 2026-12-24 | Keep all five OPDS catalogues Readest suggests (Project Gutenberg, Standard Ebooks, ManyBooks, Unglue.it, Fireside Folio), unchanged. | D13, P0-10 |
 | 2026-12-24 | Android developer verification is the Maintainer's choice, not a requirement of the plan. Not decided yet. | §0 item 10, risk 12 |
 | 2026-12-24 | Plan approved. | All |
+| 2026-12-24 | D14 approved with two choices: F-Droid builds are reproducible, so the F-Droid copy carries our signature; IzzyOnDroid is skipped, and no request is sent to it. | D14, Phases 2 and 4, risk 10 |
+| 2026-12-24 | D15 confirmed: upstream behaviour that Novikku switches off stays live behind a marked guard that reads a switch, where upstream's tests cover it. Addresses and keys are still commented out. | D15, every task that switches off upstream behaviour |
+| 2026-12-24 | Nearby BookDrop is opt-in in Novikku: off until the user turns it on in Settings, so a first launch opens no listener on the local network and announces nothing. Upstream Readest has it on by default. | P0-14 (first recorded under P0-11) |
+| 2026-12-24 | D11 approved as recommended: keep `pull-request`, `codeql`, `docker-deps-check` and `try-appimage`; switch off the Docker push on every commit, the three Nix workflows, the daily Android e2e schedule, `pr-gate`, `scorecard` and Dependabot; `nightly`, `upload-to-r2` and `vercel-merge` stay off. | D11, P0-09a |
+| 2026-12-24 | D12 approved as written: mark the about 40 upstream files changed beyond a name swap, add the marker lint, and move our Tauri settings into `src-tauri/tauri.novikku.conf.json`. | D12, P0-02 |
+| 2026-12-24 | Plan for the rest of Phase 0 approved: the order, the parallel groups and the briefs in [backlog.md](backlog.md). P0-04 and P0-09 are each split in two; P0-12, P0-13 and P0-14 are new. | Phase 0 |
+| 2026-12-24 | The contact in the OPDS User-Agent is the repository address (`+https://github.com/novikku/novikku`). A mailbox can replace it when a takedown contact is published. | P0-10, D13 |
+| 2026-12-24 | The update proof may use a throwaway key: generated for the test only, kept outside the repository and deleted afterwards. The Maintainer's own key is never involved, and no private key is committed. | P0-04a, P0-04b |
+| 2026-12-24 | For the CI proof, the integration branch `nvk/phase0-rest` (not `main`) may be pushed to `novikku/novikku` as a draft PR once P0-09a is merged into it. | P0-09b |
+| 2026-12-24 | The Chromium build the Playwright lane pins is not downloaded to this Mac. The scripted no-Readest-request session runs in CI only and is listed as not run locally. | P0-11, Phase 0 acceptance |
+| 2026-12-24 | Discord presence stays as upstream has it, under the inherited application ID. | P0-07 |
+| 2026-12-24 | The Terms and Privacy links to readest.com are removed. The Maintainer writes a privacy note before the public release, and the link returns pointing there. | P0-07 |
+| 2026-12-24 | Agents may delete build output when disk runs short: the shared cargo `target` folder and the worktrees' `.next` and `out` caches, never a tracked file. Each deletion costs a rebuild. | Every task that builds; the wave checkpoints |
+| 2026-12-24 | A published release does not push a Docker image until the server phase (`docker-image` is manual only). Decided by the orchestrator under D11's "until the server phase"; the Maintainer can reverse it. | D11, P0-09a |
+| 2026-12-24 | The Hardcover connection is offered only with our own client ID, like Google Drive, OneDrive and Dropbox: it signs in through a client registered on Readest's own Hardcover account. Decided by the orchestrator as the same case the Maintainer already decided for the three sync providers; the Maintainer can reverse it. | P0-07 |
+| 2026-12-24 | Beyond the P0-07 brief, accepted by the orchestrator and reversible: every `readest.com` address is refused wherever the app would fetch it (the clipper, the in-app browser, the web novel importer, feeds, catalogue downloads, server addresses), and the legal links component shows nothing, so Apple's standard licence link on iOS and macOS is gone until the App Store phase. | P0-07 |
 
-Still open, with a recommendation in this file: D11 (workflows), D12 (markers on existing rebrand changes), D14 (store order). The full list is in [plan.md](plan.md) §8, "Waiting on the Maintainer".
+No decision in this file is open. What the Maintainer still has to do is in [plan.md](plan.md) §8, "Waiting on the Maintainer".
 
 ## How to record a decision
 
@@ -100,7 +116,7 @@ Each has the options considered, the choice, the reason, and what would reverse 
 - Keep a mirror and the signing keys outside GitHub.
 - For the lawyer: the Maintainer's exposure in their own country, given the Legado case.
 
-**D11. GitHub Actions (question 8).** Recommendations; the Maintainer decides.
+**D11. GitHub Actions (question 8).** Approved by the Maintainer on 2026-12-24 as recommended.
 
 | Workflow | Does | Trigger | Recommendation |
 |---|---|---|---|
@@ -123,19 +139,43 @@ Each has the options considered, the choice, the reason, and what would reverse 
 
 Disabling means commenting out the trigger inside `# NVK` markers, as was done for the nightly schedule. For a new upstream workflow that runs on push or schedule, the merge skill comments out its trigger in the merge branch and lists it for decision.
 
-**D12. Markers on existing rebrand changes (A2 question 6).** Mark the roughly 40 upstream files changed beyond a name swap (§2.8). Move our Tauri settings (updater endpoint and key, deep-link lists) into `src-tauri/tauri.novikku.conf.json`, passed by `scripts/tauri.mjs` and CI, with a build check that fails if the built config still holds Readest's key. List other JSON edits in `upstream-services.md`.
+**D12. Markers on existing rebrand changes (A2 question 6).** Approved by the Maintainer on 2026-12-24. Mark the roughly 40 upstream files changed beyond a name swap (§2.8). Move our Tauri settings (updater endpoint and key, deep-link lists) into `src-tauri/tauri.novikku.conf.json`, passed by `scripts/tauri.mjs` and CI, with a build check that fails if the built config still holds Readest's key. List other JSON edits in `upstream-services.md`.
 
 **D13. Built-in sources (A2 question 2).**
 - New built-in sources, shipped first: Project Gutenberg (OPDS), Wikisource through one adapter (Vietnamese, Chinese, French, English), Aozora Bunko, Wolne Lektury. The reviewed list lives in `/docs/novikku/sources/builtin.md` with the check date, and each work's rights are shown on its page (§2.12).
 - **Decided by the Maintainer: keep all five catalogues Readest suggests** (Project Gutenberg, Standard Ebooks, ManyBooks, Unglue.it, Fireside Folio). `CatalogManager.tsx:62-98` stays as upstream has it, which also means no fork edit there. They remain suggestions the user adds, hidden on App Store builds as upstream already does.
 - Notes to keep in the reviewed list, for later decisions only: Standard Ebooks' full feed needs the user's own patron login; ManyBooks' terms could not be read (bot check); Unglue.it's terms limit its service to personal, non-commercial use, which matters only if a paid App Store version shows it; Fireside Folio aggregates works with mixed rights.
 
-**D14. FOSS and store order (A2 question 9).** GitHub APK from Phase 0, with an Obtainium entry in the README. F-Droid submission after Phase 4, built reproducibly so our signature is used, decided before first inclusion. IzzyOnDroid: ask once with full disclosure; expect no. Flathub: after Phase 4, with a manifest and submission written by the Maintainer. Moving between GitHub and store builds: same signature if reproducible, otherwise backup and restore.
+**D14. FOSS and store order (A2 question 9).** Approved by the Maintainer on 2026-12-24.
+- GitHub APK from Phase 0, with an Obtainium entry in the README.
+- F-Droid submission after Phase 4, built reproducibly so our signature is used. The Maintainer chose reproducible builds, so GitHub and F-Droid builds share one signature and a user can move between them without backup and restore.
+- IzzyOnDroid: skipped by the Maintainer's decision. No request is sent. The recommendation had been to ask once with full disclosure and expect no.
+- Flathub: after Phase 4, if the Maintainer wants it, with a manifest and submission written by the Maintainer.
 
-**D15. Switching off upstream behaviour: a switch, not a commented-out block, where upstream's tests cover it (2026-12-24, proposed by the orchestrator; the Maintainer can reverse it).**
+**D15. Switching off upstream behaviour: a switch, not a commented-out block, where upstream's tests cover it (2026-12-24, proposed by the orchestrator; confirmed by the Maintainer the same day).**
 - Context: prompt 3.6 says to comment out upstream code that we switch off. P0-01 did that for Readest Cloud's default and for sign-in. Upstream's tests assert that behaviour, so 30 upstream test files needed 48 marked edits, 19 more tests failed in the CI browser lane, and several test names ended up contradicting their assertions. Every one of those edits is a future merge conflict.
 - Options: (A) comment the code out and edit every upstream test that covered it; (B) leave upstream's code as it is and put one marked guard in front of it, reading a switch in `src/novikku/readestServices.ts`. The unit and browser test setups mock the switches on, so upstream's tests run untouched against upstream's behaviour, and Novikku's own tests under `src/__tests__/novikku/` cover what we ship, with the switches off.
 - Choice: **B** where upstream's tests cover the behaviour. **A** stays the rule for data and addresses (hosts, keys, `.env`, workflow lines), where a switch would leave a live Readest address in the code.
 - Reason: the reviewer prototyped B on P0-01: 45 of the 48 test edits, in 27 of 30 files, went away; the three left are the base-URL expectations. Upstream changes inside a guarded block merge cleanly, while a commented-out copy conflicts or goes stale. Nothing is deleted, which is what 3.6 protects.
 - Cost: upstream's tests no longer describe what Novikku ships, so every switch needs a Novikku test for the off state, and a guard must not make the formatter re-indent a large upstream block.
 - Reverse if: the Maintainer prefers the literal rule, or a switch turns out to hide a merge problem that a conflict would have shown. The commented-out version of P0-01 is kept as commit `9ee40aab6`.
+
+**D16. The release index binds what it offers (2026-12-24, decided by the orchestrator after the P0-04a security review; the Maintainer can reverse it).**
+- Context: D8 chose a signed index so that a tampered index cannot point at an old signed build. The review of P0-04a found the index alone does not achieve that. Each release's `latest.json` is not signed, and an artifact's signature covers only its bytes, so a replaced `latest.json` can name a new version while carrying an old signed artifact. An old index with its own valid signature could be served again, hiding newer releases or bringing back a withdrawn one. And nothing in the signed bytes said they were a release index, while the same key signs the update artifacts.
+- Choice:
+  - The signed index carries `kind` (`novikku-release-index`), a `serial` that only goes up, and for each platform the SHA-256 of that platform's update artifact beside the address of its `latest.json`.
+  - The app checks the downloaded artifact against that hash and against its signature before it is made executable, launched or handed to an installer.
+  - The app remembers the highest serial it has accepted, in a file kept by the native side and left out of sync and backups, and treats a lower one as a failed check. A build also carries a floor, the serial published when it was built.
+  - Every failure of the request is a failed check, a 404 included. This replaces "no release yet reads as up to date" in the first P0-04b brief: a signed empty index is published before the first release, so "no release yet" is a valid empty list.
+  - The native install command takes a version, not an address, and rebuilds the address itself. The update commands and permissions inherited from Readest that take an address or a key from the page are removed from Novikku builds.
+- Reason: with these, someone who controls the network or the release files but not the Maintainer's key cannot install an older build as a newer one, cannot serve an index older than one the device has accepted, and cannot make a failed request read as up to date.
+- What it does not stop (corrected on 2026-12-24 after the second security round; the first wording claimed more): the same index the device accepted last can be served again for as long as an attacker likes. Its serial is equal, so it is accepted, and the app reads "up to date" although a newer index has since withdrawn a release or added one. A new install has the same gap from its built-in floor onwards. No serial can detect this; only an expiry date in the signed index can, and that needs the index to be signed again on a schedule. **Decided by the Maintainer on 2026-12-25: no expiry for 0.1.0.** The app shows the date of the release list and never words an unchanged list as proof that nothing newer exists. An expiry can be added later as an extra field in the same format, which older apps ignore by a reading of the page-side parser (the native side was not checked for this); only versions from the one that adds it would enforce it. It would need the list to be signed again on a schedule, by hand or by a key kept in CI.
+- What it does not stop, added on 2026-12-25 after the security reviews of the updater in the app (P0-04b):
+  - **Loss of the stored list.** The app keeps the last accepted list with its signature and verifies it at every read. If it is missing, damaged or cannot be written, the build's floor applies, and any genuine list from that serial on is accepted, including one that still offers a release withdrawn later. Script running in the app's page can cause this by deleting the app's config folder. It cannot make the app accept a list that we did not sign, or one below the floor.
+  - **An install without a click.** Script running in the main or update window, or in a window it opens under that name, can start the install of any release that the accepted list offers, and can pass over steps. It gets only a signed release that is newer than the app and not withdrawn. Granting commands to windows by their label is therefore not a barrier against script from a book; the barrier is that book script does not reach the page ("Allow JavaScript" is off by default and a restore cannot switch it on).
+  - **The download page.** Where the app only tells of an update (deb, rpm, iOS), or after a failure, it links to our releases on GitHub. The app verifies nothing that is downloaded there by hand, so whoever controls the GitHub account controls it.
+  - **Blocking.** Whoever controls the network can make every check or download fail. The app says so when asked, and shows when the last check succeeded.
+- How it was built (P0-04b): index and signature are published as one file, `index.signed` (signature in the first line), so that a cache cannot pair a new index with an old signature; a stored list that is broken or forged counts as the build's floor rather than blocking updates (the first brief said to block; the security review showed that blocking protects nothing, since whoever can break the file can delete the folder).
+- Cost: the Maintainer signs and publishes an empty index before any 0.1.0 build is used. A device that is new or long offline cannot tell that newer releases exist if every request fails; only an expiry date in the index could, and that needs scheduled re-signing, which is not chosen. The app shows when the last successful check was.
+- Reverse if: the Maintainer prefers the simpler first design and accepts those three attacks, or GitHub's hosting makes the separate signature file unreliable (then publish index and signature as one file).
+

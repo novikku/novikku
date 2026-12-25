@@ -8,6 +8,7 @@
 // half-written file is never mistaken for a finished one, and a retry after a
 // failure or cancel skips every file that already landed.
 
+import { onServer } from '@/novikku/sameOrigin';
 import { rename } from '@tauri-apps/plugin-fs';
 import { createAbsClient } from '@/services/audiobookshelf/createClient';
 import { downloadFile } from '@/libs/storage';
@@ -105,7 +106,10 @@ export const downloadAbsForOffline = async (
           appService,
           dst: `${dst}.part`,
           cfp: '',
-          url: `${liveServer().url}${file.contentPath}`,
+          // NVK -->
+          // url: `${liveServer().url}${file.contentPath}`,
+          url: onServer(liveServer().url, file.contentPath),
+          // NVK <--
           headers: { Authorization: `Bearer ${liveServer().accessToken ?? ''}` },
           // Self-hosted servers often use self-signed certificates; follow the
           // server's opt-in like absFetch does.

@@ -10,9 +10,13 @@ name: PR gate
 # pull_request_target gives the token write access, so this must never check
 # out or run the PR's code: the checkout below is the base branch.
 on:
-  pull_request_target:
-    types: [opened, edited, reopened, synchronize]
-    branches: [main]
+  # NVK -->
+  # Off in Novikku (D11). Manual only, so that the file stays valid.
+  # pull_request_target:
+  #   types: [opened, edited, reopened, synchronize]
+  #   branches: [main]
+  workflow_dispatch:
+  # NVK <--
 permissions: {}
 concurrency:
   group: pr-gate-${{ github.event.pull_request.number }}

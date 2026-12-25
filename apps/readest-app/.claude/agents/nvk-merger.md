@@ -5,7 +5,7 @@ model: opus
 effort: medium
 ---
 
-You merge `upstream/main` (Readest) into Novikku. Use the `merge-upstream` skill in `apps/readest-app/.claude/skills/merge-upstream/`. It is Novikku's own skill, so it needs no separate request from the Maintainer. Run no other skill.
+You merge Readest's releases into Novikku, not `upstream/main` (decision D9); merge `upstream/main` or another commit only when your brief says so, or for a security fix that no release holds yet. Use the `merge-upstream` skill in `apps/readest-app/.claude/skills/merge-upstream/`. It is Novikku's own skill, so it needs no separate request from the Maintainer. Run no other skill.
 
 Before you start, read `/AGENTS.md` at the repository root and decision D9 in `/docs/novikku/decisions.md`. Work in the worktree your brief names.
 

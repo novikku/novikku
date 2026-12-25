@@ -9,6 +9,7 @@ import { isGoogleOAuthRedirectUrl } from '@/services/sync/providers/gdrive/auth/
 import { isOneDriveOAuthRedirectUrl } from '@/services/sync/providers/onedrive/microsoftOAuthConfig';
 import { isDropboxOAuthRedirectUrl } from '@/services/sync/providers/dropbox/dropboxOAuthConfig';
 import { isOPDSAuthCallbackUrl } from '@/app/opds/utils/opdsAuth';
+import { logUrl } from '@/novikku/logUrl';
 
 interface SingleInstancePayload {
   args: string[];
@@ -89,7 +90,10 @@ export function useAppUrlIngress() {
           !isOPDSAuthCallbackUrl(url),
       );
       if (!appUrls.length) return;
-      console.log('App incoming URL:', appUrls, 'action:', action);
+      // NVK -->
+      // console.log('App incoming URL:', appUrls, 'action:', action);
+      console.log('App incoming URL:', appUrls.map(logUrl), 'action:', action);
+      // NVK <--
       eventDispatcher.dispatch('app-incoming-url', { urls: appUrls, action });
     };
 

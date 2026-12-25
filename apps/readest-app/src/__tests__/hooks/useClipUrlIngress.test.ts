@@ -24,6 +24,12 @@ import { useClipUrlIngress } from '@/hooks/useClipUrlIngress';
 import { eventDispatcher } from '@/utils/event';
 import { useLibraryStore } from '@/store/libraryStore';
 import type { Book } from '@/types/book';
+import { useOutsideClips } from '@/novikku/outsideClips';
+
+// NVK -->
+// A link from outside the app is asked about first (`novikku/outside-clip.test.tsx`).
+useOutsideClips.subscribe(({ waiting }) => waiting[0]?.answer(true));
+// NVK <--
 
 beforeEach(() => {
   // Reject so clipAndImport short-circuits right after invoke('clip_url') —

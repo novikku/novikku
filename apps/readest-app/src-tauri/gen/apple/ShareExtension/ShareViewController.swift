@@ -101,7 +101,10 @@ final class ShareViewController: UIViewController {
         self.capturedHtml = pageContent?.html
         NSLog(
           "[ReadestShare] presenting picker for URL: %@ (captured HTML: %d chars)",
-          url.absoluteString, pageContent?.html?.count ?? 0)
+          // NVK -->
+          // url.absoluteString, pageContent?.html?.count ?? 0)
+          url.host ?? "<none>", pageContent?.html?.count ?? 0)
+          // NVK <--
         self.presentPicker(content: .url(url, title: pageTitle))
       } else if let text = text {
         NSLog("[ReadestShare] presenting picker for text (%d chars)", text.count)
@@ -160,7 +163,10 @@ final class ShareViewController: UIViewController {
     AppGroupBridge.appendPendingSave(save)
     NSLog(
       "[ReadestShare] queued save for %@ group=%@ htmlFile=%@",
-      url.absoluteString, group?.name ?? "<none>", htmlFile ?? "<none>")
+      // NVK -->
+      // url.absoluteString, group?.name ?? "<none>", htmlFile ?? "<none>")
+      url.host ?? "<none>", group?.name ?? "<none>", htmlFile ?? "<none>")
+      // NVK <--
 
     if let target = buildTargetURL(scheme: "novikku", host: "clip", inner: url) {
       let opened = openViaResponderChain(target)

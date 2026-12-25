@@ -3,9 +3,22 @@ import tsconfigPaths from 'vite-tsconfig-paths';
 import { defineConfig } from 'vitest/config';
 import { webdriverio } from '@vitest/browser-webdriverio';
 import { loadEnvFile } from './vitest.env.mts';
+// NVK -->
+import { channelEnv } from './scripts/nvk-channels.mjs';
+// NVK <--
 
 // Load .env and .env.tauri so tauri tests have the same env as the desktop app.
-const env = { ...loadEnvFile('.env'), ...loadEnvFile('.env.tauri'), CWD: process.cwd() };
+// NVK -->
+// const env = { ...loadEnvFile('.env'), ...loadEnvFile('.env.tauri'), CWD: process.cwd() };
+// The build flags too, which src/novikku/flags.ts will not do without: those of the
+// channel with the most in it, as in the unit lane (vitest.setup.ts).
+const env = {
+  ...channelEnv('github'),
+  ...loadEnvFile('.env'),
+  ...loadEnvFile('.env.tauri'),
+  CWD: process.cwd(),
+};
+// NVK <--
 
 export default defineConfig({
   plugins: [tsconfigPaths({ projects: [import.meta.dirname] })],

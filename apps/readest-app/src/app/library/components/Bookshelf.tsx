@@ -82,6 +82,7 @@ import { makeSafeFilename } from '@/utils/misc';
 import { md5Fingerprint } from '@/utils/md5';
 import { isTauriAppPlatform } from '@/services/environment';
 import { isLocalSendEnabled } from '@/services/localsend/devicePrefs';
+import { isSendNearbyOffered } from '@/novikku/nearbyBookDrop';
 import { splitLibraryOpenIds } from '@/utils/audiobook';
 
 import { useSpatialNavigation } from '../hooks/useSpatialNavigation';
@@ -103,6 +104,7 @@ import LibrarySearchResults from './LibrarySearchResults';
 import { getTTSCacheConfig } from '@/services/tts/providers/bookCacheStore';
 import { isLibraryAudioAllowed, isLibraryAudioBook } from '@/services/tts/libraryAudio';
 import { useTTSDownloadStore } from '@/store/ttsDownloadStore';
+import { logUrl } from '@/novikku/logUrl';
 
 const LibraryAudioDialog = dynamic(() => import('./LibraryAudioDialog'));
 const AudioDownloadsDialog = dynamic(() => import('./AudioDownloadsDialog'));
@@ -494,7 +496,10 @@ const Bookshelf: React.FC<BookshelfProps> = ({
 
     if (importBookUrl && appService) {
       const importBook = async () => {
-        console.log('Importing book from URL:', importBookUrl);
+        // NVK -->
+        // console.log('Importing book from URL:', importBookUrl);
+        console.log('Importing book from URL:', logUrl(importBookUrl));
+        // NVK <--
         const book = await appService.importBook(importBookUrl, libraryBooks);
         if (book) {
           setLibrary(libraryBooks);
@@ -764,6 +769,13 @@ const Bookshelf: React.FC<BookshelfProps> = ({
       .map((id) => filteredBooks.find((book) => book.hash === id))
       .filter((book): book is Book => !!book);
     if (books.length === 0) return;
+    // NVK -->
+    // Off: the picker asks to turn it on, and the selection stays for the next try.
+    if (!isLocalSendEnabled()) {
+      eventDispatcher.dispatch('localsend-send-books', { books });
+      return;
+    }
+    // NVK <--
     setShowSelectModeActions(false);
     handleSetSelectMode(false);
 
@@ -1459,7 +1471,10 @@ const Bookshelf: React.FC<BookshelfProps> = ({
             !!appService &&
             (appService.isIOSApp || appService.isAndroidApp || appService.isMacOSApp)
           }
-          sendNearbyEnabled={isTauriAppPlatform() && isLocalSendEnabled()}
+          // NVK -->
+          // sendNearbyEnabled={isTauriAppPlatform() && isLocalSendEnabled()}
+          sendNearbyEnabled={isTauriAppPlatform() && isSendNearbyOffered()}
+          // NVK <--
           onSendNearby={sendSelectedNearby}
           canDownload={downloadableBooks.length + absOfflineBooks.length > 0}
           onOpen={openSelectedBooks}

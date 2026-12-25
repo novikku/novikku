@@ -1,6 +1,7 @@
 import { isWebAppPlatform, hasCli } from '@/services/environment';
 import { AppService } from '@/types/system';
 import { getCurrent } from '@tauri-apps/plugin-deep-link';
+import { logUrl } from '@/novikku/logUrl';
 
 declare global {
   interface Window {
@@ -78,7 +79,10 @@ const parseIntentOpenWithFiles = async (appService: AppService | null) => {
     return null;
   }
   if (urls && urls.length > 0) {
-    console.log('Intent Open with URL:', urls);
+    // NVK -->
+    // console.log('Intent Open with URL:', urls);
+    console.log('Intent Open with URL:', urls.map(logUrl));
+    // NVK <--
     return urls
       .map((url) => {
         if (url.startsWith('file://')) {
@@ -90,7 +94,10 @@ const parseIntentOpenWithFiles = async (appService: AppService | null) => {
         } else if (url.startsWith('content://')) {
           return url;
         } else {
-          console.info('Skip non-file URL:', url);
+          // NVK -->
+          // console.info('Skip non-file URL:', url);
+          console.info('Skip non-file URL:', logUrl(url));
+          // NVK <--
           return null;
         }
       })

@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { channelEnv } from './scripts/nvk-channels.mjs';
 
 // NVK -->
 // Novikku ships every feature that needs a Readest server switched off. Upstream's
@@ -8,6 +9,23 @@ import { vi } from 'vitest';
 vi.mock('./src/novikku/readestServices', async (importOriginal) =>
   Object.fromEntries(Object.keys(await importOriginal<object>()).map((name) => [name, true])),
 );
+// A client in the form of Readest's for each sync provider that signs in with
+// OAuth, and its redirect schemes.
+vi.mock('./src/novikku/oauthClients', () => ({
+  OAUTH_CLIENT_IDS: {
+    google: 'test.apps.googleusercontent.com',
+    googleWeb: 'test-web.apps.googleusercontent.com',
+    microsoft: '00000000-0000-0000-0000-000000000000',
+    dropbox: 'test',
+    hardcover: 'test',
+  },
+  OAUTH_SCHEME_PREFIX: 'readest',
+}));
+// Readest's restore tests use short book hashes.
+vi.mock('./src/novikku/bookHash', () => ({ STRICT_BOOK_HASHES: false }));
+// The build flags, which src/novikku/flags.ts will not do without: those of the
+// channel with the most in it.
+for (const [name, value] of Object.entries(channelEnv('github'))) process.env[name] ??= value;
 // NVK <--
 
 // jsdom does not implement the CSS namespace; foliate-js TTS uses CSS.escape

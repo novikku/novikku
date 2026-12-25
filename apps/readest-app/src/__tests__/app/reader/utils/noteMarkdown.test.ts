@@ -32,7 +32,11 @@ describe('parseNoteMarkdown', () => {
   it('drops javascript: links but keeps http links', () => {
     const html = parseNoteMarkdown('[bad](javascript:alert(1)) [ok](https://example.com)');
     expect(html).not.toContain('javascript:');
-    expect(html).toContain('href="https://example.com"');
+    // NVK -->
+    // expect(html).toContain('href="https://example.com"');
+    // Written back as it was read (`novikku/outside-html.test.ts`).
+    expect(html).toContain('href="https://example.com/"');
+    // NVK <--
   });
 
   it('removes iframes, forms, styles, and inline svg', () => {

@@ -3,6 +3,7 @@ import type { UserPlan } from '@/types/quota';
 import { isCloudSyncAllowed } from '@/utils/access';
 import type { FileSyncBackendKind } from '@/services/sync/file/providerRegistry';
 import { READEST_CLOUD_OFFERED } from '@/novikku/readestServices';
+import { isOAuthSyncOffered } from '@/novikku/oauthSync';
 
 /**
  * The cloud sync provider kind for library data (book files, book rows,
@@ -84,7 +85,10 @@ export const getEnabledFileSyncBackends = (
   if (settings?.onedrive?.enabled) enabled.push('onedrive');
   if (settings?.icloud?.enabled) enabled.push('icloud');
   if (settings?.dropbox?.enabled) enabled.push('dropbox');
-  return enabled;
+  // NVK -->
+  // return enabled;
+  return enabled.filter(isOAuthSyncOffered);
+  // NVK <--
 };
 
 /** Any third-party file-sync backend switched on. */

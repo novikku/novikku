@@ -102,6 +102,7 @@ export const KeyboardShortcutsHelp = () => {
             <div>{leftColumn.map(renderSection)}</div>
             <div>{rightColumn.map(renderSection)}</div>
           </div>
+          {/* NVK --> */}
           {/* Readest's wiki page: Novikku has no wiki.
           <div className='border-base-200 mt-2 border-t pt-3 text-center'>
             <Link
@@ -112,6 +113,7 @@ export const KeyboardShortcutsHelp = () => {
             </Link>
           </div>
           */}
+          {/* NVK <-- */}
         </div>
       )}
     </Dialog>

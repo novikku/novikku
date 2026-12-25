@@ -1,0 +1,39 @@
+{
+  "app": {
+    "security": {
+      "assetProtocol": {
+        "scope": {
+          "allow": [
+            "$APPDATA/**/*",
+            "$APPCACHE/**/*",
+            "$TEMP/**/*",
+            "**/Readest/**/*",
+            "/private/var/mobile/Containers/Data/Application/**/*"
+          ]
+        }
+      }
+    }
+  },
+  "bundle": {
+    "iOS": {
+      "developmentTeam": null
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "mobile": [
+        {
+          "scheme": ["novikku"],
+          "appLink": false
+        }
+      ],
+      "desktop": {
+        "schemes": ["novikku", "opds"]
+      }
+    },
+    "updater": {
+      "pubkey": "REPLACE_WITH_NOVIKKU_UPDATER_PUBLIC_KEY",
+      "endpoints": ["https://github.com/novikku/novikku/releases/latest/download/latest.json"]
+    }
+  }
+}

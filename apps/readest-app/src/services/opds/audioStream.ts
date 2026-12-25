@@ -37,6 +37,7 @@ import { id3TagSize, parseMp3Duration } from '@/utils/mp3Duration';
 import { getAudioFormat } from '@/services/opds/formats';
 import { allowsSelfSignedCert, tlsFetch } from '@/utils/tls';
 import type { CustomHeaders } from '@/utils/customHeaders';
+import { assertNotReadestLink } from '@/novikku/readestHosts';
 
 export interface OpdsAudioAuth {
   authHeader: string | null;
@@ -159,7 +160,13 @@ export const opdsAudioBlocker = (href: string, auth: OpdsAudioAuth): 'web-auth' 
   needsAudioAuth(auth) && needsProxy(href) ? 'web-auth' : null;
 
 /** The URL to give the media element: always the catalog's own. */
-export const buildOpdsAudioUrl = (href: string): string => href;
+// NVK -->
+// export const buildOpdsAudioUrl = (href: string): string => href;
+export const buildOpdsAudioUrl = (href: string): string => {
+  assertNotReadestLink(href);
+  return href;
+};
+// NVK <--
 
 /**
  * Whole-file fetch for the BlobAudioClock fallback (authenticated native, or a

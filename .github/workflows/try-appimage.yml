@@ -111,16 +111,51 @@ jobs:
             }' "$conf" > "$conf.tmp" && mv "$conf.tmp" "$conf"
 
       - name: create .env.local file for Next.js
+        # NVK -->
+        # A try build needs no secret, and .env.tauri has what it needs.
+        if: false
+        # NVK <--
+        # NVK -->
+        shell: bash # Windows runners default to PowerShell
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_POSTHOG_KEY: ${{ secrets.NEXT_PUBLIC_POSTHOG_KEY }}
+          NEXT_PUBLIC_POSTHOG_HOST: ${{ secrets.NEXT_PUBLIC_POSTHOG_HOST }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+        # NVK <--
         run: |
-          echo "NEXT_PUBLIC_POSTHOG_KEY=${{ secrets.NEXT_PUBLIC_POSTHOG_KEY }}" >> .env.local
-          echo "NEXT_PUBLIC_POSTHOG_HOST=${{ secrets.NEXT_PUBLIC_POSTHOG_HOST }}" >> .env.local
-          echo "NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}" >> .env.local
-          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}" >> .env.local
+          # NVK -->
+          # echo "NEXT_PUBLIC_POSTHOG_KEY=<secret>" >> .env.local
+          # echo "NEXT_PUBLIC_POSTHOG_HOST=<secret>" >> .env.local
+          echo "NEXT_PUBLIC_POSTHOG_KEY=$NEXT_PUBLIC_POSTHOG_KEY" >> .env.local
+          echo "NEXT_PUBLIC_POSTHOG_HOST=$NEXT_PUBLIC_POSTHOG_HOST" >> .env.local
+          # NVK <--
+          # NVK -->
+          # An unset secret wrote an empty value, and the build then fell through
+          # to the project in .env (Readest's upstream, a dead address here). Write
+          # the pair only when both secrets are set.
+          # echo "NEXT_PUBLIC_SUPABASE_URL=<secret>" >> .env.local
+          # echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=<secret>" >> .env.local
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
+            echo "NEXT_PUBLIC_SUPABASE_URL=$SUPABASE_URL" >> .env.local
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY" >> .env.local
+          fi
+          # NVK <--
           echo "NEXT_PUBLIC_APP_PLATFORM=tauri" >> .env.local
-          echo "SENTRY_DSN=${{ secrets.SENTRY_DSN }}" >> .env.local
-          echo "SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}" >> .env.local
-          echo "SENTRY_ORG=readest" >> .env.local
-          echo "SENTRY_PROJECT=readest" >> .env.local
+          # NVK -->
+          # echo "SENTRY_DSN=<secret>" >> .env.local
+          # echo "SENTRY_AUTH_TOKEN=<secret>" >> .env.local
+          # echo "SENTRY_ORG=readest" >> .env.local
+          # echo "SENTRY_PROJECT=readest" >> .env.local
+          echo "SENTRY_DSN=$SENTRY_DSN" >> .env.local
+          echo "SENTRY_AUTH_TOKEN=$SENTRY_AUTH_TOKEN" >> .env.local
+          echo "SENTRY_ORG=$SENTRY_ORG" >> .env.local
+          echo "SENTRY_PROJECT=$SENTRY_PROJECT" >> .env.local
+          # NVK <--
           cp .env.local apps/readest-app/.env.local
 
       - name: build desktop bundles
@@ -130,19 +165,29 @@ jobs:
           TAURI_CEF_CARGO: '1'
           # See release.yml.
           STRACE_MODE: '0'
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # NVK -->
+          # The updater key is for releases only.
+          # TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          # TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # NVK <--
           NODE_OPTIONS: '--max-old-space-size=8192'
         run: |
           cd apps/readest-app
-          pnpm tauri build --bundles appimage
+          # NVK -->
+          # A debug build: a release build wants the Maintainer's updater key.
+          # pnpm tauri build --bundles appimage
+          node scripts/nvk-build-env.mjs github -- pnpm tauri build --debug --bundles appimage --config src-tauri/nvk-unsigned.conf.json
+          # NVK <--
 
       # quick-sharun skips what it cannot find without failing; catch that
       # before it ships.
       - name: verify the AppImage bundle contents (linux only)
         run: |
           set -euo pipefail
-          lib=target/release/bundle/appimage/Novikku.AppDir/lib
+          # NVK -->
+          # lib=target/release/bundle/appimage/Novikku.AppDir/lib
+          lib=target/debug/bundle/appimage/Novikku.AppDir/lib
+          # NVK <--
           for so in libsoftokn3.so libfreeblpriv3.so libnssckbi.so libsqlite3.so.0 \
                     libpulse.so.0 libspeechd.so.2 libxkbcommon-x11.so.0; do
             [ -e "$lib/$so" ] || { echo "::error::$so is missing from the AppImage bundle"; exit 1; }
@@ -157,8 +202,18 @@ jobs:
           [ -e "${lib%/lib}/bin/00-no-userns-prompt.hook" ] \
             || { echo "::error::the no-userns-prompt hook is missing from the AppImage bundle"; exit 1; }
 
+      # NVK -->
+      - uses: ./.github/actions/nvk-check
+        with:
+          channel: github
+          app: ${{ github.workspace }}/target/debug/novikku
+      # NVK <--
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Novikku-AppImage-${{ matrix.config.arch }}
-          path: target/release/bundle/appimage/*.AppImage
+          # NVK -->
+          # path: target/release/bundle/appimage/*.AppImage
+          path: target/debug/bundle/appimage/*.AppImage
+          # NVK <--
           if-no-files-found: error

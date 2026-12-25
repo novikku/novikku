@@ -79,6 +79,28 @@ describe('clipPageWithSignInFallback', () => {
     }
   });
 
+  // NVK -->
+  it.each([true, false])('keeps to https (%s) on the page to sign in on too', async (httpsOnly) => {
+    convertMock.mockRejectedValueOnce(loginWall()).mockResolvedValueOnce(book);
+    const onConfirm = (event: CustomEvent) => {
+      (event.detail as { respond: (ok: boolean) => void }).respond(true);
+      return true;
+    };
+    eventDispatcher.onSync(CLIP_SIGNIN_CONFIRM_EVENT, onConfirm);
+    try {
+      await clipPageWithSignInFallback('https://example.com/a', _, mobileAppService, httpsOnly);
+      expect(
+        invokeMock.mock.calls.map(([, args]) => (args as { options: object }).options),
+      ).toEqual([
+        expect.objectContaining({ interactive: false, httpsOnly }),
+        expect.objectContaining({ interactive: true, httpsOnly }),
+      ]);
+    } finally {
+      eventDispatcher.offSync(CLIP_SIGNIN_CONFIRM_EVENT, onConfirm);
+    }
+  });
+  // NVK <--
+
   it('rethrows the login-wall error when the user declines', async () => {
     convertMock.mockRejectedValueOnce(loginWall());
     const onConfirm = vi.fn((event: CustomEvent) => {

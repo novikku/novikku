@@ -71,13 +71,16 @@ import {
 } from './coverThumbnailService';
 import { DatabaseOpts, DatabaseService } from '@/types/database';
 import { SchemaType } from '@/services/database/migrate';
+import { UPDATER } from '@/novikku/flags';
 import {
   DATA_SUBDIR,
   LOCAL_BOOKS_SUBDIR,
   LOCAL_DICTIONARIES_SUBDIR,
   LOCAL_FONTS_SUBDIR,
   LOCAL_IMAGES_SUBDIR,
-  SETTINGS_FILENAME,
+  // NVK -->
+  // SETTINGS_FILENAME,
+  // NVK <--
 } from './constants';
 
 declare global {
@@ -132,6 +135,11 @@ const forgetDirKnown = (base: BaseDir, dir: string) => {
 async function ensureDirExists(self: FileSystem, dir: string, base: BaseDir) {
   const key = dirCacheKey(base, dir);
   if (knownExistingDirs.has(key)) return;
+  // NVK -->
+  // Only the portable app has its settings at an absolute path: beside the program, in
+  // a folder that exists and that the page may not look up or create.
+  if (!dir && base === 'Settings' && !self.resolvePath(dir, base).baseDir) return;
+  // NVK <--
   if (!(await self.exists(dir, base))) {
     await self.createDir(dir, base, true);
   }
@@ -649,6 +657,9 @@ export class NativeAppService extends BaseAppService {
   override hasUpdater =
     OS_TYPE !== 'ios' &&
     !process.env['NEXT_PUBLIC_DISABLE_UPDATER'] &&
+    // NVK -->
+    UPDATER === 'on' &&
+    // NVK <--
     !window.__READEST_UPDATER_DISABLED;
   // orientation lock is not supported on iPad
   override hasOrientationLock =
@@ -719,10 +730,14 @@ export class NativeAppService extends BaseAppService {
         console.warn('[nativeAppService] is_updater_disabled failed:', err);
       }
     }
-    if (
-      process.env['NEXT_PUBLIC_PORTABLE_APP'] ||
-      (await this.fs.exists(`${execDir}/${SETTINGS_FILENAME}`, 'None'))
-    ) {
+    // NVK -->
+    // if (
+    //   process.env['NEXT_PUBLIC_PORTABLE_APP'] ||
+    //   (await this.fs.exists(`${execDir}/${SETTINGS_FILENAME}`, 'None'))
+    // ) {
+    // Decided when the app is built, as in src-tauri/src/novikku/portable_flag.rs.
+    if (process.env['NEXT_PUBLIC_PORTABLE_APP'] === 'true') {
+      // NVK <--
       this.isPortableApp = true;
       this.fs.resolvePath = getPathResolver({
         customRootDir: execDir,

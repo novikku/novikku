@@ -4,6 +4,7 @@
 
 ## Project Overview
 
+<!-- NVK -->
 Novikku is a cross-platform ebook reader, a fork of [Readest](https://github.com/readest/readest), built as a **Next.js 16 + Tauri v2** hybrid app. It's part of a pnpm monorepo at `/apps/readest-app/`. The app runs on web (CloudFlare Workers), desktop (macOS/Windows/Linux via Tauri), and mobile (iOS/Android via Tauri).
 
 ### Novikku or Readest
@@ -14,16 +15,18 @@ Changes are merged from Readest, so only what users see and what identifies the 
 - **Readest**: what Readest runs (Readest Cloud, Voice, accounts, plans, Send to Readest, `web.readest.com`), the sign-in redirect `readest://auth-callback`, in-app purchase IDs, stored data (`Readest/Books`, storage keys, the `.rbooks` type), folders, code symbols, the Cargo crate, the Xcode project and the plugin packages.
 
 Merge Readest with the `merge-upstream` skill. After a merge, `src/__tests__/i18n/brand-name.test.ts` fails on UI strings that still call the app Readest. Rename them in the code and in every locale file.
+<!-- /NVK -->
 
 ## Common Commands
 
+<!-- NVK -->
 ```bash
 # Development
 pnpm dev-web               # Web-only dev server (no Rust compilation needed)
 pnpm tauri dev             # Desktop dev with Tauri (compiles Rust backend); on Linux this is the CEF runtime (needs Rust >= 1.95)
 
 # Building
-pnpm build                 # Build Next.js for Tauri
+node scripts/nvk-build-env.mjs <channel> -- pnpm build  # Build Next.js for Tauri; native builds (pnpm tauri build) need the same prefix
 pnpm build-web             # Build Next.js for web deployment
 
 # Testing (see [docs/testing.md](docs/testing.md) for full details)
@@ -46,6 +49,7 @@ pnpm clippy:check          # Lint Rust code (src-tauri)
 # Dictionary tooling
 pnpm dictionary:yomitan:convert <input.zip> [output.rdict]  # Build a portable Yomitan dictionary
 ```
+<!-- /NVK -->
 
 ### Source Layout
 

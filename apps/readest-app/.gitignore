@@ -41,6 +41,9 @@ Entitlements*.plist
 
 # local confs
 tauri.*.conf.json
+# NVK -->
+!tauri.novikku.conf.json
+# NVK <--
 # tracked exception: the direct-distribution iCloud overlay ships in the repo
 !tauri.macos-nonestore.conf.json
 

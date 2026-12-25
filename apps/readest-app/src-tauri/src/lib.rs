@@ -59,7 +59,19 @@ mod localsend;
 mod macos;
 mod media_proxy;
 mod mobi_parser;
+// NVK -->
+// Its commands are not registered: release_index.rs uses its signature check.
+#[allow(dead_code)]
+// NVK <--
 mod nightly_update;
+// NVK -->
+mod novikku;
+// Used by build.rs; here for its tests.
+#[cfg(test)]
+#[allow(dead_code)]
+#[path = "novikku/build_config.rs"]
+mod nvk_build_config;
+// NVK <--
 mod parser_common;
 mod pdf_parser;
 mod range_file;
@@ -91,12 +103,24 @@ fn allow_file_in_scopes<R: tauri::Runtime>(app: &AppHandle<R>, files: Vec<PathBu
         if let Err(e) = fs_scope.allow_file(file) {
             log::error!("Failed to allow file in fs_scope: {e}");
         } else {
-            log::debug!("Allowed file in fs_scope: {file:?}");
+            // NVK -->
+            // log::debug!("Allowed file in fs_scope: {file:?}");
+            log::debug!(
+                "Allowed file in fs_scope: {}",
+                novikku::log_link::log_link(file)
+            );
+            // NVK <--
         }
         if let Err(e) = asset_protocol_scope.allow_file(file) {
             log::error!("Failed to allow file in asset_protocol_scope: {e}");
         } else {
-            log::debug!("Allowed file in asset_protocol_scope: {file:?}");
+            // NVK -->
+            // log::debug!("Allowed file in asset_protocol_scope: {file:?}");
+            log::debug!(
+                "Allowed file in asset_protocol_scope: {}",
+                novikku::log_link::log_link(file)
+            );
+            // NVK <--
         }
     }
 }
@@ -174,7 +198,14 @@ fn allow_paths_in_scopes<R: tauri::Runtime>(
                 continue;
             }
             let path = PathBuf::from(&raw);
-            if !fs_scope.is_allowed(&path) {
+            // NVK -->
+            // As transfer_file.rs does: the scope compares the text of a path.
+            // if !fs_scope.is_allowed(&path) {
+            let through_parent = path
+                .components()
+                .any(|c| c == std::path::Component::ParentDir);
+            if through_parent || !fs_scope.is_allowed(&path) {
+                // NVK <--
                 log::warn!("allow_paths_in_scopes refused (path not in fs_scope): {path:?}");
                 continue;
             }
@@ -747,11 +778,22 @@ pub fn run() {
             localsend::commands::localsend_cancel_send,
             #[cfg(desktop)]
             spawn_fresh_browser::spawn_fresh_browser,
-            nightly_update::verify_update_signature,
-            #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
-            nightly_update::install_nightly_update,
+            // NVK -->
+            // nightly_update::verify_update_signature,
+            // #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+            // nightly_update::install_nightly_update,
+            #[cfg(nvk_updater)]
+            novikku::release_index::verify_release_index,
+            #[cfg(nvk_updater)]
+            novikku::updater::accept_release_index,
+            #[cfg(nvk_installer)]
+            novikku::install::install_release,
+            // NVK <--
         ])
         .plugin(tauri_plugin_fs::init())
+        // NVK -->
+        .plugin(novikku::program_folder::init())
+        // NVK <--
         .plugin(tauri_plugin_persisted_scope::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_opener::init())
@@ -863,6 +905,9 @@ pub fn run() {
 
     builder
         .setup(|#[allow(unused_variables)] app| {
+            // NVK -->
+            novikku::setup(app);
+            // NVK <--
             // When running with the webdriver feature (E2E/integration tests),
             // grant all default permissions to remote URLs (http://127.0.0.1:*)
             // so that Vitest browser-mode tests can call plugin commands.
@@ -895,10 +940,13 @@ pub fn run() {
                 }
             }
 
-            #[cfg(desktop)]
-            {
-                allow_dir_in_scopes(app.handle(), &PathBuf::from(get_executable_dir()));
-            }
+            // NVK -->
+            // The plugin above allows what the Windows portable app needs of it.
+            // #[cfg(desktop)]
+            // {
+            //     allow_dir_in_scopes(app.handle(), &PathBuf::from(get_executable_dir()));
+            // }
+            // NVK <--
 
             #[cfg(target_os = "android")]
             register_select_directory_callback(app.handle(), move |app, path| {

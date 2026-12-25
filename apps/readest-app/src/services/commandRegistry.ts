@@ -1025,7 +1025,9 @@ export const buildCommandRegistry = (options: CommandRegistryOptions): CommandIt
     createActionItem({
       id: 'action.telemetry',
       action: options.toggleTelemetry,
+      // NVK -->
       isAvailable: hasTelemetry,
+      // NVK <--
     }),
   );
 

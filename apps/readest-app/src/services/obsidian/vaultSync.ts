@@ -1,7 +1,7 @@
 import * as CFI from 'foliate-js/epubcfi.js';
 import type { Book, BookNote } from '@/types/book';
 import type { AppService } from '@/types/system';
-import { buildAnnotationWebUrl } from '@/utils/deeplink';
+import { buildAnnotationAppUrl } from '@/utils/deeplink';
 import { makeSafeFilename } from '@/utils/misc';
 import { getCoverFilename } from '@/utils/book';
 import {
@@ -83,7 +83,12 @@ export const toVaultHighlights = (
       note: note.note ?? '',
       color: note.color ?? 'yellow',
       chapter: chapterForNote(note),
-      url: buildAnnotationWebUrl({ bookHash, noteId: note.id, cfi: note.cfi }),
+      // NVK -->
+      // url: buildAnnotationWebUrl({ bookHash, noteId: note.id, cfi: note.cfi }),
+      // The web address opens nothing for Novikku. No web form for the web build:
+      // Obsidian sync is offered only in the desktop and Android apps.
+      url: buildAnnotationAppUrl({ bookHash, noteId: note.id, cfi: note.cfi }),
+      // NVK <--
       createdAt: note.createdAt,
       deleted: !!note.deletedAt || !note.text,
     }));

@@ -531,7 +531,10 @@ class NativeBridgePlugin(private val activity: Activity): Plugin(activity) {
 
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
-        Log.d("NativeBridgePlugin", "Received intent: action=${intent.action} data=${intent.data}")
+        // NVK -->
+        // Log.d("NativeBridgePlugin", "Received intent: action=${intent.action} data=${intent.data}")
+        Log.d("NativeBridgePlugin", "Received intent: action=${intent.action} data=${nvkLogUrl(intent.data)}")
+        // NVK <--
 
         // OAuth callback uses a custom scheme on intent.data and is handled
         // separately from any user-shared content.
@@ -591,7 +594,10 @@ class NativeBridgePlugin(private val activity: Activity): Plugin(activity) {
                 Intent.FLAG_GRANT_READ_URI_PERMISSION
             )
         } catch (e: SecurityException) {
-            Log.w("NativeBridgePlugin", "takePersistableUriPermission failed for $uri: ${e.message}")
+            // NVK -->
+            // Log.w("NativeBridgePlugin", "takePersistableUriPermission failed for $uri: ${e.message}")
+            Log.w("NativeBridgePlugin", "takePersistableUriPermission failed for ${nvkLogUrl(uri)}")
+            // NVK <--
         }
     }
 
@@ -700,7 +706,10 @@ class NativeBridgePlugin(private val activity: Activity): Plugin(activity) {
         val customTabsIntent = CustomTabsIntent.Builder().build()
         customTabsIntent.intent.flags = Intent.FLAG_ACTIVITY_NO_HISTORY
 
-        Log.d("NativeBridgePlugin", "Launching OAuth URL: ${args.authUrl}")
+        // NVK -->
+        // Log.d("NativeBridgePlugin", "Launching OAuth URL: ${args.authUrl}")
+        Log.d("NativeBridgePlugin", "Launching OAuth URL: ${nvkLogUrl(args.authUrl)}")
+        // NVK <--
         pendingInvoke = invoke
         pendingAuthCallbackTarget = callbackTarget
         customTabsIntent.launchUrl(activity, uri)
@@ -736,6 +745,11 @@ class NativeBridgePlugin(private val activity: Activity): Plugin(activity) {
                 val r = JSObject()
                 try {
                     val uri = Uri.parse(args.uri ?: "")
+                    // NVK -->
+                    if (isInUpdaterFolder(File(args.dst ?: ""))) {
+                        throw IOException("Not a destination for the page")
+                    }
+                    // NVK <--
                     copyUriToFile(activity.contentResolver, uri, File(args.dst ?: ""))
                     r.put("success", true)
                 } catch (e: Exception) {

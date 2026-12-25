@@ -166,6 +166,7 @@ The queue is stored in a file, not in localStorage.
 - Desktop passes the chosen release's `latest.json` to the Tauri updater through a Rust command (as the nightly path already does). Android, Windows portable and AppImage fetch that same file, and now verify the signature before installing.
 - One offer per check. The window shows only the offered release's notes. Our notes live in the index, not in `release-notes.json`.
 - The index address is a build setting, so a test index can prove the three scenarios before any public release.
+- Since D16: the index also carries `kind`, a `serial` that only goes up, and each platform's artifact SHA-256. The app refuses a serial lower than the highest it has accepted, checks the downloaded artifact against the hash and its signature before installing, and treats every failed request, a 404 included, as a failed check. A signed empty index exists before the first release. The index type, `parseReleaseIndex` and `selectNextRelease` are in `src/novikku/updater/index.ts`; the signature check is `src-tauri/src/novikku/release_index.rs`; `scripts/nvk-release-index.mjs` edits an index file.
 
 ## 3.8 Build flags
 
@@ -179,7 +180,22 @@ Every flag is set explicitly in every build by one script (`scripts/nvk-build-en
 | iOS TestFlight | off | off | full | on | off | off |
 | iOS App Store | off | off | off | on | off | later |
 
-A disabled feature's module is replaced by a stub at build time (alias in both bundler configs, as upstream does for turso), and a check on the built app proves its marker strings are absent.
+The variables are `NEXT_PUBLIC_NVK_` plus `CHANNEL`, `PLUGIN_RUNTIME`, `CF_SOLVER`, `IOS_USER_SOURCES` (`full`, `off`), `IOS_WEB_IMPORT`, `UPDATER` (`on`, `notice`, `off`) and `PURCHASE`; a "–" above is `off`. The channels are `github`, `foss`, `ios-ipa`, `ios-testflight`, `ios-appstore` and `web`, which leaves everything out (a browser has no sources or updater). The table itself is in `scripts/nvk-channels.mjs`, and `src/novikku/flags.ts` is the only reader in the app.
+
+`next build` fails unless every variable is its channel's and the channel fits the target: `node scripts/nvk-build-env.mjs <channel> -- <command>`, for example `-- pnpm tauri android build`. `pnpm build-web` does this itself for `web`; every other build needs the channel named. `next dev` with no variable set takes the channel of its platform. After a build, `scripts/nvk-check-absent.mjs <channel> out` (for `web`, `.next`) and `scripts/nvk-check-built.mjs out <unpacked app>` (or `out --web-only`) check the result.
+
+A disabled feature's module is replaced by a stub at build time, and a check on the built app proves its marker strings are absent. A module is left out unless its flag is exactly an enabled value. Turbopack does it with a `resolveAlias` of one exact specifier; webpack swaps the resolved file with `NormalModuleReplacementPlugin`, because Next's compiler rewrites `@/…` specifiers before webpack sees them. So each module folder listed in `MODULES` (`scripts/nvk-channels.mjs`) keeps three rules, held by `src/__tests__/novikku/build-modules.test.ts`:
+
+1. Code outside the folder names it only by its exact specifier, such as `@/novikku/source/sandbox`: no deep or relative import, `new URL(...)` or template literal into it. Workers of the module are created inside the folder.
+2. Every code file in the folder sets the module's marker in a top-level statement with a side effect, the marker's text written out in one piece and unescaped.
+3. The folder holds code only; a JSON, CSS or wasm file needs its own entry in `MODULES` with its own way of being left out.
+
+`nvk-check-absent.mjs` searches for the marker; fails on a file with the same bytes as one in a left-out folder, which needs the source tree the script is in; and, where there are source maps, fails on a map that lists a file of such a folder.
+
+Known limits:
+- The `vinext` package scripts bypass this mechanism.
+- Files in `public/` and native code are not covered by `MODULES`.
+- The door test does not see a path assembled from parts or by glob (a constant joined to a path, a template with a variable, `require.context`, `import.meta.glob`, a symlinked folder, CSS `url()`); in compiled chunks the marker catches these, and a file copied as it stands is caught by comparing bytes.
 
 ## 3.9 Server boundaries
 

@@ -1,6 +1,8 @@
 import type { Book } from '@/types/book';
 import type { BookshelfFieldKind, BookshelfOperator } from '@/types/bookshelf';
 import { stubTranslation as _ } from '@/utils/misc';
+import { IN_THE_CLOUD } from '@/novikku/cloudLabel';
+import { READEST_CLOUD_OFFERED } from '@/novikku/readestServices';
 
 // Defined here, not in utils/book.ts (which re-exports it): the replica sync
 // API route reaches this module, and utils/book.ts loads the document parsers
@@ -167,7 +169,10 @@ export const BOOKSHELF_FIELDS: BookshelfField[] = [
     kind: 'text',
     choices: [
       { value: 'local', label: _('On this device') },
-      { value: 'cloud', label: _('In Readest Cloud') },
+      // NVK -->
+      // { value: 'cloud', label: _('In Readest Cloud') },
+      { value: 'cloud', label: READEST_CLOUD_OFFERED ? _('In Readest Cloud') : IN_THE_CLOUD },
+      // NVK <--
       { value: 'streaming', label: _('Streaming') },
       { value: 'unavailable', label: _('Unavailable') },
     ],
@@ -190,7 +195,15 @@ export const BOOKSHELF_FIELDS: BookshelfField[] = [
     kind: 'boolean',
     read: (b) => !!(b.downloadedAt || b.absDownloadedAt),
   },
-  { id: 'uploaded', label: _('In Readest Cloud'), kind: 'boolean', read: (b) => !!b.uploadedAt },
+  // NVK -->
+  // { id: 'uploaded', label: _('In Readest Cloud'), kind: 'boolean', read: (b) => !!b.uploadedAt },
+  {
+    id: 'uploaded',
+    label: READEST_CLOUD_OFFERED ? _('In Readest Cloud') : IN_THE_CLOUD,
+    kind: 'boolean',
+    read: (b) => !!b.uploadedAt,
+  },
+  // NVK <--
   {
     id: 'downloadStatus',
     label: _('Download status'),

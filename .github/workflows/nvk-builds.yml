@@ -1,0 +1,165 @@
+name: Novikku builds
+
+# The four builds of Phase 0, called by pull-request.yml. No secret is used:
+# the updater-on builds are debug builds, since a release build of those wants
+# the Maintainer's key, and the store APK is an unsigned release build.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nvk-builds-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Four cold native builds cost more than the rest of the PR checks together,
+  # so they run only when the PR touches what decides how an app is built.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      app: ${{ steps.filter.outputs.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: filter
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
+        with:
+          filters: |
+            app:
+              - 'apps/readest-app/src-tauri/**'
+              - 'apps/readest-app/scripts/**'
+              - 'apps/readest-app/src/novikku/**'
+              - 'apps/readest-app/next.config.mjs'
+              - 'apps/readest-app/package.json'
+              - 'apps/readest-app/.env*'
+              - 'packages/**'
+              - 'pnpm-lock.yaml'
+              - 'Cargo.*'
+              - '.github/actions/nvk-*/**'
+              - '.github/workflows/nvk-builds.yml'
+
+  android:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - channel: github
+            flags: --debug
+          - channel: foss
+            flags: ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/nvk-setup
+        with:
+          targets: aarch64-linux-android
+          cache-key: nvk-android-${{ matrix.channel }}
+          android: 'true'
+      - name: build the APK
+        env:
+          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
+          CHANNEL: ${{ matrix.channel }}
+          FLAGS: ${{ matrix.flags }}
+        run: |
+          cd apps/readest-app
+          rm -rf src-tauri/gen/android
+          pnpm tauri android init
+          pnpm tauri icon ../../data/icons/novikku-icon.png
+          git checkout .
+          node scripts/nvk-build-env.mjs "$CHANNEL" -- pnpm tauri android build $FLAGS --apk -t aarch64
+          apk=$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -n 1)
+          unzip -q "$apk" -d "$RUNNER_TEMP/app"
+          mkdir "$RUNNER_TEMP/files"
+          cp "$apk" "$RUNNER_TEMP/files/Novikku-$CHANNEL-arm64.apk"
+      - uses: ./.github/actions/nvk-check
+        with:
+          channel: ${{ matrix.channel }}
+          app: ${{ runner.temp }}/app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nvk-android-${{ matrix.channel }}
+          path: ${{ runner.temp }}/files/*
+          if-no-files-found: error
+          retention-days: 7
+
+  ipa:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    # The iOS code needs the iOS 27 SDK, which the default macOS image's Xcode lacks.
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/nvk-setup
+        with:
+          targets: aarch64-apple-ios
+          cache-key: nvk-ios
+      # No Apple account: an unsigned archive, packed into an IPA by hand. It
+      # has to be signed again before a device takes it.
+      - name: build the unsigned IPA
+        run: |
+          cd apps/readest-app
+          # The Xcode project's files that git ignores (ExportOptions.plist, Sources/) are
+          # made afresh; the tracked ones are then put back as committed.
+          pnpm tauri ios init --ci
+          git checkout .
+          node scripts/nvk-build-env.mjs ios-ipa -- pnpm tauri ios build --debug --ci --no-sign --archive-only
+          app=$(find src-tauri/gen/apple/build -type d -name '*.app' -path '*.xcarchive/Products/Applications/*' -prune | head -n 1)
+          [ -n "$app" ] || { echo '::error::the archive holds no app'; exit 1; }
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" "$RUNNER_TEMP/files"
+          cp -R "$app" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa"
+          zip -qry "$RUNNER_TEMP/files/Novikku-unsigned.ipa" Payload
+      - uses: ./.github/actions/nvk-check
+        with:
+          channel: ios-ipa
+          app: ${{ runner.temp }}/ipa/Payload
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nvk-ipa
+          path: ${{ runner.temp }}/files/*
+          if-no-files-found: error
+          retention-days: 7
+
+  macos:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/nvk-setup
+        with:
+          targets: aarch64-apple-darwin
+          cache-key: nvk-macos
+      - name: build the app bundle
+        run: |
+          cd apps/readest-app
+          node scripts/nvk-build-env.mjs github -- pnpm tauri build --debug --target aarch64-apple-darwin --bundles app --no-sign --config src-tauri/nvk-unsigned.conf.json
+          mkdir "$RUNNER_TEMP/files"
+          tar -C ../../target/aarch64-apple-darwin/debug/bundle/macos -czf "$RUNNER_TEMP/files/Novikku-arm64.app.tar.gz" Novikku.app
+      - uses: ./.github/actions/nvk-check
+        with:
+          channel: github
+          app: ${{ github.workspace }}/target/aarch64-apple-darwin/debug/bundle/macos/Novikku.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nvk-macos
+          path: ${{ runner.temp }}/files/*
+          if-no-files-found: error
+          retention-days: 7

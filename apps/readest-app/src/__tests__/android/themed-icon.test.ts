@@ -24,18 +24,30 @@ import { resolve } from 'path';
  *
  * Invariants:
  *  1. The committed adaptive icon declares a `<monochrome>` layer pointing at
- *     `@drawable/ic_launcher_monochrome`.
- *  2. Every resource the adaptive icon names is tracked under `gen/`, so CI's
- *     `git checkout .` brings back our art over what `tauri icon` generated.
+ *     `@mipmap/ic_launcher_monochrome`.
+ *  2. A tracked `ic_launcher_monochrome.png` exists for every launcher density
+ *     so the resource resolves at build time (these are force-added past the
+ *     `gen/` .gitignore, like the other customized resources).
  */
+// NVK -->
+// Novikku's art is vector, so 1. points at `@drawable/ic_launcher_monochrome`, and
+// 2. is that every resource the adaptive icon names is tracked under `gen/`: CI's
+// `git checkout .` then brings our art back over what `tauri icon` generated.
+// NVK <--
 
 const appRoot = process.cwd();
 const resRoot = resolve(appRoot, 'src-tauri/gen/android/app/src/main/res');
+
+// NVK -->
+// const DENSITIES = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'];
+// NVK <--
 
 describe('Android themed (monochrome) launcher icon', () => {
   it('declares a <monochrome> layer in the adaptive icon', () => {
     const xml = readFileSync(resolve(resRoot, 'mipmap-anydpi-v26/ic_launcher.xml'), 'utf8');
     expect(xml).toMatch(/<monochrome\b/);
+    // NVK -->
+    // expect(xml).toMatch(/@mipmap\/ic_launcher_monochrome/);
     expect(xml).toMatch(/@drawable\/ic_launcher_monochrome/);
   });
 
@@ -46,8 +58,18 @@ describe('Android themed (monochrome) launcher icon', () => {
     expect(xml).toMatch(/<foreground android:drawable="@drawable\/ic_novikku_foreground"\/>/);
   });
 
+  // it('ships a tracked monochrome mipmap for every density', () => {
+  //   const missing = DENSITIES.filter(
+  //     (d) => !existsSync(resolve(resRoot, `mipmap-${d}`, 'ic_launcher_monochrome.png')),
+  //   );
+  //   expect(missing, `missing tracked monochrome mipmaps for: ${missing.join(', ')}`).toEqual([]);
+  // });
   it('tracks every resource the adaptive icon names', () => {
-    const tracked = execFileSync('git', ['ls-files', resRoot], { encoding: 'utf8' });
+    // Without the GIT_DIR of a hook, which breaks this in a linked worktree.
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
+    ) as NodeJS.ProcessEnv;
+    const tracked = execFileSync('git', ['ls-files', resRoot], { encoding: 'utf8', env });
     for (const file of [
       'drawable/ic_novikku_foreground.xml',
       'drawable/ic_launcher_monochrome.xml',
@@ -56,4 +78,5 @@ describe('Android themed (monochrome) launcher icon', () => {
       expect(tracked).toContain(file);
     }
   });
+  // NVK <--
 });

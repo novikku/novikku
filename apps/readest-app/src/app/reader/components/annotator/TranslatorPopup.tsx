@@ -7,6 +7,7 @@ import { useReaderStore } from '@/store/readerStore';
 import { useBookDataStore } from '@/store/bookDataStore';
 import { saveViewSettings } from '@/helpers/settings';
 import { useAuth } from '@/context/AuthContext';
+import { SIGN_IN_OFFERED } from '@/novikku/readestServices';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useTranslator } from '@/hooks/useTranslator';
@@ -87,6 +88,11 @@ const TranslatorPopup: React.FC<TranslatorPopupProps> = ({
     bookTitle: book?.title,
     bookAuthor: book?.author,
   } as UseTranslatorOptions);
+
+  // NVK -->
+  // The stored choice may not be listed, so name the one that does the work.
+  const shownProvider = SIGN_IN_OFFERED ? provider : (translator?.name ?? provider);
+  // NVK <--
 
   const handleSourceLangChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     setSourceLang(event.target.value);
@@ -261,11 +267,17 @@ const TranslatorPopup: React.FC<TranslatorPopupProps> = ({
               !loading &&
               !error &&
               _('Translated by {{provider}}.', {
-                provider: providers.find((p) => p.name === provider)?.label,
+                // NVK -->
+                // provider: providers.find((p) => p.name === provider)?.label,
+                provider: providers.find((p) => p.name === shownProvider)?.label,
+                // NVK <--
               })}
           </div>
           <Select
-            value={provider}
+            // NVK -->
+            // value={provider}
+            value={shownProvider}
+            // NVK <--
             onChange={handleProviderChange}
             options={providers.map(({ name: value, label, disabled }) => ({
               value,

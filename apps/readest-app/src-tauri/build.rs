@@ -4,7 +4,18 @@ use std::{
     process::Command,
 };
 
+// NVK -->
+#[path = "src/novikku/build_config.rs"]
+mod nvk_build_config;
+#[path = "src/novikku/portable_flag.rs"]
+mod nvk_portable_flag;
+// NVK <--
+
 fn main() {
+    // NVK -->
+    nvk_build_config::apply();
+    nvk_portable_flag::apply();
+    // NVK <--
     println!("cargo:rerun-if-changed=../extensions/windows-thumbnail/src");
     let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     if target_os == "windows" {
@@ -86,8 +97,13 @@ fn main() {
             "set_web_browser_status",
             "extract_web_browser_archive",
             "spawn_fresh_browser",
-            "verify_update_signature",
-            "install_nightly_update",
+            // NVK -->
+            // "verify_update_signature",
+            // "install_nightly_update",
+            "verify_release_index",
+            "accept_release_index",
+            "install_release",
+            // NVK <--
             "localsend_start",
             "localsend_stop",
             "localsend_get_status",

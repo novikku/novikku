@@ -33,7 +33,11 @@ jobs:
   # running both there would build and push the same paths twice.
   nix_flake_check:
     needs: gate
-    if: github.event_name == 'pull_request'
+    # NVK -->
+    # Never in Novikku: it trusts and pulls from Readest's Cachix cache.
+    # if: github.event_name == 'pull_request'
+    if: false
+    # NVK <--
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -168,6 +172,17 @@ jobs:
         working-directory: apps/readest.koplugin/native/localsend-bin
         run: cargo test
 
+  # NVK -->
+  # The Android, iOS and macOS builds of nvk-builds.yml.
+  nvk_builds:
+    needs: gate
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/nvk-builds.yml
+  # NVK <--
+
   build_web_app:
     needs: gate
     # Pinned: our Playwright (1.60) has no Chromium build for ubuntu26.04,
@@ -195,6 +210,14 @@ jobs:
       - name: run format check
         run: |
           pnpm format:check || (pnpm format && git diff && exit 1)
+
+      # NVK -->
+      # `pnpm lint` compares Readest's files with the commit we are based on.
+      # The checkout has one commit only.
+      - name: fetch the Readest commit we are based on
+        working-directory: apps/readest-app
+        run: git fetch --no-tags --depth=1 origin "$(node -p "require('./src/novikku/upstream.json').commit")"
+      # NVK <--
 
       # pnpm lint here is web-only (tsc + biome). The koplugin syntax check
       # (lint:lua) runs in the test_extensions job, which installs LuaJIT only
