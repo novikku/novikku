@@ -237,7 +237,11 @@ export function useTextTranslation(
 
   // `translationProvider` is a loose string in settings, so match by name
   // rather than narrowing to TranslatorName.
-  const providerInfo = getTranslators().find((translator) => translator.name === provider);
+  // NVK -->
+  // The stored choice may not be offered, so ask about the one that does the work.
+  // const providerInfo = getTranslators().find((translator) => translator.name === provider);
+  const providerInfo = getTranslators().find((t) => t.name === (translator?.name ?? provider));
+  // NVK <--
   const translatorPreservesMarkup = !!providerInfo?.preservesMarkup;
   const translatorAnswersInHtml = !!providerInfo?.answersInHtml;
   const translationRef = useRef({
