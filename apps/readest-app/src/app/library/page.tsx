@@ -157,6 +157,7 @@ import { convertToEpubWithWorker } from '@/services/send/conversion/conversionWo
 import type { WebBrowserPage } from '@/services/webBrowser/webBrowser';
 import ClipSignInAlert from '@/components/ClipSignInAlert';
 import OutsideClipQuestion from '@/novikku/OutsideClipQuestion';
+import { logUrl } from '@/novikku/logUrl';
 import useShortcuts from '@/hooks/useShortcuts';
 import { useReplicaPull } from '@/hooks/useReplicaPull';
 import { useCustomFonts } from '@/hooks/useCustomFonts';
@@ -627,7 +628,10 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
       const settings = await appService.loadSettings();
       const bookIds: string[] = [];
       for (const file of openWithFiles) {
-        console.log('Open with book:', file);
+        // NVK -->
+        // console.log('Open with book:', file);
+        console.log('Open with book:', logUrl(file));
+        // NVK <--
         try {
           // An Android VIEW intent hands over a content:// URI with no extension.
           if (isReadestPackFile(await resolveTauriFileName(file, appService))) {
@@ -685,7 +689,10 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
             bookIds.push(book.hash);
           }
         } catch (error) {
-          console.log('Failed to import book:', file, error);
+          // NVK -->
+          // console.log('Failed to import book:', file, error);
+          console.log('Failed to import book:', logUrl(file), error);
+          // NVK <--
         }
       }
       setLibrary(libraryBooks);
