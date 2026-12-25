@@ -18,7 +18,10 @@
 // a fingerprint of what the fork changed in each one. It fails on a listed file
 // that differs from Readest's with no fingerprint or another one, and on a
 // fingerprint without such a file. `--write` rewrites them: run it on purpose,
-// after an edit to a listed file, and commit the result with that edit.
+// after an edit to a listed file, and commit the result with that edit. The
+// "version" of a package.json is left out: version.test.ts guards the number.
+// Of branches that edit listed files, whoever merges one after another runs
+// `--write` on the merged tree.
 //
 // It can't tell whether a marker is as narrow as it could be. Images, other
 // binaries (in listed files too), empty lines and, where braces give the
@@ -283,7 +286,9 @@ const diffTexts = (before, current, context) => {
   // rest overrides settings of a developer's that would give another diff.
   const args = ['diff', '--no-index', '--text', '--no-color', '--no-ext-diff', '--no-textconv'];
   args.push('--diff-algorithm=myers', '--no-indent-heuristic', '--inter-hunk-context=0');
-  const { stdout } = spawnSync('git', [...args, `-U${context}`, ...files], {
+  const pinned = ['-c', 'diff.suppressBlankEmpty=false'];
+  const { stdout } = spawnSync('git', [...pinned, ...args, `-U${context}`, ...files], {
+    cwd: repo,
     encoding: 'utf8',
     maxBuffer: 1 << 28,
   });
@@ -294,13 +299,31 @@ const hash = (text) => createHash('sha256').update(text).digest('hex').slice(0, 
 /**
  * What the fork changed in a listed file: the unified diff from Readest's text,
  * without the line numbers, so that Readest's changes further than three lines
- * from ours leave it as it is. The three lines say where our change is.
+ * from ours leave it as it is. The same lines can be in two places, so each hunk
+ * also says which occurrence of its old lines in Readest's text it is at.
  */
 const fingerprint = (kind, before, current) => {
-  const unix = (text) => text.replaceAll('\r\n', '\n');
-  const diff = diffTexts(unix(before), unix(current), 3);
-  const hunks = diff.slice(diff.search(/^@@/m) >>> 0).replace(/^@@.*$/gm, '@@');
+  const diff = diffTexts(before, current, 3);
+  const lines = before.split('\n');
+  const hunks = diff
+    .slice(diff.search(/^@@/m) >>> 0)
+    .replace(/^@@ -(\d+)(?:,(\d+))? .*$/gm, (_, start, count = '1') => {
+      const length = Number(count);
+      // An empty side is given as the line before it.
+      const at = length ? start - 1 : Number(start);
+      const old = lines.slice(at, at + length).join('\n');
+      let earlier = 0;
+      for (let i = 0; i < at; i++) if (lines.slice(i, i + length).join('\n') === old) earlier++;
+      return `@@ ${earlier}`;
+    });
   return hash(`${kind}\n${hunks}`);
+};
+
+/** A listed file's text as its fingerprint sees it. */
+const comparable = (file, text) => {
+  const unix = text.replaceAll('\r\n', '\n');
+  if (path.basename(file) !== 'package.json') return unix;
+  return unix.replace(/^(\s*"version":\s*)"[^"]*"/gm, '$1""');
 };
 
 /** The hunks between two `readLines` results, as `{ removed, added, at }` with entries. */
@@ -410,10 +433,12 @@ for (const { id, status, file, oldFile, isLink, isLinkNow } of changes) {
     const at = path.join(repo, file);
     let current = '';
     if (status !== 'D') current = isLinkNow ? fs.readlinkSync(at) : fs.readFileSync(at, 'utf8');
-    // A change of the file mode alone is no difference.
+    const theirs = comparable(oldFile, old);
+    current = comparable(file, current);
+    // A change of the file mode or of a version alone is no difference.
     const moved = file === oldFile ? '' : `from ${oldFile}`;
-    if (status === 'D' || moved || isLink || current !== old)
-      prints[file] = fingerprint(`${status === 'D' ? 'deleted' : isLinkNow ? 'link' : ''} ${moved}`, old, current);
+    if (status === 'D' || moved || isLink || current !== theirs)
+      prints[file] = fingerprint(`${status === 'D' ? 'deleted' : isLinkNow ? 'link' : ''} ${moved}`, theirs, current);
   }
   if (status === 'D') {
     if (!isListed(file)) report(file, 0, `is deleted. Keep it, or list it in ${LIST} section 6.`);
@@ -443,13 +468,23 @@ for (const { id, status, file, oldFile, isLink, isLinkNow } of changes) {
 }
 
 const printsFile = path.join(repo, PRINTS);
+const readPrints = () => {
+  if (!fs.existsSync(printsFile)) return {};
+  try {
+    const recorded = JSON.parse(fs.readFileSync(printsFile, 'utf8'));
+    if (recorded && typeof recorded === 'object') return recorded;
+  } catch {
+    // Said below. Most likely the markers of a merge conflict are in it.
+  }
+  return stop(`${PRINTS} cannot be read; resolve it and run \`pnpm nvk:markers --write\``);
+};
 if (process.argv.includes('--write')) {
   const sorted = Object.fromEntries(Object.keys(prints).sort().map((file) => [file, prints[file]]));
   fs.mkdirSync(path.dirname(printsFile), { recursive: true });
   fs.writeFileSync(printsFile, `${JSON.stringify(sorted, null, 2)}\n`);
   console.log(`nvk:markers: wrote ${Object.keys(sorted).length} fingerprints to ${PRINTS}.`);
 } else {
-  const recorded = fs.existsSync(printsFile) ? JSON.parse(fs.readFileSync(printsFile, 'utf8')) : {};
+  const recorded = readPrints();
   const then = `run \`pnpm nvk:markers --write\` and commit ${PRINTS} with your change.`;
   for (const file of [...new Set([...Object.keys(prints), ...Object.keys(recorded)])].sort()) {
     if (!(file in recorded))

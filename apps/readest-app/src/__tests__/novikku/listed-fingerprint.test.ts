@@ -103,6 +103,18 @@ describe('a listed file', () => {
     fail(changed('config.json'));
   });
 
+  it("passes as recorded whatever git's diff.suppressBlankEmpty says", () => {
+    // A blank line next to our change: git writes it another way with the setting.
+    const file = 'listed/a.txt';
+    write(repo, file, 'Ask us.\n\nAnd them.\nAnd more, please.\n');
+    gitIn(repo, 'commit', '--quiet', '-m', 'blank', '--only', file);
+    base = gitIn(repo, 'rev-parse', 'HEAD');
+    write(repo, file, 'Ask us.\n\nAnd them.\nAnd less.\n');
+    record();
+    gitIn(repo, 'config', 'diff.suppressBlankEmpty', 'true');
+    pass();
+  });
+
   it('fails when it is put back to what Readest has', () => {
     write(repo, 'config.json', config());
     fail(stale('config.json'));
@@ -170,6 +182,82 @@ describe('the list', () => {
     record();
     pointAt('3');
     fail(changed('sub'));
+  });
+});
+
+describe('the same lines in two places', () => {
+  /** Two permissions whose lines around the end of the list are the same. */
+  const grants = (reads: string[] = [], writes: string[] = []) => {
+    const permission = (name: string, ours: string[]) => [
+      `  "${name}": {`,
+      '    "allow": [',
+      '      "a",',
+      '      "b",',
+      '      "c",',
+      ...ours,
+      '      "z"',
+      '    ]',
+      '  },',
+    ];
+    return ['{', ...permission('read', reads), ...permission('write', writes), '}', ''].join('\n');
+  };
+
+  it('fails when an entry we added is moved from one to the other', () => {
+    write(repo, 'other.json', grants());
+    gitIn(repo, 'add', 'other.json');
+    gitIn(repo, 'commit', '--quiet', '-m', 'grants');
+    base = gitIn(repo, 'rev-parse', 'HEAD');
+    write(repo, 'other.json', grants(['      "x",']));
+    record();
+    write(repo, 'other.json', grants([], ['      "x",']));
+    fail(changed('other.json'));
+  });
+});
+
+describe('a fingerprint file that cannot be read', () => {
+  it.each([
+    ['merge conflict markers', '<<<<<<< HEAD\n{}\n=======\n{}\n>>>>>>> other\n'],
+    ['nothing in it', ''],
+    ['null', 'null\n'],
+  ])('stops with one line: %s', (_name, text) => {
+    write(repo, PRINTS, text);
+    const { status, stderr } = runScript('nvk-markers.mjs', repo, ['--base', base]);
+    expect(stderr.trim().split('\n')).toEqual([
+      `nvk:markers: ${PRINTS} cannot be read; resolve it and run \`pnpm nvk:markers --write\``,
+    ]);
+    expect(status).toBe(1);
+    record();
+    pass();
+  });
+});
+
+describe('the version in package.json', () => {
+  const manifest = (version: string, name = 'a') =>
+    `{\n  "name": "${name}",\n  "version": "${version}",\n  "private": true\n}\n`;
+  beforeEach(() => {
+    write(repo, 'listed/package.json', manifest('1.0.0'));
+    gitIn(repo, 'add', 'listed/package.json');
+    gitIn(repo, 'commit', '--quiet', '-m', 'package');
+    base = gitIn(repo, 'rev-parse', 'HEAD');
+  });
+
+  it("is no part of the fingerprint, ours or Readest's", () => {
+    write(repo, 'listed/package.json', manifest('0.1.0', 'b'));
+    record();
+    write(repo, 'listed/package.json', manifest('0.2.0', 'b'));
+    pass();
+    write(repo, 'listed/package.json', manifest('1.1.0'));
+    gitIn(repo, 'commit', '--quiet', '-m', 'readest release', '--only', 'listed/package.json');
+    base = gitIn(repo, 'rev-parse', 'HEAD');
+    write(repo, 'listed/package.json', manifest('0.2.0', 'b'));
+    pass();
+    write(repo, 'listed/package.json', manifest('0.2.0', 'c'));
+    fail(changed('listed/package.json'));
+  });
+
+  it('alone is no difference', () => {
+    write(repo, 'listed/package.json', manifest('0.1.0'));
+    pass();
   });
 });
 
