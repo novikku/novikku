@@ -28,18 +28,25 @@ describe('the text of a restored library row', () => {
         opds: { publisher: huge },
       },
     });
-    const metadata = row.metadata as unknown as Record<string, any>;
+    const metadata = row.metadata as unknown as {
+      series: string;
+      title: { en: string };
+      author: { name: string }[];
+      subject: string[];
+      unknownField: string;
+      opds: { publisher: string };
+    };
     for (const text of [
       row.title,
       row.author,
       row.groupName!,
       row.tags![0]!,
-      metadata['series'],
-      metadata['title'].en,
-      metadata['author'][0].name,
-      metadata['subject'][0],
-      metadata['unknownField'],
-      metadata['opds'].publisher,
+      metadata.series,
+      metadata.title.en,
+      metadata.author[0]!.name,
+      metadata.subject[0]!,
+      metadata.unknownField,
+      metadata.opds.publisher,
     ]) {
       expect(text).toHaveLength(10_000);
     }
