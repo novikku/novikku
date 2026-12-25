@@ -60,5 +60,13 @@
   "Finishing the restore. It can no longer be cancelled.": "पुनर्स्थापना पूरी की जा रही है। अब इसे रद्द नहीं किया जा सकता।",
   "This backup is damaged and can't be restored.": "यह बैकअप क्षतिग्रस्त है और इसे पुनर्स्थापित नहीं किया जा सकता।",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} पुस्तकें पूरी तरह पुनर्स्थापित नहीं हो सकीं क्योंकि बैकअप में उनकी फ़ाइलें क्षतिग्रस्त हैं। वे फ़ाइलें लिखी नहीं गईं।",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} पुस्तकें पूरी तरह पुनर्स्थापित नहीं हो सकीं क्योंकि बैकअप में उनकी फ़ाइलें क्षतिग्रस्त हैं। वे फ़ाइलें लिखी नहीं गईं।"
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} पुस्तकें पूरी तरह पुनर्स्थापित नहीं हो सकीं क्योंकि बैकअप में उनकी फ़ाइलें क्षतिग्रस्त हैं। वे फ़ाइलें लिखी नहीं गईं।",
+  "Save this page to your library?": "यह पेज अपनी लाइब्रेरी में सहेजें?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "किसी दूसरे ऐप या वेब पेज ने यह लिंक भेजा है। पेज सहेजने के लिए Novikku इसे खोलेगा।",
+  "Save page": "पेज सहेजें",
+  "Novikku does not open addresses on a private network": "Novikku निजी नेटवर्क के पते नहीं खोलता",
+  "Open image": "चित्र खोलें",
+  "feeds on a private network": "निजी नेटवर्क के फ़ीड",
+  "The address of this page could not be found": "इस पेज का पता नहीं मिला",
+  "Novikku opens links from other apps only over https": "Novikku दूसरे ऐप के लिंक केवल https से खोलता है"
 }

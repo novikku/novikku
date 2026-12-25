@@ -66,5 +66,13 @@
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "Не удалось полностью восстановить {{count}} книгу: их файлы в резервной копии повреждены. Эти файлы не записаны.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._few": "Не удалось полностью восстановить {{count}} книги: их файлы в резервной копии повреждены. Эти файлы не записаны.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._many": "Не удалось полностью восстановить {{count}} книг: их файлы в резервной копии повреждены. Эти файлы не записаны.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Не удалось полностью восстановить {{count}} книги: их файлы в резервной копии повреждены. Эти файлы не записаны."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Не удалось полностью восстановить {{count}} книги: их файлы в резервной копии повреждены. Эти файлы не записаны.",
+  "Save this page to your library?": "Сохранить эту страницу в библиотеку?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "Эту ссылку отправило другое приложение или веб-страница. Novikku откроет её, чтобы сохранить страницу.",
+  "Save page": "Сохранить страницу",
+  "Novikku does not open addresses on a private network": "Novikku не открывает адреса в частной сети",
+  "Open image": "Открыть изображение",
+  "feeds on a private network": "ленты в частной сети",
+  "The address of this page could not be found": "Не удалось найти адрес этой страницы",
+  "Novikku opens links from other apps only over https": "Novikku открывает ссылки из других приложений только по https"
 }

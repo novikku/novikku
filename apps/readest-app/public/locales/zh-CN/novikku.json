@@ -57,5 +57,13 @@
   "Finishing the backup. It can no longer be cancelled.": "正在完成备份，已无法取消。",
   "Finishing the restore. It can no longer be cancelled.": "正在完成恢复，已无法取消。",
   "This backup is damaged and can't be restored.": "此备份已损坏，无法恢复。",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "有 {{count}} 本书的备份文件已损坏，未能完整恢复。这些文件未写入。"
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "有 {{count}} 本书的备份文件已损坏，未能完整恢复。这些文件未写入。",
+  "Save this page to your library?": "将此页面保存到您的书库？",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "其他应用或网页发送了此链接。Novikku 将打开它以保存页面。",
+  "Save page": "保存页面",
+  "Novikku does not open addresses on a private network": "Novikku 不会打开专用网络中的地址",
+  "Open image": "打开图片",
+  "feeds on a private network": "专用网络中的订阅源",
+  "The address of this page could not be found": "找不到此页面的地址",
+  "Novikku opens links from other apps only over https": "Novikku 仅通过 https 打开来自其他应用的链接"
 }

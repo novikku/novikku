@@ -8,6 +8,7 @@ import { navigateToLibrary, navigateToReader, showLibraryWindow } from '@/utils/
 import { eventDispatcher } from '@/utils/event';
 import { partialMD5 } from '@/utils/md5';
 import { decodeFileUrlPath, shouldOpenTransient } from '@/helpers/openWith';
+import { logUrl } from '@/novikku/logUrl';
 
 /**
  * Handle "Open with Readest" file imports. Consumes the `app-incoming-url`
@@ -120,7 +121,10 @@ export function useOpenWithBooks() {
             }
           } catch (e) {
             // Path/permission issue — let importBook surface the real error.
-            console.warn('Pre-hash failed, falling back to transient import:', file, e);
+            // NVK -->
+            // console.warn('Pre-hash failed, falling back to transient import:', file, e);
+            console.warn('Pre-hash failed, falling back to transient import:', logUrl(file), e);
+            // NVK <--
           }
 
           if (existingHash) {
@@ -140,7 +144,10 @@ export function useOpenWithBooks() {
             libraryMutated = true;
           }
         } catch (e) {
-          console.warn('Failed to open file transiently:', file, e);
+          // NVK -->
+          // console.warn('Failed to open file transiently:', file, e);
+          console.warn('Failed to open file transiently:', logUrl(file), e);
+          // NVK <--
         }
       }
 

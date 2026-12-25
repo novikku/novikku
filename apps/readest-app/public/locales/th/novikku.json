@@ -57,5 +57,13 @@
   "Finishing the backup. It can no longer be cancelled.": "กำลังสำรองข้อมูลขั้นสุดท้าย ยกเลิกไม่ได้แล้ว",
   "Finishing the restore. It can no longer be cancelled.": "กำลังกู้คืนขั้นสุดท้าย ยกเลิกไม่ได้แล้ว",
   "This backup is damaged and can't be restored.": "ข้อมูลสำรองนี้เสียหาย จึงกู้คืนไม่ได้",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "กู้คืนหนังสือ {{count}} เล่มได้ไม่ครบ เพราะไฟล์ในข้อมูลสำรองเสียหาย ไฟล์เหล่านั้นไม่ได้ถูกเขียนลงเครื่อง"
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "กู้คืนหนังสือ {{count}} เล่มได้ไม่ครบ เพราะไฟล์ในข้อมูลสำรองเสียหาย ไฟล์เหล่านั้นไม่ได้ถูกเขียนลงเครื่อง",
+  "Save this page to your library?": "บันทึกหน้านี้ลงในคลังของคุณหรือไม่",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "แอปอื่นหรือหน้าเว็บส่งลิงก์นี้มา Novikku จะเปิดลิงก์เพื่อบันทึกหน้า",
+  "Save page": "บันทึกหน้า",
+  "Novikku does not open addresses on a private network": "Novikku ไม่เปิดที่อยู่ในเครือข่ายส่วนตัว",
+  "Open image": "เปิดรูปภาพ",
+  "feeds on a private network": "ฟีดในเครือข่ายส่วนตัว",
+  "The address of this page could not be found": "ไม่พบที่อยู่ของหน้านี้",
+  "Novikku opens links from other apps only over https": "Novikku เปิดลิงก์จากแอปอื่นผ่าน https เท่านั้น"
 }

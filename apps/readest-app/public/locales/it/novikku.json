@@ -63,5 +63,13 @@
   "This backup is damaged and can't be restored.": "Questo backup è danneggiato e non può essere ripristinato.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} libro non è stato ripristinato del tutto perché i suoi file nel backup sono danneggiati. Quei file non sono stati scritti.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._many": "{{count}} libri non sono stati ripristinati del tutto perché i loro file nel backup sono danneggiati. Quei file non sono stati scritti.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} libri non sono stati ripristinati del tutto perché i loro file nel backup sono danneggiati. Quei file non sono stati scritti."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} libri non sono stati ripristinati del tutto perché i loro file nel backup sono danneggiati. Quei file non sono stati scritti.",
+  "Save this page to your library?": "Salvare questa pagina nella tua libreria?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "Un’altra app o una pagina web ha inviato questo link. Novikku lo aprirà per salvare la pagina.",
+  "Save page": "Salva pagina",
+  "Novikku does not open addresses on a private network": "Novikku non apre indirizzi di una rete privata",
+  "Open image": "Apri immagine",
+  "feeds on a private network": "feed di una rete privata",
+  "The address of this page could not be found": "Impossibile trovare l’indirizzo di questa pagina",
+  "Novikku opens links from other apps only over https": "Novikku apre i link di altre app solo tramite https"
 }

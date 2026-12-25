@@ -60,5 +60,13 @@
   "Finishing the restore. It can no longer be cancelled.": "Tiklash yakunlanmoqda. Endi bekor qilib bo‘lmaydi.",
   "This backup is damaged and can't be restored.": "Bu zaxira nusxa shikastlangan va uni tiklab bo‘lmaydi.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "Zaxira nusxadagi fayllari shikastlangani uchun {{count}} ta kitob to‘liq tiklanmadi. O‘sha fayllar yozilmadi.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Zaxira nusxadagi fayllari shikastlangani uchun {{count}} ta kitob to‘liq tiklanmadi. O‘sha fayllar yozilmadi."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Zaxira nusxadagi fayllari shikastlangani uchun {{count}} ta kitob to‘liq tiklanmadi. O‘sha fayllar yozilmadi.",
+  "Save this page to your library?": "Bu sahifa kutubxonangizga saqlansinmi?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "Bu havolani boshqa ilova yoki veb-sahifa yubordi. Novikku sahifani saqlash uchun uni ochadi.",
+  "Save page": "Sahifani saqlash",
+  "Novikku does not open addresses on a private network": "Novikku xususiy tarmoqdagi manzillarni ochmaydi",
+  "Open image": "Rasmni ochish",
+  "feeds on a private network": "xususiy tarmoqdagi tasmalar",
+  "The address of this page could not be found": "Bu sahifaning manzili topilmadi",
+  "Novikku opens links from other apps only over https": "Novikku boshqa ilovalardan kelgan havolalarni faqat https orqali ochadi"
 }

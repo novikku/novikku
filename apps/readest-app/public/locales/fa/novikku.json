@@ -60,5 +60,13 @@
   "Finishing the restore. It can no longer be cancelled.": "بازیابی در حال پایان است. دیگر نمی‌توان آن را لغو کرد.",
   "This backup is damaged and can't be restored.": "این پشتیبان آسیب دیده است و نمی‌توان آن را بازیابی کرد.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} کتاب کامل بازیابی نشد چون فایل‌های آن در پشتیبان آسیب دیده است. آن فایل‌ها نوشته نشدند.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} کتاب کامل بازیابی نشد چون فایل‌های آن در پشتیبان آسیب دیده است. آن فایل‌ها نوشته نشدند."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} کتاب کامل بازیابی نشد چون فایل‌های آن در پشتیبان آسیب دیده است. آن فایل‌ها نوشته نشدند.",
+  "Save this page to your library?": "این صفحه در کتابخانهٔ شما ذخیره شود؟",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "برنامه‌ای دیگر یا یک صفحهٔ وب این پیوند را فرستاده است. Novikku آن را باز می‌کند تا صفحه را ذخیره کند.",
+  "Save page": "ذخیرهٔ صفحه",
+  "Novikku does not open addresses on a private network": "Novikku نشانی‌های شبکهٔ خصوصی را باز نمی‌کند",
+  "Open image": "باز کردن تصویر",
+  "feeds on a private network": "خوراک‌های شبکهٔ خصوصی",
+  "The address of this page could not be found": "نشانی این صفحه پیدا نشد",
+  "Novikku opens links from other apps only over https": "Novikku پیوندهای برنامه‌های دیگر را فقط با https باز می‌کند"
 }

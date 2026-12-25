@@ -25,6 +25,10 @@ class ClipUrlArgs: Decodable {
   let signInHint: String?
   let captureLabel: String?
   let cancelLabel: String?
+  // NVK -->
+  // For a clip that a link from outside the app started.
+  let httpsOnly: Bool?
+  // NVK <--
 
   // Resolved getters with the same fallbacks the Rust impl uses.
   var resolvedOverlayTitle: String { overlayTitle ?? "Saving to Novikku" }
@@ -44,6 +48,9 @@ enum ClipUrlError: Error {
   case invalidUrl
   case loadFailed(String)
   case timedOut
+  // NVK -->
+  case refused(String)
+  // NVK <--
   // User closed the interactive sign-in capture. Shared cancel vocabulary
   // with `ClipUrlController.kt` — the JS side matches this string to stay
   // quiet on user-initiated cancels.
@@ -54,6 +61,9 @@ enum ClipUrlError: Error {
     case .invalidUrl: return "Invalid URL"
     case .loadFailed(let detail): return "Could not fetch this page: \(detail)"
     case .timedOut: return "Page took too long to load"
+    // NVK -->
+    case .refused(let reason): return reason
+    // NVK <--
     case .cancelled: return "Capture cancelled"
     }
   }
@@ -97,6 +107,9 @@ final class ClipUrlController: UIViewController, WKNavigationDelegate {
   private var completed = false
   private var contentWaitEnded = false
   private var timeoutWorkItem: DispatchWorkItem?
+  // NVK -->
+  private lazy var addresses = NvkPublicAddress(httpsOnly: args.httpsOnly == true)
+  // NVK <--
 
   init(args: ClipUrlArgs, completion: @escaping (Result<String, ClipUrlError>) -> Void) {
     self.args = args
@@ -348,6 +361,21 @@ final class ClipUrlController: UIViewController, WKNavigationDelegate {
       deadline: .now() + ClipUrlController.hardTimeoutSeconds, execute: work)
   }
 
+  // NVK -->
+  // Asked before each navigation of the page or a frame of it, redirects included.
+  func webView(
+    _ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+    decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+  ) {
+    addresses.check(navigationAction.request.url) { [weak self] refusal in
+      if let refusal = refusal, navigationAction.targetFrame?.isMainFrame != false {
+        self?.finish(.failure(.refused(refusal)))
+      }
+      decisionHandler(refusal == nil ? .allow : .cancel)
+    }
+  }
+
+  // NVK <--
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
     // Interactive capture is user-driven: the page keeps navigating
     // (login redirects) until Capture is tapped.

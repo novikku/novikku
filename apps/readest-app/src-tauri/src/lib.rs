@@ -103,12 +103,24 @@ fn allow_file_in_scopes<R: tauri::Runtime>(app: &AppHandle<R>, files: Vec<PathBu
         if let Err(e) = fs_scope.allow_file(file) {
             log::error!("Failed to allow file in fs_scope: {e}");
         } else {
-            log::debug!("Allowed file in fs_scope: {file:?}");
+            // NVK -->
+            // log::debug!("Allowed file in fs_scope: {file:?}");
+            log::debug!(
+                "Allowed file in fs_scope: {}",
+                novikku::log_link::log_link(file)
+            );
+            // NVK <--
         }
         if let Err(e) = asset_protocol_scope.allow_file(file) {
             log::error!("Failed to allow file in asset_protocol_scope: {e}");
         } else {
-            log::debug!("Allowed file in asset_protocol_scope: {file:?}");
+            // NVK -->
+            // log::debug!("Allowed file in asset_protocol_scope: {file:?}");
+            log::debug!(
+                "Allowed file in asset_protocol_scope: {}",
+                novikku::log_link::log_link(file)
+            );
+            // NVK <--
         }
     }
 }

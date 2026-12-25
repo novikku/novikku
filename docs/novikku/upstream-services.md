@@ -119,7 +119,7 @@ Nearly all go through `navigateToLogin` (`src/utils/nav.ts:134`). The page is `s
 
 Open on purpose, with whose act it is:
 
-- A redirect from another site to Readest: that site's act. The Rust downloader checks the first address only, as does the HTTP plugin where it follows redirects itself.
+- A redirect from another site to Readest: that site's act. The Rust downloader checks the first address only, as does the HTTP plugin where it follows redirects itself. Requests to a server or catalogue of the user's that go through `src/utils/tls.ts` are checked on every redirect (P0-18), and so is the audio of a catalogue before it is played.
 - Pictures in a clipped page that are stored at Readest: the act of whoever wrote the page.
 - A click on a link to Readest inside the app's web browser: the reader's act.
 - `<img>` addresses in books, feeds and catalogues: the act of whoever made them.
@@ -144,9 +144,21 @@ Kept as upstream has them. Listed so a store review can be answered.
 
 | Host | Use | When |
 |---|---|---|
-| Google Fonts | Web fonts | Every book |
-| jsDelivr, cdnjs, db.onlinewebfonts.com | CJK font faces | CJK books |
+| Google Fonts, jsDelivr, cdnjs, db.onlinewebfonts.com | Fonts for reading | Every book opened, some only for Chinese, Japanese and Korean: "Fonts" below |
 | GitHub (`novikku/novikku`) | The release list, updates | Update checks |
+
+**Fonts** (P0-18, read from the code at `2a0c065c0`; Readest's behaviour, not changed). All of it is in `src/styles/fonts.ts`, `mountAdditionalFonts`, and no setting turns it off. It is called when the reader opens (`src/app/reader/components/Reader.tsx:89`), for each chapter shown (`src/app/reader/components/FoliateViewer.tsx:696`) and for a footnote window (`src/app/reader/components/FootnotePopup.tsx:504`). The web view keeps what it has loaded, so this is not one request per chapter.
+
+| Request | Where | Who makes it |
+|---|---|---|
+| `fonts.googleapis.com`: one stylesheet for 12 families (Bitter, Fira Code, Literata, Merriweather, Noto Sans, Open Sans, Roboto, Roboto Slab, Vollkorn, PT Sans, PT Serif, PT Mono) | `fonts.ts:9-22,31-39` | Everyone who opens a book, whatever font is chosen |
+| `fonts.gstatic.com`: the font files that stylesheet names | From the stylesheet | Only for a family and an alphabet that the page uses. The default fonts are Bitter and Roboto, so in practice everyone; not with a system or imported font for every text |
+| `cdn.jsdelivr.net`: the stylesheet of MiSans L3, then its files as they are used | `fonts.ts:63` | "CJK" below. MiSans L3 is the last fallback for characters no other font has |
+| `cdnjs.cloudflare.com`: the stylesheet of LXGW WenKai GB Screen, then its files as they are used | `fonts.ts:64` | "CJK" below. It is the default CJK font |
+| `fonts.googleapis.com`: a second stylesheet (LXGW WenKai TC, Noto Sans SC, Noto Sans TC, Noto Serif JP), then files from `fonts.gstatic.com` as they are used | `fonts.ts:24-29,74-80` | "CJK" below |
+| `db.onlinewebfonts.com`: FangSong, Kaiti, Heiti, XiHeiti | `fonts.ts:83-124` | "CJK" below, only when a book asks for one of these names and the device has none of the local fonts listed first |
+
+"CJK" is a book whose language is Chinese, Japanese or Korean, or any book when the app or the system is in one of these languages (`isCJKEnv`, `src/utils/misc.ts:55`). None of these hosts is told which book is open, but each sees the device's IP address and when a book is opened. In the apps the Google stylesheets are also kept in the cache folder for use offline (`fonts.ts:126-162`). `src/sw.ts:86-97` only caches the same hosts on the web, and also names `ik.imagekit.io`, which nothing asks for. The hosts are allowed by `style-src` and `font-src` in `src-tauri/tauri.conf.json`. A book's own styles can name other hosts: the act of whoever made the book. The stylesheets load into the app page as well as the book, so a changed one could restyle the reader and leak attribute values through `url()` requests. The jsDelivr and cdnjs addresses are pinned versions, so an `integrity` attribute would close those two; computing it needs the files. Both that and whether to bundle fonts are the Maintainer's decision.
 
 ## 5. Build-time links to Readest
 

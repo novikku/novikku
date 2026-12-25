@@ -26,6 +26,7 @@ import { navigateToReader } from '@/utils/nav';
 import { CachedImage } from '@/components/CachedImage';
 import { groupByArray, getOPDSNavLink, formatContributorName } from '../utils/opdsUtils';
 import { getOPDSDescriptionHtml } from '../utils/opdsContent';
+import { keepToItself } from '@/novikku/outsideHtml';
 import Dropdown from '@/components/Dropdown';
 import MenuItem from '@/components/MenuItem';
 
@@ -301,7 +302,10 @@ export function PublicationView({
   // to it so that markup renders as markup instead of literal tags; the helper
   // sanitizes either source (readest issue #4749).
   const descriptionHtml = useMemo(
-    () => getOPDSDescriptionHtml(content ?? description),
+    // NVK -->
+    // () => getOPDSDescriptionHtml(content ?? description),
+    () => keepToItself(() => getOPDSDescriptionHtml(content ?? description)),
+    // NVK <--
     [content, description],
   );
 

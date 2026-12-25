@@ -60,5 +60,13 @@
   "Finishing the restore. It can no longer be cancelled.": "Die Wiederherstellung wird abgeschlossen. Sie kann nicht mehr abgebrochen werden.",
   "This backup is damaged and can't be restored.": "Diese Sicherung ist beschädigt und kann nicht wiederhergestellt werden.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} Buch konnte nicht vollständig wiederhergestellt werden, weil seine Dateien in der Sicherung beschädigt sind. Diese Dateien wurden nicht geschrieben.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} Bücher konnten nicht vollständig wiederhergestellt werden, weil ihre Dateien in der Sicherung beschädigt sind. Diese Dateien wurden nicht geschrieben."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} Bücher konnten nicht vollständig wiederhergestellt werden, weil ihre Dateien in der Sicherung beschädigt sind. Diese Dateien wurden nicht geschrieben.",
+  "Save this page to your library?": "Diese Seite in deiner Bibliothek speichern?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "Eine andere App oder eine Webseite hat diesen Link gesendet. Novikku öffnet ihn, um die Seite zu speichern.",
+  "Save page": "Seite speichern",
+  "Novikku does not open addresses on a private network": "Novikku öffnet keine Adressen in einem privaten Netzwerk",
+  "Open image": "Bild öffnen",
+  "feeds on a private network": "Feeds in einem privaten Netzwerk",
+  "The address of this page could not be found": "Die Adresse dieser Seite wurde nicht gefunden",
+  "Novikku opens links from other apps only over https": "Novikku öffnet Links aus anderen Apps nur über https"
 }

@@ -66,5 +66,13 @@
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "Не вдалося повністю відновити {{count}} книгу: їхні файли в резервній копії пошкоджені. Ці файли не записано.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._few": "Не вдалося повністю відновити {{count}} книги: їхні файли в резервній копії пошкоджені. Ці файли не записано.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._many": "Не вдалося повністю відновити {{count}} книг: їхні файли в резервній копії пошкоджені. Ці файли не записано.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Не вдалося повністю відновити {{count}} книги: їхні файли в резервній копії пошкоджені. Ці файли не записано."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Не вдалося повністю відновити {{count}} книги: їхні файли в резервній копії пошкоджені. Ці файли не записано.",
+  "Save this page to your library?": "Зберегти цю сторінку до бібліотеки?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "Це посилання надіслав інший застосунок або вебсторінка. Novikku відкриє його, щоб зберегти сторінку.",
+  "Save page": "Зберегти сторінку",
+  "Novikku does not open addresses on a private network": "Novikku не відкриває адреси в приватній мережі",
+  "Open image": "Відкрити зображення",
+  "feeds on a private network": "стрічки в приватній мережі",
+  "The address of this page could not be found": "Не вдалося знайти адресу цієї сторінки",
+  "Novikku opens links from other apps only over https": "Novikku відкриває посилання з інших застосунків лише через https"
 }

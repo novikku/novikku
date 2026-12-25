@@ -266,7 +266,11 @@ describe('ExportMarkdownDialog preview', () => {
       />,
     );
 
-    expect(container.querySelector('img')).not.toBeNull();
+    // NVK -->
+    // expect(container.querySelector('img')).not.toBeNull();
+    // Only a picture inside the text is shown (`novikku/outside-html.test.ts`).
+    expect(container.querySelector('img')).toBeNull();
+    // NVK <--
     expect(container.querySelector('[onerror], [onload], script, iframe')).toBeNull();
   });
 });

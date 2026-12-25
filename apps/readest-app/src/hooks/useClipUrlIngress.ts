@@ -18,6 +18,8 @@ import {
 } from '@/utils/deeplink';
 import { parseShareDeepLink } from '@/utils/share';
 import { useTranslation } from './useTranslation';
+import { clipError } from '@/novikku/clipErrors';
+import { clipSavedPage, mayClipLink, outsideLinkRefusal } from '@/novikku/outsideClips';
 import { isReadestLink } from '@/novikku/readestHosts';
 import type { Book } from '@/types/book';
 
@@ -25,6 +27,10 @@ interface ClipOptions {
   groupId?: string;
   groupName?: string;
   htmlFile?: string;
+  // NVK -->
+  /** The user saved this page in our share extension. */
+  saved?: boolean;
+  // NVK <--
 }
 
 interface PendingShareSave {
@@ -153,8 +159,20 @@ export function useClipUrlIngress() {
         showShareError(undefined);
         return;
       }
+      // A page the share sheet already captured is not loaded again.
+      const refusal = options.htmlFile ? null : outsideLinkRefusal(url);
+      if (refusal) {
+        showShareError(refusal);
+        return;
+      }
+      // A link asks before anything is loaded. A page saved in our share extension
+      // does not, and is not dropped for a link to it that is being loaded.
+      if (!options.saved) {
+        if (inflight.current.has(url) || !(await mayClipLink(url))) return;
+        if (inflight.current.has(url)) return;
+      }
+      // if (inflight.current.has(url)) return;
       // NVK <--
-      if (inflight.current.has(url)) return;
       inflight.current.add(url);
 
       eventDispatcher.dispatch('toast', {
@@ -175,13 +193,19 @@ export function useClipUrlIngress() {
           }
         }
         if (!book) {
-          book = await clipPageWithSignInFallback(url, _, appService);
+          // NVK -->
+          // book = await clipPageWithSignInFallback(url, _, appService);
+          book = await clipPageWithSignInFallback(url, _, appService, true);
+          // NVK <--
         }
         await saveSharedBook(book.file, book.title || url, options);
       } catch (err) {
         // The user closed the interactive sign-in capture — their call,
         // not an error worth toasting about.
-        if (!isClipCancelled(err)) showShareError(err);
+        // NVK -->
+        // if (!isClipCancelled(err)) showShareError(err);
+        if (!isClipCancelled(err)) showShareError(clipError(err));
+        // NVK <--
       } finally {
         inflight.current.delete(url);
       }
@@ -318,7 +342,11 @@ export function useClipUrlIngress() {
           void importSharedText(save.textFile, save.title ?? '', options);
           continue;
         }
-        void clipAndImport(save.url, { ...options, htmlFile: save.htmlFile ?? undefined });
+        // NVK -->
+        // void clipAndImport(save.url, { ...options, htmlFile: save.htmlFile ?? undefined });
+        const page = { ...options, htmlFile: save.htmlFile ?? undefined, saved: true };
+        clipSavedPage(save.url, () => clipAndImport(save.url, page));
+        // NVK <--
       }
       return true;
     };

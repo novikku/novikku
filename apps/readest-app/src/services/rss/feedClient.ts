@@ -4,19 +4,30 @@ import { isTauriAppPlatform } from '@/services/environment';
 import { parseFeed } from './feedParser';
 import { discoverFeedUrls } from './feedDiscovery';
 import type { ParsedFeed } from '@/types/rss';
-import { assertNotReadestLink } from '@/novikku/readestHosts';
+import { assertFeedAddress, feedHops } from '@/novikku/feedAddress';
+import { tlsFetch } from '@/utils/tls';
 
-export async function fetchFeedText(url: string): Promise<string> {
-  // NVK -->
-  assertNotReadestLink(url);
+// NVK -->
+// export async function fetchFeedText(url: string): Promise<string> {
+/** `first`: the page that named this feed, when the user did not. */
+export async function fetchFeedText(url: string, first = url): Promise<string> {
+  assertFeedAddress(url, first);
   // NVK <--
   const doFetch = isTauriAppPlatform() ? tauriFetch : window.fetch;
   const target = !isTauriAppPlatform() && needsProxy(url) ? getProxiedURL(url) : url;
   // A same-origin feed is fetched directly; keep it out of the service worker cache.
-  const res = await doFetch(target, {
-    method: 'GET',
-    cache: target === url ? 'no-store' : 'default',
-  });
+  // NVK -->
+  // const res = await doFetch(target, {
+  //   method: 'GET',
+  //   cache: target === url ? 'no-store' : 'default',
+  // });
+  const res = await tlsFetch(
+    feedHops(doFetch, first),
+    target,
+    { method: 'GET', cache: target === url ? 'no-store' : 'default' },
+    false,
+  );
+  // NVK <--
   if (!res.ok) throw new Error(`Failed to fetch feed: ${res.status} ${res.statusText}`);
   return res.text();
 }
@@ -33,7 +44,10 @@ export async function fetchAndParseFeed(url: string): Promise<ParsedFeed> {
   } catch (err) {
     if (looksLikeHtml(body)) {
       const [discovered] = discoverFeedUrls(body, url);
-      if (discovered) return parseFeed(await fetchFeedText(discovered), discovered);
+      // NVK -->
+      // if (discovered) return parseFeed(await fetchFeedText(discovered), discovered);
+      if (discovered) return parseFeed(await fetchFeedText(discovered, url), discovered);
+      // NVK <--
     }
     throw err;
   }

@@ -60,5 +60,13 @@
   "Finishing the restore. It can no longer be cancelled.": "აღდგენა სრულდება. მისი გაუქმება აღარ შეიძლება.",
   "This backup is damaged and can't be restored.": "ეს სარეზერვო ასლი დაზიანებულია და ვერ აღდგება.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} წიგნი სრულად ვერ აღდგა, რადგან სარეზერვო ასლში მათი ფაილები დაზიანებულია. ეს ფაილები არ ჩაწერილა.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} წიგნი სრულად ვერ აღდგა, რადგან სარეზერვო ასლში მათი ფაილები დაზიანებულია. ეს ფაილები არ ჩაწერილა."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} წიგნი სრულად ვერ აღდგა, რადგან სარეზერვო ასლში მათი ფაილები დაზიანებულია. ეს ფაილები არ ჩაწერილა.",
+  "Save this page to your library?": "შევინახოთ ეს გვერდი თქვენს ბიბლიოთეკაში?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "ეს ბმული სხვა აპმა ან ვებგვერდმა გამოგზავნა. Novikku გახსნის მას გვერდის შესანახად.",
+  "Save page": "გვერდის შენახვა",
+  "Novikku does not open addresses on a private network": "Novikku არ ხსნის მისამართებს კერძო ქსელში",
+  "Open image": "სურათის გახსნა",
+  "feeds on a private network": "არხები კერძო ქსელში",
+  "The address of this page could not be found": "ამ გვერდის მისამართი ვერ მოიძებნა",
+  "Novikku opens links from other apps only over https": "Novikku სხვა აპების ბმულებს მხოლოდ https-ით ხსნის"
 }

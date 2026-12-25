@@ -66,5 +66,13 @@
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "Nie udało się w pełni przywrócić {{count}} książki, bo ich pliki w kopii zapasowej są uszkodzone. Tych plików nie zapisano.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._few": "Nie udało się w pełni przywrócić {{count}} książek, bo ich pliki w kopii zapasowej są uszkodzone. Tych plików nie zapisano.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._many": "Nie udało się w pełni przywrócić {{count}} książek, bo ich pliki w kopii zapasowej są uszkodzone. Tych plików nie zapisano.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Nie udało się w pełni przywrócić {{count}} książki, bo ich pliki w kopii zapasowej są uszkodzone. Tych plików nie zapisano."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Nie udało się w pełni przywrócić {{count}} książki, bo ich pliki w kopii zapasowej są uszkodzone. Tych plików nie zapisano.",
+  "Save this page to your library?": "Zapisać tę stronę w bibliotece?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "Inna aplikacja lub strona internetowa wysłała ten link. Novikku otworzy go, aby zapisać stronę.",
+  "Save page": "Zapisz stronę",
+  "Novikku does not open addresses on a private network": "Novikku nie otwiera adresów w sieci prywatnej",
+  "Open image": "Otwórz obraz",
+  "feeds on a private network": "kanały w sieci prywatnej",
+  "The address of this page could not be found": "Nie znaleziono adresu tej strony",
+  "Novikku opens links from other apps only over https": "Novikku otwiera linki z innych aplikacji tylko przez https"
 }
