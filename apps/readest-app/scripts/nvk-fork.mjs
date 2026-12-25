@@ -5,6 +5,7 @@ import path from 'node:path';
 export const APP = 'apps/readest-app';
 export const LIST = 'docs/novikku/upstream-services.md';
 export const RECORD = `${APP}/src/novikku/upstream.json`;
+export const PRINTS = `${APP}/src/novikku/listed-fingerprints.json`;
 
 // The app IDs (readest-lite's too), as a folder or D-Bus path, then the bare name.
 // Not a host of Readest's, or of its sign-in: another address is another server.
