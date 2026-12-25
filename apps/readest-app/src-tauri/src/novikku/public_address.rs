@@ -8,13 +8,15 @@
 
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, ToSocketAddrs};
-use std::sync::{mpsc, Mutex};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
 use tauri::Url;
 
-/// Shown by the page, which translates it (`src/novikku/outsideClips.ts`).
+// Shown by the page, which translates these (`src/novikku/clipErrors.ts`).
 pub const REFUSED: &str = "Cannot import from a private network URL";
-const UNKNOWN_HOST: &str = "Could not find the address of this page";
+pub const UNKNOWN_HOST: &str = "Could not find the address of this page";
+const INSECURE: &str = "This page has no secure address";
 const LOOKUP_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// A tunnelling proxy on the device (fake-IP mode) answers every name with an address
@@ -99,8 +101,18 @@ fn look_up_in_time(host: &str) -> Vec<IpAddr> {
     found.recv_timeout(LOOKUP_TIMEOUT).unwrap_or_default()
 }
 
+/// A clip that a link from outside the app started. Its name could lead the web view
+/// elsewhere than it led our lookup, but a private device has no certificate for it.
+fn check_scheme(url: &Url, https_only: bool) -> Result<(), &'static str> {
+    if https_only && url.scheme() != "https" {
+        return Err(INSECURE);
+    }
+    Ok(())
+}
+
 /// Whether a page may be loaded, before anything is.
-pub async fn check(url: &Url) -> Result<(), String> {
+pub async fn check(url: &Url, https_only: bool) -> Result<(), String> {
+    check_scheme(url, https_only)?;
     let host = check_written(url)?;
     let found = tauri::async_runtime::spawn_blocking(move || look_up_in_time(&host))
         .await
@@ -114,63 +126,100 @@ pub async fn check(url: &Url) -> Result<(), String> {
 pub struct NavigationGuard<L = fn(&str) -> Vec<IpAddr>> {
     /// Where the page's text is handed over, on this device.
     capture: String,
+    https_only: bool,
     look_up: L,
-    known: Mutex<HashMap<String, bool>>,
+    known: Mutex<HashMap<String, Result<(), &'static str>>>,
 }
 
 impl NavigationGuard {
-    pub fn new(capture: String) -> Self {
-        Self::with_lookup(capture, look_up_in_time)
+    pub fn new(capture: String, https_only: bool) -> Self {
+        Self::with_lookup(capture, https_only, look_up_in_time)
+    }
+
+    /// Puts the guard on the window of a clip. The receiver gets the reason when the
+    /// page itself is refused, which it can be until it has started to show.
+    pub fn watch<'a, R: tauri::Runtime, M: tauri::Manager<R>>(
+        self,
+        window: tauri::WebviewWindowBuilder<'a, R, M>,
+    ) -> (
+        tauri::WebviewWindowBuilder<'a, R, M>,
+        tokio::sync::mpsc::UnboundedReceiver<&'static str>,
+    ) {
+        let (refuse, refused) = tokio::sync::mpsc::unbounded_channel();
+        let shown = Arc::new(AtomicBool::new(false));
+        let is_shown = shown.clone();
+        let window = window
+            .on_navigation(move |url| {
+                let answer = self.check(url);
+                if let (Err(reason), false) = (answer, is_shown.load(Ordering::Relaxed)) {
+                    let _ = refuse.send(reason);
+                }
+                answer.is_ok()
+            })
+            .on_page_load(move |_, _| shown.store(true, Ordering::Relaxed));
+        (window, refused)
     }
 }
 
 impl<L: Fn(&str) -> Vec<IpAddr>> NavigationGuard<L> {
-    fn with_lookup(capture: String, look_up: L) -> Self {
+    fn with_lookup(capture: String, https_only: bool, look_up: L) -> Self {
         Self {
             capture,
+            https_only,
             look_up,
             known: Mutex::default(),
         }
     }
 
-    pub fn allows(&self, url: &Url) -> bool {
+    pub fn check(&self, url: &Url) -> Result<(), &'static str> {
         if matches!(url.scheme(), "about" | "blob" | "data") {
-            return true;
+            return Ok(());
         }
         let mut address = url.clone();
         address.set_query(None);
         if address.as_str() == self.capture {
-            return true;
+            return Ok(());
         }
-        let Ok(host) = check_written(url) else {
-            return false;
-        };
+        let host = check_written(url).map_err(|_| REFUSED)?;
+        check_scheme(url, self.https_only)?;
         let mut known = self.known.lock().unwrap_or_else(|e| e.into_inner());
         *known
             .entry(host)
-            .or_insert_with_key(|host| all_public((self.look_up)(host)).is_ok())
+            .or_insert_with_key(|host| all_public((self.look_up)(host)))
     }
 }
 
 /// For a client whose requests went through `resource_url`: connects only to the
 /// addresses checked here, so there is no second lookup to answer differently.
-pub struct PublicResolver;
+pub struct PublicResolver(fn(&str) -> Vec<IpAddr>);
 
-fn connectable(host: &str, found: Vec<SocketAddr>) -> Result<Vec<SocketAddr>, &'static str> {
+impl Default for PublicResolver {
+    fn default() -> Self {
+        Self(look_up)
+    }
+}
+
+fn connectable(host: &str, found: Vec<IpAddr>) -> Result<Vec<IpAddr>, &'static str> {
     // A private name is no target of such a client: it is the user's own proxy.
     if Url::parse(&format!("http://{host}/")).is_ok_and(|url| check_written(&url).is_err()) {
         return Ok(found);
     }
-    all_public(found.iter().map(|address| address.ip()))?;
+    all_public(found.iter().copied())?;
     Ok(found)
 }
 
 impl reqwest::dns::Resolve for PublicResolver {
     fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+        let look_up = self.0;
         Box::pin(async move {
-            let found = tokio::net::lookup_host((name.as_str(), 0)).await?.collect();
-            let addresses = connectable(name.as_str(), found)?;
-            Ok(Box::new(addresses.into_iter()) as reqwest::dns::Addrs)
+            let host = name.as_str().to_string();
+            let found = tauri::async_runtime::spawn_blocking(move || {
+                let found = look_up(&host);
+                connectable(&host, found)
+            })
+            .await??;
+            let addresses = found.into_iter().map(|ip| SocketAddr::new(ip, 0));
+            Ok(Box::new(addresses) as reqwest::dns::Addrs)
         })
     }
 }
@@ -255,10 +304,14 @@ mod tests {
             "http://192.168.1.1/admin",
             "http://[64:ff9b::7f00:1]/",
         ] {
-            assert_eq!(check(&url(link)).await, Err(REFUSED.into()), "{link}");
+            assert_eq!(
+                check(&url(link), false).await,
+                Err(REFUSED.into()),
+                "{link}"
+            );
         }
-        assert!(check(&url("file:///etc/hosts")).await.is_err());
-        assert_eq!(check(&url("http://1.1.1.1/")).await, Ok(()));
+        assert!(check(&url("file:///etc/hosts"), false).await.is_err());
+        assert_eq!(check(&url("http://1.1.1.1/"), false).await, Ok(()));
     }
 
     #[tokio::test]
@@ -282,22 +335,23 @@ mod tests {
     #[test]
     fn every_navigation_of_a_clip_is_checked() {
         let asked = Mutex::new(Vec::new());
-        let guard = NavigationGuard::with_lookup("http://127.0.0.1:4000/clip/abc".into(), |host| {
-            asked.lock().unwrap().push(host.to_string());
-            vec![match host {
-                "inside.example.com" => "10.0.0.5",
-                _ => "93.184.216.34",
-            }
-            .parse()
-            .unwrap()]
-        });
+        let guard =
+            NavigationGuard::with_lookup("http://127.0.0.1:4000/clip/abc".into(), false, |host| {
+                asked.lock().unwrap().push(host.to_string());
+                vec![match host {
+                    "inside.example.com" => "10.0.0.5",
+                    _ => "93.184.216.34",
+                }
+                .parse()
+                .unwrap()]
+            });
         for link in [
             "https://example.com/a",
             "https://example.com/b",
             "about:blank",
             "http://127.0.0.1:4000/clip/abc?d=PGh0bWw-",
         ] {
-            assert!(guard.allows(&url(link)), "{link}");
+            assert!(guard.check(&url(link)).is_ok(), "{link}");
         }
         for link in [
             "http://192.168.1.1/",
@@ -309,7 +363,7 @@ mod tests {
             "file:///etc/hosts",
             "novikku://clip?url=x",
         ] {
-            assert!(!guard.allows(&url(link)), "{link}");
+            assert!(guard.check(&url(link)).is_err(), "{link}");
         }
         drop(guard);
         assert_eq!(
@@ -318,9 +372,65 @@ mod tests {
         );
     }
 
+    #[tokio::test]
+    async fn a_clip_from_outside_is_loaded_over_https_only() {
+        assert_eq!(check(&url("https://1.1.1.1/"), true).await, Ok(()));
+        assert_eq!(
+            check(&url("http://1.1.1.1/"), true).await,
+            Err(INSECURE.into())
+        );
+        let guard =
+            NavigationGuard::with_lookup("http://127.0.0.1:4000/clip/abc".into(), true, |_| {
+                vec![[1, 1, 1, 1].into()]
+            });
+        assert_eq!(guard.check(&url("https://example.com/")), Ok(()));
+        assert_eq!(guard.check(&url("http://example.com/")), Err(INSECURE));
+        assert_eq!(guard.check(&url("http://192.168.1.1/")), Err(REFUSED));
+        assert_eq!(
+            guard.check(&url("http://127.0.0.1:4000/clip/abc?d=x")),
+            Ok(())
+        );
+    }
+
+    /// One pass over the addresses a link or a picture can have written in it.
+    #[tokio::test]
+    async fn an_address_is_refused_in_every_way_to_write_it() {
+        for host in [
+            "[64:ff9b::c0a8:101]",
+            "[2002:c0a8:101::1]",
+            "[2001:0:1::1]",
+            "198.18.0.7",
+        ] {
+            let link = format!("http://{host}/");
+            assert!(crate::browser_fetch::resource_url(&link).is_err(), "{link}");
+            assert_eq!(check(&url(&link), false).await, Err(REFUSED.into()));
+        }
+        assert!(crate::browser_fetch::resource_url("http://[2606:4700::1111]/").is_ok());
+    }
+
+    #[tokio::test]
+    async fn a_download_does_not_reach_a_private_address() {
+        let server = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = server.local_addr().unwrap().port();
+        let client = reqwest::Client::builder()
+            .no_proxy()
+            .dns_resolver(std::sync::Arc::new(PublicResolver(|_| {
+                vec![[127, 0, 0, 1].into()]
+            })))
+            .build()
+            .unwrap();
+        let answer = client
+            .get(format!("http://a.example.com:{port}/"))
+            .send()
+            .await;
+        assert!(format!("{:?}", answer.unwrap_err()).contains(REFUSED));
+        let reached = tokio::time::timeout(Duration::from_millis(50), server.accept()).await;
+        assert!(reached.is_err());
+    }
+
     #[test]
     fn a_download_connects_only_to_public_addresses() {
-        let at = |ip: &str| vec![SocketAddr::new(ip.parse().unwrap(), 0)];
+        let at = |ip: &str| vec![ip.parse().unwrap()];
         assert_eq!(connectable("a.example.com", at("127.0.0.1")), Err(REFUSED));
         assert!(connectable("a.example.com", at("1.1.1.1")).is_ok());
         // The user's own proxy, which no link can name.

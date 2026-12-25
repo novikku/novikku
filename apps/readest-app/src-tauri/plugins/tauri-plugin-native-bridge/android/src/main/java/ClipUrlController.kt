@@ -57,6 +57,10 @@ class ClipUrlArgs {
     var signInHint: String? = null
     var captureLabel: String? = null
     var cancelLabel: String? = null
+    // NVK -->
+    // For a clip that a link from outside the app started.
+    var httpsOnly: Boolean? = null
+    // NVK <--
 }
 
 /**
@@ -152,7 +156,7 @@ class ClipUrlController(
     private var settled = false
     private val timeoutRunnable = Runnable { onTimeout() }
     // NVK -->
-    private val addresses = NvkPublicAddress()
+    private val addresses = NvkPublicAddress(httpsOnly = args.httpsOnly == true)
     // NVK <--
 
     fun show() {
@@ -312,9 +316,9 @@ class ClipUrlController(
         wv.webViewClient = object : WebViewClient() {
             // NVK -->
             private fun refuses(request: WebResourceRequest): Boolean {
-                if (addresses.allows(request.url.scheme, request.url.host)) return false
+                val refusal = addresses.refusal(request.url.scheme, request.url.host) ?: return false
                 if (request.isForMainFrame) {
-                    mainHandler.post { finish(ClipUrlResult.Failure(NvkPublicAddress.REFUSED)) }
+                    mainHandler.post { finish(ClipUrlResult.Failure(refusal)) }
                 }
                 return true
             }

@@ -74,6 +74,10 @@ pub struct ClipOptions {
     pub sign_in_hint: Option<String>,
     pub capture_label: Option<String>,
     pub cancel_label: Option<String>,
+    // NVK -->
+    /// For a clip that a link from outside the app started.
+    pub https_only: Option<bool>,
+    // NVK <--
 }
 
 impl ClipOptions {
@@ -498,7 +502,8 @@ pub async fn clip_url<R: tauri::Runtime>(
         return Err("URL must use http or https".into());
     }
     // NVK -->
-    crate::novikku::public_address::check(&parsed).await?;
+    let https_only = options.as_ref().and_then(|options| options.https_only) == Some(true);
+    crate::novikku::public_address::check(&parsed, https_only).await?;
     // NVK <--
 
     let options = options.unwrap_or_default();
@@ -622,24 +627,12 @@ pub async fn clip_url<R: tauri::Runtime>(
         .initialization_script(&init_script);
 
     // NVK -->
-    // Every redirect and later navigation, in the page or in a frame of it. The page
-    // itself is refused only until it has started to show.
-    let guard = crate::novikku::public_address::NavigationGuard::new(format!(
-        "http://127.0.0.1:{port}/clip/{token}"
-    ));
-    let shown = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let refused = std::sync::Arc::new(tokio::sync::Notify::new());
-    let win_builder = {
-        let (shown, refused) = (shown.clone(), refused.clone());
-        win_builder.on_navigation(move |url| {
-            let allowed = guard.allows(url);
-            if !allowed && !shown.load(std::sync::atomic::Ordering::Relaxed) {
-                refused.notify_one();
-            }
-            allowed
-        })
-    }
-    .on_page_load(move |_, _| shown.store(true, std::sync::atomic::Ordering::Relaxed));
+    // Every redirect and later navigation, in the page or in a frame of it.
+    let (win_builder, mut refused) = crate::novikku::public_address::NavigationGuard::new(
+        format!("http://127.0.0.1:{port}/clip/{token}"),
+        options.https_only == Some(true),
+    )
+    .watch(win_builder);
     // NVK <--
 
     // Tint the window's native background to the caller's theme `bg` so
@@ -714,9 +707,9 @@ pub async fn clip_url<R: tauri::Runtime>(
         result = tokio::time::timeout(Duration::from_secs(30), capture) => result,
         _ = cancel_rx => return Err("Capture cancelled".into()),
         // NVK -->
-        _ = refused.notified() => {
+        Some(reason) = refused.recv() => {
             let _ = webview.close();
-            return Err(crate::novikku::public_address::REFUSED.into());
+            return Err(reason.into());
         }
         // NVK <--
     };
@@ -756,7 +749,8 @@ pub async fn clip_url(
     // NVK -->
     // The controllers check each redirect (`NvkPublicAddress`).
     let parsed = tauri::Url::parse(&url).map_err(|_| "Invalid URL")?;
-    crate::novikku::public_address::check(&parsed).await?;
+    let https_only = options.as_ref().and_then(|options| options.https_only) == Some(true);
+    crate::novikku::public_address::check(&parsed, https_only).await?;
     // NVK <--
 
     let options = options.unwrap_or_default();
@@ -774,6 +768,9 @@ pub async fn clip_url(
         sign_in_hint: options.sign_in_hint,
         capture_label: options.capture_label,
         cancel_label: options.cancel_label,
+        // NVK -->
+        https_only: options.https_only,
+        // NVK <--
     };
     app.native_bridge()
         .clip_url(request)

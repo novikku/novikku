@@ -18,12 +18,8 @@ import {
 } from '@/utils/deeplink';
 import { parseShareDeepLink } from '@/utils/share';
 import { useTranslation } from './useTranslation';
-import {
-  clipError,
-  confirmOutsideClip,
-  isPrivateLink,
-  privateLinkError,
-} from '@/novikku/outsideClips';
+import { clipError } from '@/novikku/clipErrors';
+import { clipSavedPage, mayClipLink, outsideLinkRefusal } from '@/novikku/outsideClips';
 import { isReadestLink } from '@/novikku/readestHosts';
 import type { Book } from '@/types/book';
 
@@ -31,6 +27,10 @@ interface ClipOptions {
   groupId?: string;
   groupName?: string;
   htmlFile?: string;
+  // NVK -->
+  /** The user saved this page in our share extension. */
+  saved?: boolean;
+  // NVK <--
 }
 
 interface PendingShareSave {
@@ -160,21 +160,20 @@ export function useClipUrlIngress() {
         return;
       }
       // A page the share sheet already captured is not loaded again.
-      if (!options.htmlFile && isPrivateLink(url)) {
-        showShareError(privateLinkError());
+      const refusal = options.htmlFile ? null : outsideLinkRefusal(url);
+      if (refusal) {
+        showShareError(refusal);
         return;
       }
+      // A link asks before anything is loaded. A page saved in our share extension
+      // does not, and is not dropped for a link to it that is being loaded.
+      if (!options.saved) {
+        if (inflight.current.has(url) || !(await mayClipLink(url))) return;
+        if (inflight.current.has(url)) return;
+      }
+      // if (inflight.current.has(url)) return;
       // NVK <--
-      if (inflight.current.has(url)) return;
       inflight.current.add(url);
-      // NVK -->
-      // Every link here came from outside the app: nothing is loaded before the
-      // user says so.
-      if (!(await confirmOutsideClip(url))) {
-        inflight.current.delete(url);
-        return;
-      }
-      // NVK <--
 
       eventDispatcher.dispatch('toast', {
         type: 'info',
@@ -194,7 +193,10 @@ export function useClipUrlIngress() {
           }
         }
         if (!book) {
-          book = await clipPageWithSignInFallback(url, _, appService);
+          // NVK -->
+          // book = await clipPageWithSignInFallback(url, _, appService);
+          book = await clipPageWithSignInFallback(url, _, appService, true);
+          // NVK <--
         }
         await saveSharedBook(book.file, book.title || url, options);
       } catch (err) {
@@ -340,7 +342,11 @@ export function useClipUrlIngress() {
           void importSharedText(save.textFile, save.title ?? '', options);
           continue;
         }
-        void clipAndImport(save.url, { ...options, htmlFile: save.htmlFile ?? undefined });
+        // NVK -->
+        // void clipAndImport(save.url, { ...options, htmlFile: save.htmlFile ?? undefined });
+        const page = { ...options, htmlFile: save.htmlFile ?? undefined, saved: true };
+        clipSavedPage(save.url, () => clipAndImport(save.url, page));
+        // NVK <--
       }
       return true;
     };

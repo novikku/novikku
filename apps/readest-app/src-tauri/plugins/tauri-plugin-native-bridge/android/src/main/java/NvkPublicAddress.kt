@@ -11,16 +11,19 @@ import java.util.concurrent.TimeUnit
  * the link itself before the web view is made.
  */
 internal class NvkPublicAddress(
+    /** For a clip that a link from outside the app started. */
+    private val httpsOnly: Boolean = false,
     private val lookUp: (String) -> List<InetAddress> = ::lookUpInTime,
 ) {
     private val known = ConcurrentHashMap<String, Boolean>()
 
-    /** Only http and https connect to a host; the web view has its own rules for others. */
-    fun allows(scheme: String?, host: String?): Boolean {
-        if (!scheme.equals("http", true) && !scheme.equals("https", true)) return true
+    /** Why a request is refused, or null. Only http and https connect to a host; the web
+     *  view has its own rules for others. */
+    fun refusal(scheme: String?, host: String?): String? {
+        if (!scheme.equals("http", true) && !scheme.equals("https", true)) return null
         val name = host?.lowercase()?.trim('[', ']')?.trimEnd('.')
-        if (name.isNullOrEmpty()) return false
-        return known.getOrPut(name) { isPublicHost(name) }
+        if (name.isNullOrEmpty() || !known.getOrPut(name) { isPublicHost(name) }) return REFUSED
+        return if (httpsOnly && scheme.equals("http", true)) INSECURE else null
     }
 
     private fun isPublicHost(name: String): Boolean {
@@ -36,6 +39,7 @@ internal class NvkPublicAddress(
 
     companion object {
         const val REFUSED = "Cannot import from a private network URL"
+        const val INSECURE = "This page has no secure address"
         private val PRIVATE_NAMES = listOf(".localhost", ".local", ".internal", ".lan")
         private const val LOOKUP_SECONDS = 3L
         private val lookups = Executors.newCachedThreadPool()

@@ -57,6 +57,14 @@ pub(crate) fn resource_url(value: &str) -> Result<Url, String> {
                     .any(|suffix| host == *suffix || host.ends_with(&format!(".{suffix}")))
         }
     };
+    // NVK -->
+    let blocked = blocked
+        || host
+            .trim_start_matches('[')
+            .trim_end_matches(']')
+            .parse()
+            .is_ok_and(|ip| !crate::novikku::public_address::is_public(ip));
+    // NVK <--
     if blocked {
         return Err("Cannot import from a private network URL".into());
     }
@@ -217,7 +225,7 @@ pub async fn fetch_web_browser_resource<R: tauri::Runtime>(
         .redirect(reqwest::redirect::Policy::none())
         // NVK -->
         .dns_resolver(std::sync::Arc::new(
-            crate::novikku::public_address::PublicResolver,
+            crate::novikku::public_address::PublicResolver::default(),
         ))
         // NVK <--
         .build()

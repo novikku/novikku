@@ -5,6 +5,7 @@ import Foundation
 /// the link itself before the web view is made.
 final class NvkPublicAddress {
   static let refused = "Cannot import from a private network URL"
+  static let insecure = "This page has no secure address"
 
   private static let privateNames = [".localhost", ".local", ".internal", ".lan"]
   private static let lookupSeconds: TimeInterval = 3
@@ -12,24 +13,33 @@ final class NvkPublicAddress {
   private let lookUp: (String) -> [[UInt8]]
   private var known: [String: Bool] = [:]
 
-  init(lookUp: @escaping (String) -> [[UInt8]] = NvkPublicAddress.addresses) {
+  /// For a clip that a link from outside the app started.
+  private let httpsOnly: Bool
+
+  init(
+    httpsOnly: Bool = false,
+    lookUp: @escaping (String) -> [[UInt8]] = NvkPublicAddress.addresses
+  ) {
+    self.httpsOnly = httpsOnly
     self.lookUp = lookUp
   }
 
-  /// Answers on the main queue, once, and does not hold it up. Call it there.
-  func check(_ url: URL?, answer: @escaping (Bool) -> Void) {
+  /// Answers on the main queue, once, with why a request is refused or nil, and does not
+  /// hold the queue up. Call it there.
+  func check(_ url: URL?, answer: @escaping (String?) -> Void) {
     // Only http and https connect to a host; the web view has its own rules for others.
     guard let scheme = url?.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
-      return answer(true)
+      return answer(nil)
     }
     let host = NvkPublicAddress.name(url?.host)
-    if let allowed = known[host] { return answer(allowed) }
+    let refusal = httpsOnly && scheme == "http" ? NvkPublicAddress.insecure : nil
+    if let allowed = known[host] { return answer(allowed ? refusal : NvkPublicAddress.refused) }
     var answered = false
     let decide = { [weak self] (allowed: Bool) in
       if answered { return }
       answered = true
       self?.known[host] = allowed
-      answer(allowed)
+      answer(allowed ? refusal : NvkPublicAddress.refused)
     }
     DispatchQueue.global(qos: .userInitiated).async { [lookUp] in
       let allowed = NvkPublicAddress.isPublicHost(host, lookUp: lookUp)

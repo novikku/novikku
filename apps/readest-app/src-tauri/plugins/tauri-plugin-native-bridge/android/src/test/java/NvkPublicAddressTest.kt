@@ -1,8 +1,7 @@
 package com.readest.native_bridge
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.net.InetAddress
 
@@ -28,7 +27,7 @@ class NvkPublicAddressTest {
             "[ff02::1]", "localhost", "LOCALHOST.", "a.localhost", "router", "nas.local", "db.internal",
             "inside.example.com", "unknown.example.com", "", null,
         )) {
-            assertFalse("$host", addresses.allows("http", host))
+            assertEquals("$host", NvkPublicAddress.REFUSED, addresses.refusal("http", host))
         }
     }
 
@@ -38,16 +37,25 @@ class NvkPublicAddressTest {
             "1.1.1.1", "172.32.0.1", "[2606:4700::1111]", "[64:ff9b::101:101]", "www.example.com",
             "tunnel.example.com",
         )) {
-            assertTrue(host, addresses.allows("HTTPS", host))
+            assertNull(host, addresses.refusal("HTTPS", host))
         }
-        assertTrue(addresses.allows("about", null))
+        assertNull(addresses.refusal("about", null))
     }
 
     @Test
     fun looksANameUpOnceAndNoPrivateNameAtAll() {
-        addresses.allows("https", "www.example.com")
-        addresses.allows("https", "www.example.com.")
-        addresses.allows("https", "nas.local")
+        addresses.refusal("https", "www.example.com")
+        addresses.refusal("https", "www.example.com.")
+        addresses.refusal("https", "nas.local")
         assertEquals(listOf("www.example.com"), asked)
+    }
+
+    @Test
+    fun refusesHttpForAClipFromOutside() {
+        val outside = NvkPublicAddress(httpsOnly = true) { listOf(InetAddress.getByName("1.1.1.1")) }
+        assertEquals(NvkPublicAddress.INSECURE, outside.refusal("http", "www.example.com"))
+        assertNull(outside.refusal("https", "www.example.com"))
+        assertNull(outside.refusal("about", null))
+        assertNull(addresses.refusal("http", "www.example.com"))
     }
 }

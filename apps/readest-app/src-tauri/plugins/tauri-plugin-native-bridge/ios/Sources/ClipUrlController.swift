@@ -25,6 +25,10 @@ class ClipUrlArgs: Decodable {
   let signInHint: String?
   let captureLabel: String?
   let cancelLabel: String?
+  // NVK -->
+  // For a clip that a link from outside the app started.
+  let httpsOnly: Bool?
+  // NVK <--
 
   // Resolved getters with the same fallbacks the Rust impl uses.
   var resolvedOverlayTitle: String { overlayTitle ?? "Saving to Novikku" }
@@ -45,7 +49,7 @@ enum ClipUrlError: Error {
   case loadFailed(String)
   case timedOut
   // NVK -->
-  case privateAddress
+  case refused(String)
   // NVK <--
   // User closed the interactive sign-in capture. Shared cancel vocabulary
   // with `ClipUrlController.kt` — the JS side matches this string to stay
@@ -58,7 +62,7 @@ enum ClipUrlError: Error {
     case .loadFailed(let detail): return "Could not fetch this page: \(detail)"
     case .timedOut: return "Page took too long to load"
     // NVK -->
-    case .privateAddress: return NvkPublicAddress.refused
+    case .refused(let reason): return reason
     // NVK <--
     case .cancelled: return "Capture cancelled"
     }
@@ -104,7 +108,7 @@ final class ClipUrlController: UIViewController, WKNavigationDelegate {
   private var contentWaitEnded = false
   private var timeoutWorkItem: DispatchWorkItem?
   // NVK -->
-  private let addresses = NvkPublicAddress()
+  private lazy var addresses = NvkPublicAddress(httpsOnly: args.httpsOnly == true)
   // NVK <--
 
   init(args: ClipUrlArgs, completion: @escaping (Result<String, ClipUrlError>) -> Void) {
@@ -363,11 +367,11 @@ final class ClipUrlController: UIViewController, WKNavigationDelegate {
     _ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
   ) {
-    addresses.check(navigationAction.request.url) { [weak self] allowed in
-      if !allowed && navigationAction.targetFrame?.isMainFrame != false {
-        self?.finish(.failure(.privateAddress))
+    addresses.check(navigationAction.request.url) { [weak self] refusal in
+      if let refusal = refusal, navigationAction.targetFrame?.isMainFrame != false {
+        self?.finish(.failure(.refused(refusal)))
       }
-      decisionHandler(allowed ? .allow : .cancel)
+      decisionHandler(refusal == nil ? .allow : .cancel)
     }
   }
 
