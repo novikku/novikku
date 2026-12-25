@@ -56,5 +56,12 @@
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._few": "Не вдалося повністю відновити {{count}} книги: їхні файли в резервній копії пошкоджені. Файли на цьому пристрої не замінено.",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._many": "Не вдалося повністю відновити {{count}} книг: їхні файли в резервній копії пошкоджені. Файли на цьому пристрої не замінено.",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "Не вдалося повністю відновити {{count}} книги: їхні файли в резервній копії пошкоджені. Файли на цьому пристрої не замінено.",
-  "Not restored because they are damaged in the backup: {{files}}": "Не відновлено, бо пошкоджені в резервній копії: {{files}}"
+  "Not restored because they are damaged in the backup: {{files}}": "Не відновлено, бо пошкоджені в резервній копії: {{files}}",
+  "This backup file is too large to restore.": "Цей файл резервної копії завеликий для відновлення.",
+  "This backup file holds too many files to restore.": "Цей файл резервної копії містить забагато файлів для відновлення.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._one": "Не вдалося повністю відновити {{count}} книгу: їхні файли в резервній копії завеликі.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._few": "Не вдалося повністю відновити {{count}} книги: їхні файли в резервній копії завеликі.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._many": "Не вдалося повністю відновити {{count}} книг: їхні файли в резервній копії завеликі.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "Не вдалося повністю відновити {{count}} книги: їхні файли в резервній копії завеликі.",
+  "Not restored because they are too large: {{files}}": "Не відновлено, бо завеликі: {{files}}"
 }

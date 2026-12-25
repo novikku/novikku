@@ -50,5 +50,9 @@
   "Open the download page": "開啟下載頁面",
   "Restore finished with problems": "還原已完成，但有問題",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "有 {{count}} 本書的備份檔案已損壞，未能完整還原。此裝置上已有的檔案未被取代。",
-  "Not restored because they are damaged in the backup: {{files}}": "下列檔案在備份中已損壞，未還原：{{files}}"
+  "Not restored because they are damaged in the backup: {{files}}": "下列檔案在備份中已損壞，未還原：{{files}}",
+  "This backup file is too large to restore.": "此備份檔案過大，無法還原。",
+  "This backup file holds too many files to restore.": "此備份檔案包含的檔案過多，無法還原。",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "有 {{count}} 本書的備份檔案過大，未能完整還原。",
+  "Not restored because they are too large: {{files}}": "下列檔案過大，未還原：{{files}}"
 }

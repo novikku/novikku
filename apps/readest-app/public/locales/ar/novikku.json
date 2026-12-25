@@ -60,5 +60,14 @@
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._few": "تعذرت استعادة {{count}} كتب بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. لم تُستبدل الملفات الموجودة على هذا الجهاز.",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._many": "تعذرت استعادة {{count}} كتابًا بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. لم تُستبدل الملفات الموجودة على هذا الجهاز.",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "تعذرت استعادة {{count}} كتاب بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. لم تُستبدل الملفات الموجودة على هذا الجهاز.",
-  "Not restored because they are damaged in the backup: {{files}}": "لم تتم استعادتها لأنها تالفة في النسخة الاحتياطية: {{files}}"
+  "Not restored because they are damaged in the backup: {{files}}": "لم تتم استعادتها لأنها تالفة في النسخة الاحتياطية: {{files}}",
+  "This backup file is too large to restore.": "ملف النسخة الاحتياطية هذا أكبر من أن يُستعاد.",
+  "This backup file holds too many files to restore.": "يحتوي ملف النسخة الاحتياطية هذا على ملفات أكثر مما يمكن استعادته.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._zero": "لم تتعذر استعادة أي كتاب بالكامل ({{count}}) لأن ملفاتها في النسخة الاحتياطية كبيرة جدًا.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._one": "تعذرت استعادة كتاب واحد ({{count}}) بالكامل لأن ملفاتها في النسخة الاحتياطية كبيرة جدًا.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._two": "تعذرت استعادة كتابين ({{count}}) بالكامل لأن ملفاتها في النسخة الاحتياطية كبيرة جدًا.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._few": "تعذرت استعادة {{count}} كتب بالكامل لأن ملفاتها في النسخة الاحتياطية كبيرة جدًا.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._many": "تعذرت استعادة {{count}} كتابًا بالكامل لأن ملفاتها في النسخة الاحتياطية كبيرة جدًا.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "تعذرت استعادة {{count}} كتاب بالكامل لأن ملفاتها في النسخة الاحتياطية كبيرة جدًا.",
+  "Not restored because they are too large: {{files}}": "لم تتم استعادتها لأنها كبيرة جدًا: {{files}}"
 }

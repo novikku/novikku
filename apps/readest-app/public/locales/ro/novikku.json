@@ -54,5 +54,11 @@
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "{{count}} carte nu a putut fi restaurată complet deoarece fișierele ei din copia de rezervă sunt deteriorate. Fișierele de pe acest dispozitiv nu au fost înlocuite.",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._few": "{{count}} cărți nu au putut fi restaurate complet deoarece fișierele lor din copia de rezervă sunt deteriorate. Fișierele de pe acest dispozitiv nu au fost înlocuite.",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} de cărți nu au putut fi restaurate complet deoarece fișierele lor din copia de rezervă sunt deteriorate. Fișierele de pe acest dispozitiv nu au fost înlocuite.",
-  "Not restored because they are damaged in the backup: {{files}}": "Nerestaurate deoarece sunt deteriorate în copia de rezervă: {{files}}"
+  "Not restored because they are damaged in the backup: {{files}}": "Nerestaurate deoarece sunt deteriorate în copia de rezervă: {{files}}",
+  "This backup file is too large to restore.": "Acest fișier de rezervă este prea mare pentru a fi restaurat.",
+  "This backup file holds too many files to restore.": "Acest fișier de rezervă conține prea multe fișiere pentru a fi restaurat.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._one": "{{count}} carte nu a putut fi restaurată complet deoarece fișierele ei din copia de rezervă sunt prea mari.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._few": "{{count}} cărți nu au putut fi restaurate complet deoarece fișierele lor din copia de rezervă sunt prea mari.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} de cărți nu au putut fi restaurate complet deoarece fișierele lor din copia de rezervă sunt prea mari.",
+  "Not restored because they are too large: {{files}}": "Nerestaurate deoarece sunt prea mari: {{files}}"
 }

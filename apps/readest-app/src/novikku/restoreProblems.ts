@@ -7,12 +7,17 @@ import type { FileEntry } from '@zip.js/zip.js';
 import { EXTS } from '@/libs/document';
 import type { Book } from '@/types/book';
 import type { AppService } from '@/types/system';
+import { isOverLimit } from './restoreLimits';
 
 export interface RestoreProblemSummary {
   /** Books with a damaged file. */
   damagedBooks: number;
   /** Damaged files that belong to no book. */
   damagedFiles: string[];
+  /** Books with a file over its size limit. */
+  oversizeBooks: number;
+  /** Files over their size limit that belong to no book. */
+  oversizeFiles: string[];
 }
 
 const BOOK_FILE_EXTS = new Set<string>(Object.values(EXTS));
@@ -27,6 +32,16 @@ const isBookFile = (name: string) => {
 
 export class RestoreProblems {
   private damaged = new Set<string>();
+  private oversize = new Set<string>();
+
+  /** The entries within their size limit; the others are noted, and never read. */
+  withinLimits<T extends { filename: string; uncompressedSize: number }>(entries: T[]): T[] {
+    return entries.filter(({ filename, uncompressedSize }) => {
+      if (!isOverLimit(filename, uncompressedSize)) return true;
+      this.oversize.add(filename);
+      return false;
+    });
+  }
 
   /** The bytes of an entry; it is noted as damaged, and the error thrown, when it can't be read. */
   async readOrThrow(entry: FileEntry): Promise<Uint8Array> {
@@ -46,8 +61,9 @@ export class RestoreProblems {
     return this.readOrThrow(entry).catch(() => undefined);
   }
 
+  /** Whether the backup's file of this name is not restored. */
   has(name: string): boolean {
-    return this.damaged.has(name);
+    return this.damaged.has(name) || this.oversize.has(name);
   }
 
   /**
@@ -65,7 +81,7 @@ export class RestoreProblems {
     let notAdded = 0;
     let notUpdated = 0;
     const takenBack = new Set<string>();
-    const failed = [...this.damaged].filter(folderOf);
+    const failed = [...this.damaged, ...this.oversize].filter(folderOf);
     for (const hash of new Set(failed.map(folderOf))) {
       let lost = false;
       for (const name of failed) {
@@ -87,13 +103,16 @@ export class RestoreProblems {
     return { notAdded, notUpdated, takenBack };
   }
 
-  /** Undefined when everything read was whole. */
+  /** Undefined when every file was taken. */
   summary(): RestoreProblemSummary | undefined {
-    if (!this.damaged.size) return undefined;
-    const names = [...this.damaged];
+    if (!this.damaged.size && !this.oversize.size) return undefined;
+    const books = (names: Set<string>) => new Set([...names].map(folderOf).filter(Boolean)).size;
+    const files = (names: Set<string>) => [...names].filter((name) => !folderOf(name));
     return {
-      damagedBooks: new Set(names.map(folderOf).filter(Boolean)).size,
-      damagedFiles: names.filter((name) => !folderOf(name)),
+      damagedBooks: books(this.damaged),
+      damagedFiles: files(this.damaged),
+      oversizeBooks: books(this.oversize),
+      oversizeFiles: files(this.oversize),
     };
   }
 }

@@ -50,5 +50,9 @@
   "Open the download page": "เปิดหน้าดาวน์โหลด",
   "Restore finished with problems": "กู้คืนเสร็จแล้วแต่มีปัญหา",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "กู้คืนหนังสือ {{count}} เล่มได้ไม่ครบ เพราะไฟล์ในข้อมูลสำรองเสียหาย ไฟล์ที่อยู่ในอุปกรณ์นี้ไม่ถูกแทนที่",
-  "Not restored because they are damaged in the backup: {{files}}": "ไม่ได้กู้คืนเพราะเสียหายในข้อมูลสำรอง: {{files}}"
+  "Not restored because they are damaged in the backup: {{files}}": "ไม่ได้กู้คืนเพราะเสียหายในข้อมูลสำรอง: {{files}}",
+  "This backup file is too large to restore.": "ไฟล์สำรองนี้ใหญ่เกินกว่าจะกู้คืนได้",
+  "This backup file holds too many files to restore.": "ไฟล์สำรองนี้มีจำนวนไฟล์มากเกินกว่าจะกู้คืนได้",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "กู้คืนหนังสือ {{count}} เล่มได้ไม่ครบ เพราะไฟล์ในข้อมูลสำรองใหญ่เกินไป",
+  "Not restored because they are too large: {{files}}": "ไม่ได้กู้คืนเพราะมีขนาดใหญ่เกินไป: {{files}}"
 }

@@ -52,5 +52,10 @@
   "Restore finished with problems": "بازیابی با مشکلاتی پایان یافت",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "{{count}} کتاب کامل بازیابی نشد چون فایل‌های آن در پشتیبان آسیب دیده است. فایل‌های موجود در این دستگاه جایگزین نشدند.",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} کتاب کامل بازیابی نشد چون فایل‌های آن در پشتیبان آسیب دیده است. فایل‌های موجود در این دستگاه جایگزین نشدند.",
-  "Not restored because they are damaged in the backup: {{files}}": "بازیابی نشد چون در پشتیبان آسیب دیده است: {{files}}"
+  "Not restored because they are damaged in the backup: {{files}}": "بازیابی نشد چون در پشتیبان آسیب دیده است: {{files}}",
+  "This backup file is too large to restore.": "این فایل پشتیبان برای بازیابی بیش از حد بزرگ است.",
+  "This backup file holds too many files to restore.": "این فایل پشتیبان برای بازیابی فایل‌های بیش از حدی دارد.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._one": "{{count}} کتاب کامل بازیابی نشد چون فایل‌های آن در پشتیبان بیش از حد بزرگ است.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} کتاب کامل بازیابی نشد چون فایل‌های آن در پشتیبان بیش از حد بزرگ است.",
+  "Not restored because they are too large: {{files}}": "بازیابی نشد چون بیش از حد بزرگ است: {{files}}"
 }

@@ -50,5 +50,9 @@
   "Open the download page": "Buka halaman muat turun",
   "Restore finished with problems": "Pemulihan selesai dengan masalah",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} buku tidak dapat dipulihkan sepenuhnya kerana failnya dalam sandaran rosak. Fail pada peranti ini tidak diganti.",
-  "Not restored because they are damaged in the backup: {{files}}": "Tidak dipulihkan kerana rosak dalam sandaran: {{files}}"
+  "Not restored because they are damaged in the backup: {{files}}": "Tidak dipulihkan kerana rosak dalam sandaran: {{files}}",
+  "This backup file is too large to restore.": "Fail sandaran ini terlalu besar untuk dipulihkan.",
+  "This backup file holds too many files to restore.": "Fail sandaran ini mengandungi terlalu banyak fail untuk dipulihkan.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} buku tidak dapat dipulihkan sepenuhnya kerana failnya dalam sandaran terlalu besar.",
+  "Not restored because they are too large: {{files}}": "Tidak dipulihkan kerana terlalu besar: {{files}}"
 }

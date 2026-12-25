@@ -56,5 +56,12 @@
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._few": "Nie udało się w pełni przywrócić {{count}} książek, bo ich pliki w kopii zapasowej są uszkodzone. Plików na tym urządzeniu nie zastąpiono.",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._many": "Nie udało się w pełni przywrócić {{count}} książek, bo ich pliki w kopii zapasowej są uszkodzone. Plików na tym urządzeniu nie zastąpiono.",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "Nie udało się w pełni przywrócić {{count}} książki, bo ich pliki w kopii zapasowej są uszkodzone. Plików na tym urządzeniu nie zastąpiono.",
-  "Not restored because they are damaged in the backup: {{files}}": "Nie przywrócono, bo są uszkodzone w kopii zapasowej: {{files}}"
+  "Not restored because they are damaged in the backup: {{files}}": "Nie przywrócono, bo są uszkodzone w kopii zapasowej: {{files}}",
+  "This backup file is too large to restore.": "Ten plik kopii zapasowej jest zbyt duży, aby go przywrócić.",
+  "This backup file holds too many files to restore.": "Ten plik kopii zapasowej zawiera zbyt wiele plików, aby go przywrócić.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._one": "Nie udało się w pełni przywrócić {{count}} książki, bo ich pliki w kopii zapasowej są zbyt duże.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._few": "Nie udało się w pełni przywrócić {{count}} książek, bo ich pliki w kopii zapasowej są zbyt duże.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._many": "Nie udało się w pełni przywrócić {{count}} książek, bo ich pliki w kopii zapasowej są zbyt duże.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "Nie udało się w pełni przywrócić {{count}} książki, bo ich pliki w kopii zapasowej są zbyt duże.",
+  "Not restored because they are too large: {{files}}": "Nie przywrócono, bo są zbyt duże: {{files}}"
 }

@@ -50,5 +50,9 @@
   "Open the download page": "다운로드 페이지 열기",
   "Restore finished with problems": "일부 문제가 있는 상태로 복원이 끝났습니다",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "백업의 파일이 손상되어 책 {{count}}권을 완전히 복원하지 못했습니다. 이 기기에 있는 파일은 바꾸지 않았습니다.",
-  "Not restored because they are damaged in the backup: {{files}}": "백업에서 손상되어 복원하지 않았습니다: {{files}}"
+  "Not restored because they are damaged in the backup: {{files}}": "백업에서 손상되어 복원하지 않았습니다: {{files}}",
+  "This backup file is too large to restore.": "이 백업 파일은 너무 커서 복원할 수 없습니다.",
+  "This backup file holds too many files to restore.": "이 백업 파일은 파일이 너무 많아 복원할 수 없습니다.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "백업의 파일이 너무 커서 책 {{count}}권을 완전히 복원하지 못했습니다.",
+  "Not restored because they are too large: {{files}}": "너무 커서 복원하지 않았습니다: {{files}}"
 }

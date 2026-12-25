@@ -34,6 +34,7 @@ import {
   prepareBookConfigs,
 } from '@/novikku/restoreLibrary';
 import { RestoreProblems, type RestoreProblemSummary } from '@/novikku/restoreProblems';
+import { checkArchiveSize, checkEntryCount, tooLargeError } from '@/novikku/restoreLimits';
 import type { LeftOut } from '@/novikku/restoreValues';
 
 /** Book file extensions for identifying book files in backup directories. */
@@ -1034,10 +1035,15 @@ export async function restoreFromBackupZip(
   // NVK -->
   // const reader = new ZipReader(new BlobReader(zipBlob));
   // Every entry read is checked against the archive's checksum.
+  checkArchiveSize(zipBlob.size);
   const reader = new ZipReader(new BlobReader(zipBlob), { checkSignature: true });
   const problems = new RestoreProblems();
   // NVK <--
   const entries = await reader.getEntries();
+
+  // NVK -->
+  checkEntryCount(entries.length);
+  // NVK <--
 
   // Validate structure
   const entryNames = entries.map((e) => e.filename);
@@ -1051,9 +1057,16 @@ export async function restoreFromBackupZip(
   // const fileEntries = entries.filter((e) => !e.directory);
   // A refused name is left out here, so neither writer sees it. Offline audio is
   // never part of a backup.
-  const fileEntries = entries
-    .filter((e) => !e.directory)
-    .filter((e) => isSafeEntryName(e.filename) && !isAbsOfflineEntry(e.filename));
+  // A file over its size limit is left out before anything is read from it.
+  const fileEntries = problems.withinLimits(
+    entries
+      .filter((e) => !e.directory)
+      .filter((e) => isSafeEntryName(e.filename) && !isAbsOfflineEntry(e.filename)),
+  );
+  if (!validateBackupStructure(fileEntries.map((e) => e.filename)) && problems.summary()) {
+    await reader.close();
+    throw tooLargeError();
+  }
   // NVK <--
 
   // NVK -->

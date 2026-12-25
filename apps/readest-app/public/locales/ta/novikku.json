@@ -52,5 +52,10 @@
   "Restore finished with problems": "சிக்கல்களுடன் மீட்டமைப்பு முடிந்தது",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "காப்புப்பிரதியில் கோப்புகள் சேதமடைந்திருப்பதால் {{count}} புத்தகங்களை முழுமையாக மீட்டமைக்க முடியவில்லை. இந்தச் சாதனத்தில் உள்ள கோப்புகள் மாற்றப்படவில்லை.",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "காப்புப்பிரதியில் கோப்புகள் சேதமடைந்திருப்பதால் {{count}} புத்தகங்களை முழுமையாக மீட்டமைக்க முடியவில்லை. இந்தச் சாதனத்தில் உள்ள கோப்புகள் மாற்றப்படவில்லை.",
-  "Not restored because they are damaged in the backup: {{files}}": "காப்புப்பிரதியில் சேதமடைந்திருப்பதால் மீட்டமைக்கப்படவில்லை: {{files}}"
+  "Not restored because they are damaged in the backup: {{files}}": "காப்புப்பிரதியில் சேதமடைந்திருப்பதால் மீட்டமைக்கப்படவில்லை: {{files}}",
+  "This backup file is too large to restore.": "இந்தக் காப்புப்பிரதிக் கோப்பு மீட்டமைக்க முடியாத அளவு பெரியது.",
+  "This backup file holds too many files to restore.": "இந்தக் காப்புப்பிரதிக் கோப்பில் மீட்டமைக்க முடியாத அளவு அதிகக் கோப்புகள் உள்ளன.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._one": "காப்புப்பிரதியில் கோப்புகள் மிகப் பெரியவை என்பதால் {{count}} புத்தகங்களை முழுமையாக மீட்டமைக்க முடியவில்லை.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "காப்புப்பிரதியில் கோப்புகள் மிகப் பெரியவை என்பதால் {{count}} புத்தகங்களை முழுமையாக மீட்டமைக்க முடியவில்லை.",
+  "Not restored because they are too large: {{files}}": "மிகப் பெரியவை என்பதால் மீட்டமைக்கப்படவில்லை: {{files}}"
 }

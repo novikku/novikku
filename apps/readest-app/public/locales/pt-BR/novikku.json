@@ -54,5 +54,11 @@
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "Não foi possível restaurar por completo {{count}} livro porque os arquivos dele no backup estão danificados. Os arquivos neste dispositivo não foram substituídos.",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._many": "Não foi possível restaurar por completo {{count}} livros porque os arquivos deles no backup estão danificados. Os arquivos neste dispositivo não foram substituídos.",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "Não foi possível restaurar por completo {{count}} livros porque os arquivos deles no backup estão danificados. Os arquivos neste dispositivo não foram substituídos.",
-  "Not restored because they are damaged in the backup: {{files}}": "Não restaurados por estarem danificados no backup: {{files}}"
+  "Not restored because they are damaged in the backup: {{files}}": "Não restaurados por estarem danificados no backup: {{files}}",
+  "This backup file is too large to restore.": "Este arquivo de backup é grande demais para restaurar.",
+  "This backup file holds too many files to restore.": "Este arquivo de backup tem arquivos demais para restaurar.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._one": "Não foi possível restaurar por completo {{count}} livro porque os arquivos dele no backup são grandes demais.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._many": "Não foi possível restaurar por completo {{count}} livros porque os arquivos deles no backup são grandes demais.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "Não foi possível restaurar por completo {{count}} livros porque os arquivos deles no backup são grandes demais.",
+  "Not restored because they are too large: {{files}}": "Não restaurados por serem grandes demais: {{files}}"
 }

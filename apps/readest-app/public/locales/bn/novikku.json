@@ -52,5 +52,10 @@
   "Restore finished with problems": "সমস্যাসহ পুনরুদ্ধার শেষ হয়েছে",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "{{count}}টি বই পুরোপুরি পুনরুদ্ধার করা যায়নি, কারণ ব্যাকআপে সেগুলোর ফাইল ক্ষতিগ্রস্ত। এই ডিভাইসে থাকা ফাইল প্রতিস্থাপন করা হয়নি।",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}}টি বই পুরোপুরি পুনরুদ্ধার করা যায়নি, কারণ ব্যাকআপে সেগুলোর ফাইল ক্ষতিগ্রস্ত। এই ডিভাইসে থাকা ফাইল প্রতিস্থাপন করা হয়নি।",
-  "Not restored because they are damaged in the backup: {{files}}": "ব্যাকআপে ক্ষতিগ্রস্ত থাকায় পুনরুদ্ধার করা হয়নি: {{files}}"
+  "Not restored because they are damaged in the backup: {{files}}": "ব্যাকআপে ক্ষতিগ্রস্ত থাকায় পুনরুদ্ধার করা হয়নি: {{files}}",
+  "This backup file is too large to restore.": "এই ব্যাকআপ ফাইলটি পুনরুদ্ধারের জন্য অতিরিক্ত বড়।",
+  "This backup file holds too many files to restore.": "এই ব্যাকআপ ফাইলে পুনরুদ্ধারের জন্য অতিরিক্ত বেশি ফাইল রয়েছে।",
+  "{{count}} books could not be fully restored because their files in the backup are too large._one": "{{count}}টি বই পুরোপুরি পুনরুদ্ধার করা যায়নি, কারণ ব্যাকআপে সেগুলোর ফাইল অতিরিক্ত বড়।",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}}টি বই পুরোপুরি পুনরুদ্ধার করা যায়নি, কারণ ব্যাকআপে সেগুলোর ফাইল অতিরিক্ত বড়।",
+  "Not restored because they are too large: {{files}}": "অতিরিক্ত বড় হওয়ায় পুনরুদ্ধার করা হয়নি: {{files}}"
 }

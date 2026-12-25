@@ -2,5 +2,7 @@
   "{{count}} connections were not restored. This device kept its own settings._one": "{{count}} connection was not restored. This device kept its own settings.",
   "{{count}} connections were not restored. This device kept its own settings._other": "{{count}} connections were not restored. This device kept its own settings.",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "{{count}} book could not be fully restored because its files in the backup are damaged. Files already on this device were not replaced.",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced."
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._one": "{{count}} book could not be fully restored because its files in the backup are too large.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} books could not be fully restored because their files in the backup are too large."
 }

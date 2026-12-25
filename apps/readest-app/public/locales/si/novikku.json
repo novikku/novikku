@@ -52,5 +52,10 @@
   "Restore finished with problems": "ගැටලු සහිතව ප්‍රතිසාධනය අවසන් විය",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "උපස්ථයේ ගොනු හානි වී ඇති බැවින් පොත් {{count}}ක් සම්පූර්ණයෙන් ප්‍රතිසාධනය කළ නොහැකි විය. මෙම උපාංගයේ ඇති ගොනු ප්‍රතිස්ථාපනය නොකළේය.",
   "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "උපස්ථයේ ගොනු හානි වී ඇති බැවින් පොත් {{count}}ක් සම්පූර්ණයෙන් ප්‍රතිසාධනය කළ නොහැකි විය. මෙම උපාංගයේ ඇති ගොනු ප්‍රතිස්ථාපනය නොකළේය.",
-  "Not restored because they are damaged in the backup: {{files}}": "උපස්ථයේ හානි වී ඇති බැවින් ප්‍රතිසාධනය නොකළ: {{files}}"
+  "Not restored because they are damaged in the backup: {{files}}": "උපස්ථයේ හානි වී ඇති බැවින් ප්‍රතිසාධනය නොකළ: {{files}}",
+  "This backup file is too large to restore.": "මෙම උපස්ථ ගොනුව ප්‍රතිසාධනය කිරීමට ඉතා විශාලය.",
+  "This backup file holds too many files to restore.": "මෙම උපස්ථ ගොනුවේ ප්‍රතිසාධනය කිරීමට ගොනු වැඩියි.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._one": "උපස්ථයේ ගොනු ඉතා විශාල බැවින් පොත් {{count}}ක් සම්පූර්ණයෙන් ප්‍රතිසාධනය කළ නොහැකි විය.",
+  "{{count}} books could not be fully restored because their files in the backup are too large._other": "උපස්ථයේ ගොනු ඉතා විශාල බැවින් පොත් {{count}}ක් සම්පූර්ණයෙන් ප්‍රතිසාධනය කළ නොහැකි විය.",
+  "Not restored because they are too large: {{files}}": "ඉතා විශාල බැවින් ප්‍රතිසාධනය නොකළ: {{files}}"
 }
