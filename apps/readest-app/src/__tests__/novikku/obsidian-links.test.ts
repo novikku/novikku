@@ -107,9 +107,74 @@ describe('Obsidian note links', () => {
     expect(text).toContain(`](${appLink('mine')})`);
     expect(text).not.toContain(oldLink(base, 'mine'));
     expect(text).toContain(`](${oldLink(base, 'edited')})`);
-    expect(text).toContain(`](${oldLink(base, 'theirs')})`);
-    expect(changed).toBe(1);
+    expect(text).toContain(`](${appLink('theirs')})`);
+    expect(changed).toBe(2);
     expect(await sync(appService, all)).toBe(0);
+  });
+});
+
+// A second device on a shared vault, or one that lost its app data, has no
+// record of the blocks: it has to adopt them or they are never updated again.
+describe.each([
+  'https://web.readest.com',
+  'https://web.novikku.invalid',
+])('blocks with %s links this device has no record of', (base) => {
+  const FILE = `None:${FOLDER}/Dune.md`;
+  const header = (link: string, day = ' · 1970-01-01') => `> [!quote|yellow] [One](${link})${day}`;
+  const block = (id: string, link: string, text = `${id} text`, day?: string) =>
+    `${header(link, day)}\n> ${text}\n\n^rd-${id}\n`;
+  const vaultWith = (...blocks: string[]) => {
+    const vault = fakeVault();
+    vault.files.set(FILE, `---\nreadest_book_id: h1\n---\n\n# Highlights\n\n${blocks.join('\n')}`);
+    return vault;
+  };
+  const made = new Date(1970, 0, 1, 12).getTime();
+  const mine = (patch: Partial<BookNote> = {}) => note('a1', { createdAt: made, ...patch });
+
+  test.each([
+    ['dated', ' · 1970-01-01'],
+    ['undated', ''],
+  ])('a %s one is adopted, then follows note edits and deletions', async (_, day) => {
+    const { appService, files, vaultFiles } = vaultWith(
+      block('a1', oldLink(base, 'a1'), 'a1 text', day),
+    );
+
+    const changed = await sync(appService, highlights(mine()));
+    const adopted = files.get(FILE)!;
+    expect(adopted).toContain(header(appLink('a1')));
+    expect(adopted).not.toContain(base);
+    expect(changed).toBe(1);
+    expect(await sync(appService, highlights(mine()))).toBe(0);
+    expect(files.get(FILE)).toBe(adopted);
+
+    await sync(appService, highlights(mine({ note: 'a thought' })));
+    expect(files.get(FILE)).toContain('> > a thought');
+    expect(files.get(FILE)!.split('^rd-a1')).toHaveLength(2);
+
+    await sync(appService, highlights(mine({ deletedAt: 1 })));
+    expect(files.get(FILE)).not.toContain('^rd-a1');
+    expect(vaultFiles()).toEqual([FILE]);
+  });
+
+  test.each([
+    ['the user also edited', block('a1', oldLink(base, 'a1'), 'a1 text, my way')],
+    ['linking to another annotation', block('a1', oldLink(base, 'a2'))],
+    ['linking to another book', block('a1', oldLink(base, 'a1').replace('/book/h1/', '/book/h2/'))],
+    ['linking to another place', block('a1', oldLink(base, 'a1').replace('1%3A5', '1%3A9'))],
+    ['linking to another site', block('a1', oldLink('https://example.com', 'a1'))],
+  ])('one %s is left alone', async (_, old) => {
+    // The block beside it is adoptable, so the sync does run over this note.
+    const { appService, files, vaultFiles } = vaultWith(old, block('b1', oldLink(base, 'b1')));
+    const all = highlights(mine(), note('b1', { createdAt: made }));
+
+    const changed = await sync(appService, all);
+    const text = files.get(FILE)!;
+    expect(text).toContain(`](${appLink('b1')})`);
+    expect(text).toContain(old);
+    expect(changed).toBe(1);
+    expect(text.split('^rd-a1')).toHaveLength(2);
+    expect(await sync(appService, all)).toBe(0);
+    expect(vaultFiles()).toEqual([FILE]);
   });
 });
 
