@@ -54,5 +54,7 @@
   "This backup file is too large to restore.": "Fail sandaran ini terlalu besar untuk dipulihkan.",
   "This backup file holds too many files to restore.": "Fail sandaran ini mengandungi terlalu banyak fail untuk dipulihkan.",
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} buku tidak dapat dipulihkan sepenuhnya kerana failnya dalam sandaran terlalu besar.",
-  "Not restored because they are too large: {{files}}": "Tidak dipulihkan kerana terlalu besar: {{files}}"
+  "Not restored because they are too large: {{files}}": "Tidak dipulihkan kerana terlalu besar: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "Menyelesaikan sandaran. Ia tidak boleh dibatalkan lagi.",
+  "Finishing the restore. It can no longer be cancelled.": "Menyelesaikan pemulihan. Ia tidak boleh dibatalkan lagi."
 }

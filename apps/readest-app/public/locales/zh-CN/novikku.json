@@ -54,5 +54,7 @@
   "This backup file is too large to restore.": "此备份文件过大，无法恢复。",
   "This backup file holds too many files to restore.": "此备份文件包含的文件过多，无法恢复。",
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "有 {{count}} 本书的备份文件过大，未能完整恢复。",
-  "Not restored because they are too large: {{files}}": "以下文件过大，未恢复：{{files}}"
+  "Not restored because they are too large: {{files}}": "以下文件过大，未恢复：{{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "正在完成备份，已无法取消。",
+  "Finishing the restore. It can no longer be cancelled.": "正在完成恢复，已无法取消。"
 }

@@ -57,5 +57,7 @@
   "This backup file holds too many files to restore.": "Bu zaxira faylida tiklash uchun juda ko‘p fayl bor.",
   "{{count}} books could not be fully restored because their files in the backup are too large._one": "Zaxira nusxadagi fayllari juda katta bo‘lgani uchun {{count}} ta kitob to‘liq tiklanmadi.",
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "Zaxira nusxadagi fayllari juda katta bo‘lgani uchun {{count}} ta kitob to‘liq tiklanmadi.",
-  "Not restored because they are too large: {{files}}": "Juda katta bo‘lgani uchun tiklanmadi: {{files}}"
+  "Not restored because they are too large: {{files}}": "Juda katta bo‘lgani uchun tiklanmadi: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "Zaxiralash yakunlanmoqda. Endi bekor qilib bo‘lmaydi.",
+  "Finishing the restore. It can no longer be cancelled.": "Tiklash yakunlanmoqda. Endi bekor qilib bo‘lmaydi."
 }

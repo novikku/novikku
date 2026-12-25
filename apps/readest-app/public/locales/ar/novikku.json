@@ -69,5 +69,7 @@
   "{{count}} books could not be fully restored because their files in the backup are too large._few": "تعذرت استعادة {{count}} كتب بالكامل لأن ملفاتها في النسخة الاحتياطية كبيرة جدًا.",
   "{{count}} books could not be fully restored because their files in the backup are too large._many": "تعذرت استعادة {{count}} كتابًا بالكامل لأن ملفاتها في النسخة الاحتياطية كبيرة جدًا.",
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "تعذرت استعادة {{count}} كتاب بالكامل لأن ملفاتها في النسخة الاحتياطية كبيرة جدًا.",
-  "Not restored because they are too large: {{files}}": "لم تتم استعادتها لأنها كبيرة جدًا: {{files}}"
+  "Not restored because they are too large: {{files}}": "لم تتم استعادتها لأنها كبيرة جدًا: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "جارٍ إنهاء النسخ الاحتياطي. لم يعد بالإمكان إلغاؤه.",
+  "Finishing the restore. It can no longer be cancelled.": "جارٍ إنهاء الاستعادة. لم يعد بالإمكان إلغاؤها."
 }

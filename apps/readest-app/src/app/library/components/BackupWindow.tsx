@@ -25,6 +25,7 @@ import { useConnectionsQuestion } from '@/novikku/ConnectionsQuestion';
 import { useNvkTranslation } from '@/novikku/i18n';
 import { RestoreProblemsNotice } from '@/novikku/RestoreProblemsNotice';
 import type { RestoreProblemSummary } from '@/novikku/restoreProblems';
+import { RunControl } from '@/novikku/runControl';
 
 export const setBackupDialogVisible = (visible: boolean) => {
   const dialog = document.getElementById('backup_window');
@@ -85,12 +86,26 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
     skippedNotice,
     forgetSkipped,
     noteLeftOut,
-    isAsking,
+    cancelQuestion,
     stillOpen,
   } = useConnectionsQuestion(isOpen);
   // A ref, because `Dialog` calls the `onClose` it was opened with for Escape
   // and Back, which knows nothing of a run started since.
-  const busy = useRef(false);
+  const running = useRef<RunControl | null>(null);
+  const [writing, setWriting] = useState(false);
+  const startRun = () => {
+    setWriting(false);
+    running.current = new RunControl(() => setWriting(true));
+    return running.current;
+  };
+  // Leaves the run, which can then write nothing, however long it takes to stop.
+  const cancelRun = () => {
+    if (!running.current?.cancel()) return;
+    running.current = null;
+    cancelQuestion();
+    setStatus('idle');
+    setProgress({ current: 0, total: 0 });
+  };
   // NVK <--
 
   const isProcessing = status === 'backing-up' || status === 'restoring';
@@ -117,7 +132,7 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
       // NVK -->
       // if (event.detail.visible) {
       // A run in progress keeps its view.
-      if (event.detail.visible && !busy.current) {
+      if (event.detail.visible && !running.current) {
         // NVK <--
         resetState();
       }
@@ -138,8 +153,8 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
   const handleBackup = async () => {
     if (!appService) return;
     // NVK -->
-    if (busy.current) return;
-    busy.current = true;
+    if (running.current) return;
+    const run = startRun();
     // NVK <--
 
     setStatus('backing-up');
@@ -159,9 +174,18 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
           includeCredentials: includeSettings && includeCredentials,
         },
         (current, total, currentFile) => {
-          setProgress({ current, total, currentFile });
+          // NVK -->
+          // setProgress({ current, total, currentFile });
+          if (!run.cancelled) setProgress({ current, total, currentFile });
+          // NVK <--
         },
+        // NVK -->
+        run,
+        // NVK <--
       );
+      // NVK -->
+      if (run.cancelled) return;
+      // NVK <--
       if (saved) {
         setResult({ type: 'backup' });
         setStatus('completed');
@@ -169,12 +193,15 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
         setStatus('idle');
       }
     } catch (error) {
+      // NVK -->
+      if (run.cancelled) return;
+      // NVK <--
       console.error('Backup failed:', error);
       setErrorMessage(_('Backup failed: {{error}}', { error: String(error) }));
       setStatus('error');
       // NVK -->
     } finally {
-      busy.current = false;
+      if (running.current === run) running.current = null;
       // NVK <--
     }
   };
@@ -182,7 +209,7 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
   const handleRestore = async () => {
     if (!appService) return;
     // NVK -->
-    let started = false;
+    let run: RunControl | undefined;
     // NVK <--
 
     try {
@@ -195,9 +222,9 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
       if (!result.files.length) return;
       // NVK -->
       // The window may have been closed, or a run started, behind the picker.
-      if (!stillOpen() || busy.current) return;
-      busy.current = true;
-      started = true;
+      if (!stillOpen() || running.current) return;
+      const own = startRun();
+      run = own;
       // NVK <--
 
       setStatus('restoring');
@@ -216,14 +243,20 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
           appService,
           zipFile,
           (current, total, currentFile) => {
-            setProgress({ current, total, currentFile });
+            // NVK -->
+            // setProgress({ current, total, currentFile });
+            if (!own.cancelled) setProgress({ current, total, currentFile });
+            // NVK <--
           },
           result.files[0]?.path,
           // NVK -->
-          confirmConnections,
+          // confirmConnections,
+          (changes) => (own.cancelled ? Promise.resolve(null) : confirmConnections(changes)),
+          own,
           // NVK <--
         );
       // NVK -->
+      if (own.cancelled) return;
       noteLeftOut(leftOut);
       // Nothing else can have started meanwhile, so the view is this run's.
       if (cancelled) {
@@ -276,21 +309,25 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
         window.location.reload();
       }
     } catch (error) {
+      // NVK -->
+      if (run?.cancelled) return;
+      // NVK <--
       console.error('Restore failed:', error);
       setErrorMessage(_('Restore failed: {{error}}', { error: String(error) }));
       setStatus('error');
       // NVK -->
     } finally {
-      // A run that never started leaves another's flag alone.
-      if (started) busy.current = false;
+      // A run that never started, or was left, leaves another alone.
+      if (run && running.current === run) running.current = null;
       // NVK <--
     }
   };
 
   const handleClose = () => {
     // NVK -->
-    // While it asks, closing cancels; once it works, the window stays.
-    if (busy.current && !isAsking()) return;
+    // Escape, Back and Cancel end a run that has written nothing; after its
+    // first write they do nothing.
+    if (running.current) return cancelRun();
     // NVK <--
     if (status === 'backing-up' || status === 'restoring') {
       return;
@@ -421,6 +458,16 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
                   total: progress.total.toLocaleString(),
                 })}
               </p>
+
+              {/* NVK --> */}
+              {writing && (
+                <p className='text-base-content/70 text-sm'>
+                  {status === 'backing-up'
+                    ? _nvk('Finishing the backup. It can no longer be cancelled.')
+                    : _nvk('Finishing the restore. It can no longer be cancelled.')}
+                </p>
+              )}
+              {/* NVK <-- */}
             </div>
           )}
 
@@ -512,6 +559,18 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
                 </button>
               )
             )}
+            {/* NVK --> */}
+            {isProcessing && !connectionsQuestion && (
+              <button
+                type='button'
+                className='btn btn-ghost flex-1'
+                onClick={handleClose}
+                disabled={writing}
+              >
+                {_('Cancel')}
+              </button>
+            )}
+            {/* NVK <-- */}
           </div>
         </div>
       )}

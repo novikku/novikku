@@ -57,5 +57,7 @@
   "This backup file holds too many files to restore.": "Diese Sicherungsdatei enthält zu viele Dateien zum Wiederherstellen.",
   "{{count}} books could not be fully restored because their files in the backup are too large._one": "{{count}} Buch konnte nicht vollständig wiederhergestellt werden, weil seine Dateien in der Sicherung zu groß sind.",
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} Bücher konnten nicht vollständig wiederhergestellt werden, weil ihre Dateien in der Sicherung zu groß sind.",
-  "Not restored because they are too large: {{files}}": "Nicht wiederhergestellt, weil sie zu groß sind: {{files}}"
+  "Not restored because they are too large: {{files}}": "Nicht wiederhergestellt, weil sie zu groß sind: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "Die Sicherung wird abgeschlossen. Sie kann nicht mehr abgebrochen werden.",
+  "Finishing the restore. It can no longer be cancelled.": "Die Wiederherstellung wird abgeschlossen. Sie kann nicht mehr abgebrochen werden."
 }

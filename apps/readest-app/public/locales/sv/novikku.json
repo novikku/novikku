@@ -57,5 +57,7 @@
   "This backup file holds too many files to restore.": "Den här säkerhetskopian innehåller för många filer för att återställas.",
   "{{count}} books could not be fully restored because their files in the backup are too large._one": "{{count}} bok kunde inte återställas helt eftersom dess filer i säkerhetskopian är för stora.",
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} böcker kunde inte återställas helt eftersom deras filer i säkerhetskopian är för stora.",
-  "Not restored because they are too large: {{files}}": "Återställdes inte eftersom de är för stora: {{files}}"
+  "Not restored because they are too large: {{files}}": "Återställdes inte eftersom de är för stora: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "Säkerhetskopieringen slutförs. Den kan inte längre avbrytas.",
+  "Finishing the restore. It can no longer be cancelled.": "Återställningen slutförs. Den kan inte längre avbrytas."
 }

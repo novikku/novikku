@@ -54,5 +54,7 @@
   "This backup file is too large to restore.": "ไฟล์สำรองนี้ใหญ่เกินกว่าจะกู้คืนได้",
   "This backup file holds too many files to restore.": "ไฟล์สำรองนี้มีจำนวนไฟล์มากเกินกว่าจะกู้คืนได้",
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "กู้คืนหนังสือ {{count}} เล่มได้ไม่ครบ เพราะไฟล์ในข้อมูลสำรองใหญ่เกินไป",
-  "Not restored because they are too large: {{files}}": "ไม่ได้กู้คืนเพราะมีขนาดใหญ่เกินไป: {{files}}"
+  "Not restored because they are too large: {{files}}": "ไม่ได้กู้คืนเพราะมีขนาดใหญ่เกินไป: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "กำลังสำรองข้อมูลขั้นสุดท้าย ยกเลิกไม่ได้แล้ว",
+  "Finishing the restore. It can no longer be cancelled.": "กำลังกู้คืนขั้นสุดท้าย ยกเลิกไม่ได้แล้ว"
 }

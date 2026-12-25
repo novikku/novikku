@@ -54,5 +54,7 @@
   "This backup file is too large to restore.": "이 백업 파일은 너무 커서 복원할 수 없습니다.",
   "This backup file holds too many files to restore.": "이 백업 파일은 파일이 너무 많아 복원할 수 없습니다.",
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "백업의 파일이 너무 커서 책 {{count}}권을 완전히 복원하지 못했습니다.",
-  "Not restored because they are too large: {{files}}": "너무 커서 복원하지 않았습니다: {{files}}"
+  "Not restored because they are too large: {{files}}": "너무 커서 복원하지 않았습니다: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "백업을 마무리하는 중입니다. 더 이상 취소할 수 없습니다.",
+  "Finishing the restore. It can no longer be cancelled.": "복원을 마무리하는 중입니다. 더 이상 취소할 수 없습니다."
 }

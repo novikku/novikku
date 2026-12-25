@@ -35,6 +35,7 @@ import {
 } from '@/novikku/restoreLibrary';
 import { RestoreProblems, type RestoreProblemSummary } from '@/novikku/restoreProblems';
 import { checkArchiveSize, checkEntryCount, tooLargeError } from '@/novikku/restoreLimits';
+import type { RunControl } from '@/novikku/runControl';
 import type { LeftOut } from '@/novikku/restoreValues';
 
 /** Book file extensions for identifying book files in backup directories. */
@@ -611,6 +612,9 @@ export async function addBackupEntriesToZip(
   appService: AppService,
   options: BackupOptions,
   onProgress?: ProgressCallback,
+  // NVK -->
+  run?: RunControl,
+  // NVK <--
 ): Promise<void> {
   const { Uint8ArrayReader } = await import('@zip.js/zip.js');
   const { texts, files } = await collectBackupEntries(appService, options);
@@ -622,6 +626,9 @@ export async function addBackupEntriesToZip(
   const total = files.length;
   for (let i = 0; i < files.length; i++) {
     const { file, entryName } = files[i]!;
+    // NVK -->
+    run?.check();
+    // NVK <--
     onProgress?.(i + 1, total, file.path);
     try {
       const content = await appService.readFile(file.path, 'Books', 'binary');
@@ -666,13 +673,19 @@ export async function createBackupZip(
   appService: AppService,
   options: BackupOptions = {},
   onProgress?: ProgressCallback,
+  // NVK -->
+  run?: RunControl,
+  // NVK <--
 ): Promise<ArrayBuffer> {
   await configureZip(ZIP_WRITE_CONFIG);
   const { BlobWriter, ZipWriter } = await import('@zip.js/zip.js');
 
   const blobWriter = new BlobWriter('application/zip');
   const writer = new ZipWriter(blobWriter);
-  await addBackupEntriesToZip(writer, appService, options, onProgress);
+  // NVK -->
+  // await addBackupEntriesToZip(writer, appService, options, onProgress);
+  await addBackupEntriesToZip(writer, appService, options, onProgress, run);
+  // NVK <--
   await writer.close();
   const blob = await blobWriter.getData();
   return await blob.arrayBuffer();
@@ -688,12 +701,19 @@ export async function createBackupZipToFile(
   filePath: string,
   options: BackupOptions = {},
   onProgress?: ProgressCallback,
+  // NVK -->
+  run?: RunControl,
+  // NVK <--
 ): Promise<void> {
   const { texts, files } = await collectBackupEntries(appService, options);
   const srcDir = await appService.resolveFilePath('', 'Books');
   // A file entry's name is also its path under srcDir (forward slashes; the
   // writer joins them, so host separators never reach it).
   const entries = [...texts, ...files.map(({ entryName }) => ({ name: entryName }))];
+  // NVK -->
+  // The native writer truncates the chosen file as it opens it.
+  run?.startWriting();
+  // NVK <--
   try {
     // The writer reports every entry; the dialog's contract counts book files
     // only and echoes their on-disk path (same as the zip.js writer below).
@@ -733,7 +753,10 @@ export async function createBackupZipToFile(
   const writePromise = writeFile(filePath, readable).catch(failBoth);
   const zipPromise = (async () => {
     const writer = new ZipWriter(writable);
-    await addBackupEntriesToZip(writer, appService, options, onProgress);
+    // NVK -->
+    // await addBackupEntriesToZip(writer, appService, options, onProgress);
+    await addBackupEntriesToZip(writer, appService, options, onProgress, run);
+    // NVK <--
     await writer.close();
   })().catch(failBoth);
   // Wait for both: the caller may delete the file as soon as this returns.
@@ -765,6 +788,7 @@ async function restoreLibraryEntries(
   // NVK -->
   leftOut: Set<LeftOut> = new Set(),
   problems = new RestoreProblems(),
+  run?: RunControl,
   // NVK <--
 ): Promise<{ booksAdded: number; booksUpdated: number }> {
   const { Uint8ArrayWriter } = await import('@zip.js/zip.js');
@@ -925,6 +949,8 @@ async function restoreLibraryEntries(
   }
 
   // NVK -->
+  // Everything above only reads. From here the restore writes, and is not cancelled.
+  run?.startWriting();
   const madeFolders = new Set<string>();
   for (const folder of folders) {
     if (await appService.exists(folder, 'Books')) continue;
@@ -1011,6 +1037,8 @@ export async function restoreFromBackupZip(
   // NVK -->
   // Asks about the server connections in the backup; without it none are restored.
   confirmConnections?: ConfirmConnections,
+  // Cancels the restore up to its first write.
+  run?: RunControl,
   // NVK <--
 ): Promise<{
   booksAdded: number;
@@ -1107,6 +1135,7 @@ export async function restoreFromBackupZip(
       // NVK -->
       leftOut,
       problems,
+      run,
       // NVK <--
     ));
   }
@@ -1125,6 +1154,7 @@ export async function restoreFromBackupZip(
       const currentSettings = await appService.loadSettings();
       // NVK -->
       // await appService.saveSettings(mergeRestoredSettings(currentSettings, backupSettings));
+      run?.startWriting();
       const restored = mergeRestoredSettings(currentSettings, backupSettings);
       await appService.saveSettings(
         keepDeviceConnections(currentSettings, restored, approved, leftOut),
@@ -1259,16 +1289,25 @@ export async function saveBackupFile(
   filename: string,
   options: BackupOptions = {},
   onProgress?: ProgressCallback,
+  // NVK -->
+  run?: RunControl,
+  // NVK <--
 ): Promise<boolean> {
   if (isTauriAppPlatform() && appService.isIOSApp) {
     // The iOS save picker only exports a file: the URL it returns is not
     // writable afterwards (EPERM, #6375). Write the zip inside the sandbox
     // and let the share sheet's "Save to Files" copy it out.
     const stagedName = `shared/${filename}`;
+    // NVK -->
+    run?.check();
+    // NVK <--
     await appService.createDir('shared', 'Temp', true);
     const stagedPath = await appService.resolveFilePath(stagedName, 'Temp');
     try {
-      await createBackupZipToFile(appService, stagedPath, options, onProgress);
+      // NVK -->
+      // await createBackupZipToFile(appService, stagedPath, options, onProgress);
+      await createBackupZipToFile(appService, stagedPath, options, onProgress, run);
+      // NVK <--
       const { shareFile } = await import('@choochmeque/tauri-plugin-sharekit-api');
       await shareFile(stagedPath, { mimeType: 'application/zip' });
       return true;
@@ -1276,22 +1315,36 @@ export async function saveBackupFile(
       if (error === 'Share cancelled') return false;
       throw error;
     } finally {
-      await appService.deleteFile(stagedName, 'Temp').catch(() => {});
+      // NVK -->
+      // await appService.deleteFile(stagedName, 'Temp').catch(() => {});
+      // A cancelled run staged nothing, and a run started since may use the name.
+      if (!run?.cancelled) await appService.deleteFile(stagedName, 'Temp').catch(() => {});
+      // NVK <--
     }
   } else if (isTauriAppPlatform()) {
     // Tauri: stream directly to the chosen file path
     const { save: saveDialog } = await import('@tauri-apps/plugin-dialog');
     const ext = filename.split('.').pop() || 'zip';
+    // NVK -->
+    run?.check();
+    // NVK <--
     const filePath = await saveDialog({
       defaultPath: filename,
       filters: [{ name: ext.toUpperCase(), extensions: [ext] }],
     });
     if (!filePath) return false;
-    await createBackupZipToFile(appService, filePath, options, onProgress);
+    // NVK -->
+    // await createBackupZipToFile(appService, filePath, options, onProgress);
+    await createBackupZipToFile(appService, filePath, options, onProgress, run);
+    // NVK <--
     return true;
   } else {
     // Web: build zip in memory then save
-    const zipData = await createBackupZip(appService, options, onProgress);
+    // NVK -->
+    // const zipData = await createBackupZip(appService, options, onProgress);
+    const zipData = await createBackupZip(appService, options, onProgress, run);
+    run?.startWriting();
+    // NVK <--
     let filePath: string | undefined;
     return appService.saveFile(filename, zipData, { filePath, mimeType: 'application/zip' });
   }

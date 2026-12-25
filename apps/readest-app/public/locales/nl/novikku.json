@@ -57,5 +57,7 @@
   "This backup file holds too many files to restore.": "Dit back-upbestand bevat te veel bestanden om te herstellen.",
   "{{count}} books could not be fully restored because their files in the backup are too large._one": "{{count}} boek kon niet volledig worden hersteld omdat de bestanden in de back-up te groot zijn.",
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} boeken konden niet volledig worden hersteld omdat de bestanden in de back-up te groot zijn.",
-  "Not restored because they are too large: {{files}}": "Niet hersteld omdat ze te groot zijn: {{files}}"
+  "Not restored because they are too large: {{files}}": "Niet hersteld omdat ze te groot zijn: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "Back-up wordt afgerond. Annuleren kan niet meer.",
+  "Finishing the restore. It can no longer be cancelled.": "Herstellen wordt afgerond. Annuleren kan niet meer."
 }

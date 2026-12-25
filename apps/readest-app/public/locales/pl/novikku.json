@@ -63,5 +63,7 @@
   "{{count}} books could not be fully restored because their files in the backup are too large._few": "Nie udało się w pełni przywrócić {{count}} książek, bo ich pliki w kopii zapasowej są zbyt duże.",
   "{{count}} books could not be fully restored because their files in the backup are too large._many": "Nie udało się w pełni przywrócić {{count}} książek, bo ich pliki w kopii zapasowej są zbyt duże.",
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "Nie udało się w pełni przywrócić {{count}} książki, bo ich pliki w kopii zapasowej są zbyt duże.",
-  "Not restored because they are too large: {{files}}": "Nie przywrócono, bo są zbyt duże: {{files}}"
+  "Not restored because they are too large: {{files}}": "Nie przywrócono, bo są zbyt duże: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "Kończenie tworzenia kopii. Nie można go już anulować.",
+  "Finishing the restore. It can no longer be cancelled.": "Kończenie przywracania. Nie można go już anulować."
 }

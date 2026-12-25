@@ -54,5 +54,7 @@
   "This backup file is too large to restore.": "このバックアップファイルは大きすぎて復元できません。",
   "This backup file holds too many files to restore.": "このバックアップファイルはファイル数が多すぎて復元できません。",
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "バックアップ内のファイルが大きすぎるため、{{count}}冊の本を完全には復元できませんでした。",
-  "Not restored because they are too large: {{files}}": "サイズが大きすぎるため復元されませんでした：{{files}}"
+  "Not restored because they are too large: {{files}}": "サイズが大きすぎるため復元されませんでした：{{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "バックアップを仕上げています。もうキャンセルできません。",
+  "Finishing the restore. It can no longer be cancelled.": "復元を仕上げています。もうキャンセルできません。"
 }

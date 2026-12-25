@@ -57,5 +57,7 @@
   "This backup file holds too many files to restore.": "මෙම උපස්ථ ගොනුවේ ප්‍රතිසාධනය කිරීමට ගොනු වැඩියි.",
   "{{count}} books could not be fully restored because their files in the backup are too large._one": "උපස්ථයේ ගොනු ඉතා විශාල බැවින් පොත් {{count}}ක් සම්පූර්ණයෙන් ප්‍රතිසාධනය කළ නොහැකි විය.",
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "උපස්ථයේ ගොනු ඉතා විශාල බැවින් පොත් {{count}}ක් සම්පූර්ණයෙන් ප්‍රතිසාධනය කළ නොහැකි විය.",
-  "Not restored because they are too large: {{files}}": "ඉතා විශාල බැවින් ප්‍රතිසාධනය නොකළ: {{files}}"
+  "Not restored because they are too large: {{files}}": "ඉතා විශාල බැවින් ප්‍රතිසාධනය නොකළ: {{files}}",
+  "Finishing the backup. It can no longer be cancelled.": "උපස්ථය අවසන් කරමින්. එය තවදුරටත් අවලංගු කළ නොහැක.",
+  "Finishing the restore. It can no longer be cancelled.": "ප්‍රතිසාධනය අවසන් කරමින්. එය තවදුරටත් අවලංගු කළ නොහැක."
 }
