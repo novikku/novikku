@@ -127,6 +127,8 @@ const check = (changes: Changes, move: () => void = () => {}) => {
   }
   git('add', '--all');
   move();
+  // Listed files need a fingerprint too: listed-fingerprint.test.ts has those.
+  run('--base', base, '--write');
   const { status, problems } = run('--base', base);
   return { status, problems };
 };
