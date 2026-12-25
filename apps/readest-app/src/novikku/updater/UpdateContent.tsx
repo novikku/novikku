@@ -303,7 +303,7 @@ export const UpdateContent = ({ notesOnly = false }: { notesOnly?: boolean }) =>
               ))}
           </div>
         </div>
-        {release && <Notes release={release} />}
+        {!!release?.notes.length && <Notes release={release} />}
       </div>
     </div>
   );

@@ -184,6 +184,14 @@ describe('the update window', () => {
     expect(mocks.check).not.toHaveBeenCalled();
   });
 
+  it('leaves the changelog out of an offer without notes', async () => {
+    serve(release('0.1.0'), { ...release('0.1.1'), notes: [] });
+    const { checkForAppUpdates } = await renderApp();
+    await checkForAppUpdates(t, false);
+    await screen.findByText('Novikku 0.1.1 is available (installed version 0.1.0).');
+    expect(screen.queryByText('Changelog')).toBeNull();
+  });
+
   it('installs by version, and shows the progress', async () => {
     let finish!: () => void;
     install.mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)));
