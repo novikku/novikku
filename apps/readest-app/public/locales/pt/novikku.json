@@ -49,5 +49,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "A versão que está a usar foi retirada e ainda não há outra.",
   "This is an urgent update.": "Esta é uma atualização urgente.",
   "From the release list of {{date}}": "Da lista de versões de {{date}}",
-  "Open the download page": "Abrir a página de transferência"
+  "Open the download page": "Abrir a página de transferência",
+  "Restore finished with problems": "Restauro terminado com problemas",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "Não foi possível restaurar por completo {{count}} livro porque os seus ficheiros na cópia de segurança estão danificados. Os ficheiros neste dispositivo não foram substituídos.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._many": "Não foi possível restaurar por completo {{count}} livros porque os seus ficheiros na cópia de segurança estão danificados. Os ficheiros neste dispositivo não foram substituídos.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "Não foi possível restaurar por completo {{count}} livros porque os seus ficheiros na cópia de segurança estão danificados. Os ficheiros neste dispositivo não foram substituídos.",
+  "Not restored because they are damaged in the backup: {{files}}": "Não restaurados por estarem danificados na cópia de segurança: {{files}}"
 }

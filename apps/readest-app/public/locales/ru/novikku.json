@@ -50,5 +50,11 @@
   "The version you are using was withdrawn, and there is no other yet.": "Версия, которой вы пользуетесь, отозвана, а другой пока нет.",
   "This is an urgent update.": "Это срочное обновление.",
   "From the release list of {{date}}": "Из списка выпусков от {{date}}",
-  "Open the download page": "Открыть страницу загрузки"
+  "Open the download page": "Открыть страницу загрузки",
+  "Restore finished with problems": "Восстановление завершено с проблемами",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "Не удалось полностью восстановить {{count}} книгу: их файлы в резервной копии повреждены. Файлы на этом устройстве не заменены.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._few": "Не удалось полностью восстановить {{count}} книги: их файлы в резервной копии повреждены. Файлы на этом устройстве не заменены.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._many": "Не удалось полностью восстановить {{count}} книг: их файлы в резервной копии повреждены. Файлы на этом устройстве не заменены.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "Не удалось полностью восстановить {{count}} книги: их файлы в резервной копии повреждены. Файлы на этом устройстве не заменены.",
+  "Not restored because they are damaged in the backup: {{files}}": "Не восстановлены, так как повреждены в резервной копии: {{files}}"
 }

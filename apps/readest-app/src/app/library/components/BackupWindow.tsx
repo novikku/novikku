@@ -22,6 +22,9 @@ import { broadcastGlobalSettings } from '@/utils/settingsSync';
 import { getDirFromLanguage } from '@/utils/rtl';
 import Dialog from '@/components/Dialog';
 import { useConnectionsQuestion } from '@/novikku/ConnectionsQuestion';
+import { useNvkTranslation } from '@/novikku/i18n';
+import { RestoreProblemsNotice } from '@/novikku/RestoreProblemsNotice';
+import type { RestoreProblemSummary } from '@/novikku/restoreProblems';
 
 export const setBackupDialogVisible = (visible: boolean) => {
   const dialog = document.getElementById('backup_window');
@@ -47,6 +50,9 @@ interface BackupResult {
   booksUpdated?: number;
   libraryRestored?: boolean;
   settingsRestored?: boolean;
+  // NVK -->
+  problems?: RestoreProblemSummary;
+  // NVK <--
 }
 
 interface BackupWindowProps {
@@ -55,6 +61,9 @@ interface BackupWindowProps {
 
 export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => {
   const _ = useTranslation();
+  // NVK -->
+  const _nvk = useNvkTranslation();
+  // NVK <--
   const { appService } = useEnv();
   const setLibrary = useLibraryStore((s) => s.setLibrary);
   const setSettings = useSettingsStore((s) => s.setSettings);
@@ -201,7 +210,7 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
 
       // NVK -->
       // const { booksAdded, booksUpdated, libraryRestored, settingsRestored } =
-      const { booksAdded, booksUpdated, libraryRestored, settingsRestored, cancelled, leftOut } =
+      const { cancelled, leftOut, problems, ...restored } =
         // NVK <--
         await restoreFromBackupZip(
           appService,
@@ -221,6 +230,7 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
         setStatus('idle');
         return;
       }
+      const { booksAdded, booksUpdated, libraryRestored, settingsRestored } = restored;
       // NVK <--
 
       // The restore wrote settings.json; load it so the next save doesn't
@@ -253,6 +263,9 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
         booksUpdated: Math.min(booksUpdated, booksCount),
         libraryRestored,
         settingsRestored,
+        // NVK -->
+        problems,
+        // NVK <--
       });
       setStatus('completed');
       onPullLibrary(true);
@@ -414,14 +427,35 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
           {/* Success State */}
           {status === 'completed' && result && (
             <div className='space-y-3'>
-              <div className='text-success flex items-center gap-2'>
+              {/* NVK --> */}
+              {/* <div className='text-success flex items-center gap-2'>
                 <RiCheckboxCircleFill className='h-5 w-5' />
                 <span className='font-medium'>
                   {result.type === 'backup'
                     ? _('Backup completed successfully!')
                     : _('Restore completed successfully!')}
                 </span>
+              </div> */}
+              <div
+                className={clsx(
+                  'flex items-center gap-2',
+                  result.problems ? 'text-warning' : 'text-success',
+                )}
+              >
+                {result.problems ? (
+                  <RiErrorWarningFill className='h-5 w-5' />
+                ) : (
+                  <RiCheckboxCircleFill className='h-5 w-5' />
+                )}
+                <span className='font-medium'>
+                  {result.type === 'backup'
+                    ? _('Backup completed successfully!')
+                    : result.problems
+                      ? _nvk('Restore finished with problems')
+                      : _('Restore completed successfully!')}
+                </span>
               </div>
+              {/* NVK <-- */}
               <div className='bg-success/10 border-success/20 rounded-lg border p-3'>
                 <p className='text-success/80 text-sm'>
                   {result.type === 'backup'
@@ -438,6 +472,7 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
                         .join(' ')}
                   {/* NVK --> */}
                   {result.type === 'restore' && skippedNotice}
+                  {result.problems && <RestoreProblemsNotice problems={result.problems} />}
                   {/* NVK <-- */}
                 </p>
               </div>

@@ -52,5 +52,13 @@
   "The version you are using was withdrawn, and there is no other yet.": "تم سحب الإصدار الذي تستخدمه، ولا يوجد إصدار آخر بعد.",
   "This is an urgent update.": "هذا تحديث عاجل.",
   "From the release list of {{date}}": "من قائمة الإصدارات بتاريخ {{date}}",
-  "Open the download page": "فتح صفحة التنزيل"
+  "Open the download page": "فتح صفحة التنزيل",
+  "Restore finished with problems": "انتهت الاستعادة مع وجود مشكلات",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._zero": "لم تتعذر استعادة أي كتاب بالكامل ({{count}}) لأن ملفاتها في النسخة الاحتياطية تالفة. لم تُستبدل الملفات الموجودة على هذا الجهاز.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "تعذرت استعادة كتاب واحد ({{count}}) بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. لم تُستبدل الملفات الموجودة على هذا الجهاز.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._two": "تعذرت استعادة كتابين ({{count}}) بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. لم تُستبدل الملفات الموجودة على هذا الجهاز.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._few": "تعذرت استعادة {{count}} كتب بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. لم تُستبدل الملفات الموجودة على هذا الجهاز.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._many": "تعذرت استعادة {{count}} كتابًا بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. لم تُستبدل الملفات الموجودة على هذا الجهاز.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "تعذرت استعادة {{count}} كتاب بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. لم تُستبدل الملفات الموجودة على هذا الجهاز.",
+  "Not restored because they are damaged in the backup: {{files}}": "لم تتم استعادتها لأنها تالفة في النسخة الاحتياطية: {{files}}"
 }

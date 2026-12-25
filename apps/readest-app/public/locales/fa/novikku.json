@@ -48,5 +48,9 @@
   "The version you are using was withdrawn, and there is no other yet.": "نسخه‌ای که استفاده می‌کنید پس گرفته شده و هنوز نسخهٔ دیگری نیست.",
   "This is an urgent update.": "این یک به‌روزرسانی فوری است.",
   "From the release list of {{date}}": "از فهرست نسخه‌های {{date}}",
-  "Open the download page": "باز کردن صفحهٔ دانلود"
+  "Open the download page": "باز کردن صفحهٔ دانلود",
+  "Restore finished with problems": "بازیابی با مشکلاتی پایان یافت",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "{{count}} کتاب کامل بازیابی نشد چون فایل‌های آن در پشتیبان آسیب دیده است. فایل‌های موجود در این دستگاه جایگزین نشدند.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} کتاب کامل بازیابی نشد چون فایل‌های آن در پشتیبان آسیب دیده است. فایل‌های موجود در این دستگاه جایگزین نشدند.",
+  "Not restored because they are damaged in the backup: {{files}}": "بازیابی نشد چون در پشتیبان آسیب دیده است: {{files}}"
 }

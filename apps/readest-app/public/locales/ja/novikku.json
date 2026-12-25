@@ -47,5 +47,8 @@
   "The version you are using was withdrawn, and there is no other yet.": "お使いのバージョンは公開が取り消されましたが、代わりのバージョンはまだありません。",
   "This is an urgent update.": "これは緊急のアップデートです。",
   "From the release list of {{date}}": "{{date}} のリリース一覧より",
-  "Open the download page": "ダウンロードページを開く"
+  "Open the download page": "ダウンロードページを開く",
+  "Restore finished with problems": "問題がある状態で復元が終了しました",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "バックアップ内のファイルが破損しているため、{{count}}冊の本を完全には復元できませんでした。この端末にあるファイルは置き換えられていません。",
+  "Not restored because they are damaged in the backup: {{files}}": "バックアップ内で破損しているため復元されませんでした：{{files}}"
 }

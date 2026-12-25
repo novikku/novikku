@@ -48,5 +48,9 @@
   "The version you are using was withdrawn, and there is no other yet.": "Η έκδοση που χρησιμοποιείτε αποσύρθηκε και δεν υπάρχει ακόμη άλλη.",
   "This is an urgent update.": "Αυτή είναι μια επείγουσα ενημέρωση.",
   "From the release list of {{date}}": "Από τη λίστα εκδόσεων της {{date}}",
-  "Open the download page": "Άνοιγμα της σελίδας λήψης"
+  "Open the download page": "Άνοιγμα της σελίδας λήψης",
+  "Restore finished with problems": "Η επαναφορά ολοκληρώθηκε με προβλήματα",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "{{count}} βιβλίο δεν επαναφέρθηκε πλήρως επειδή τα αρχεία του στο αντίγραφο είναι κατεστραμμένα. Τα αρχεία αυτής της συσκευής δεν αντικαταστάθηκαν.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} βιβλία δεν επαναφέρθηκαν πλήρως επειδή τα αρχεία τους στο αντίγραφο είναι κατεστραμμένα. Τα αρχεία αυτής της συσκευής δεν αντικαταστάθηκαν.",
+  "Not restored because they are damaged in the backup: {{files}}": "Δεν επαναφέρθηκαν επειδή είναι κατεστραμμένα στο αντίγραφο: {{files}}"
 }

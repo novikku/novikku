@@ -47,5 +47,8 @@
   "The version you are using was withdrawn, and there is no other yet.": "รุ่นที่คุณใช้อยู่ถูกถอนแล้ว และยังไม่มีรุ่นอื่น",
   "This is an urgent update.": "นี่คือการอัปเดตเร่งด่วน",
   "From the release list of {{date}}": "จากรายการรุ่นของวันที่ {{date}}",
-  "Open the download page": "เปิดหน้าดาวน์โหลด"
+  "Open the download page": "เปิดหน้าดาวน์โหลด",
+  "Restore finished with problems": "กู้คืนเสร็จแล้วแต่มีปัญหา",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "กู้คืนหนังสือ {{count}} เล่มได้ไม่ครบ เพราะไฟล์ในข้อมูลสำรองเสียหาย ไฟล์ที่อยู่ในอุปกรณ์นี้ไม่ถูกแทนที่",
+  "Not restored because they are damaged in the backup: {{files}}": "ไม่ได้กู้คืนเพราะเสียหายในข้อมูลสำรอง: {{files}}"
 }

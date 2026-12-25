@@ -49,5 +49,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "Versiunea pe care o folosești a fost retrasă și nu există încă alta.",
   "This is an urgent update.": "Aceasta este o actualizare urgentă.",
   "From the release list of {{date}}": "Din lista de versiuni din {{date}}",
-  "Open the download page": "Deschide pagina de descărcare"
+  "Open the download page": "Deschide pagina de descărcare",
+  "Restore finished with problems": "Restaurarea s-a încheiat cu probleme",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "{{count}} carte nu a putut fi restaurată complet deoarece fișierele ei din copia de rezervă sunt deteriorate. Fișierele de pe acest dispozitiv nu au fost înlocuite.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._few": "{{count}} cărți nu au putut fi restaurate complet deoarece fișierele lor din copia de rezervă sunt deteriorate. Fișierele de pe acest dispozitiv nu au fost înlocuite.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} de cărți nu au putut fi restaurate complet deoarece fișierele lor din copia de rezervă sunt deteriorate. Fișierele de pe acest dispozitiv nu au fost înlocuite.",
+  "Not restored because they are damaged in the backup: {{files}}": "Nerestaurate deoarece sunt deteriorate în copia de rezervă: {{files}}"
 }

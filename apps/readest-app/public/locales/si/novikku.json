@@ -48,5 +48,9 @@
   "The version you are using was withdrawn, and there is no other yet.": "ඔබ භාවිත කරන අනුවාදය ඉවත් කර ගෙන ඇති අතර තවම වෙනත් අනුවාදයක් නැත.",
   "This is an urgent update.": "මෙය හදිසි යාවත්කාලීනයකි.",
   "From the release list of {{date}}": "{{date}} නිකුතු ලැයිස්තුවෙන්",
-  "Open the download page": "බාගැනීම් පිටුව විවෘත කරන්න"
+  "Open the download page": "බාගැනීම් පිටුව විවෘත කරන්න",
+  "Restore finished with problems": "ගැටලු සහිතව ප්‍රතිසාධනය අවසන් විය",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "උපස්ථයේ ගොනු හානි වී ඇති බැවින් පොත් {{count}}ක් සම්පූර්ණයෙන් ප්‍රතිසාධනය කළ නොහැකි විය. මෙම උපාංගයේ ඇති ගොනු ප්‍රතිස්ථාපනය නොකළේය.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "උපස්ථයේ ගොනු හානි වී ඇති බැවින් පොත් {{count}}ක් සම්පූර්ණයෙන් ප්‍රතිසාධනය කළ නොහැකි විය. මෙම උපාංගයේ ඇති ගොනු ප්‍රතිස්ථාපනය නොකළේය.",
+  "Not restored because they are damaged in the backup: {{files}}": "උපස්ථයේ හානි වී ඇති බැවින් ප්‍රතිසාධනය නොකළ: {{files}}"
 }

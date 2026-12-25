@@ -48,5 +48,9 @@
   "The version you are using was withdrawn, and there is no other yet.": "Versionen du använder har dragits tillbaka och det finns ingen annan ännu.",
   "This is an urgent update.": "Det här är en brådskande uppdatering.",
   "From the release list of {{date}}": "Från versionslistan från {{date}}",
-  "Open the download page": "Öppna nedladdningssidan"
+  "Open the download page": "Öppna nedladdningssidan",
+  "Restore finished with problems": "Återställningen slutfördes med problem",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "{{count}} bok kunde inte återställas helt eftersom dess filer i säkerhetskopian är skadade. Filer på den här enheten ersattes inte.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} böcker kunde inte återställas helt eftersom deras filer i säkerhetskopian är skadade. Filer på den här enheten ersattes inte.",
+  "Not restored because they are damaged in the backup: {{files}}": "Återställdes inte eftersom de är skadade i säkerhetskopian: {{files}}"
 }

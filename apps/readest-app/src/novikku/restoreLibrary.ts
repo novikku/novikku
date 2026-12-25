@@ -10,6 +10,7 @@ import type { AppService } from '@/types/system';
 import type { Book, BookConfig } from '@/types/book';
 import { makeAbsFilePath } from '@/utils/audiobook';
 import { STRICT_BOOK_HASHES } from './bookHash';
+import type { RestoreProblems } from './restoreProblems';
 import { cleanRow } from './restoreRows';
 import { checkViewSettings, isPlainColour, isPlainName } from './restoreCss';
 import {
@@ -215,8 +216,8 @@ export async function prepareBookConfigs(
   /** Configs the merge writes itself. */
   merged: { filename: string }[],
   leftOut: Set<LeftOut>,
+  problems: RestoreProblems,
 ): Promise<(complete?: boolean) => Promise<void>> {
-  const { Uint8ArrayWriter } = await import('@zip.js/zip.js');
   const configs = new Map<string, FileEntry>();
   const hashes = new Set<string>();
   const keep = entries.filter((entry) => {
@@ -243,8 +244,8 @@ export async function prepareBookConfigs(
     }
     let content: string | ArrayBuffer | null = before;
     const entry = configs.get(hash);
-    if (entry) {
-      const data = await entry.getData!(new Uint8ArrayWriter());
+    const data = entry && (await problems.read(entry));
+    if (data) {
       const restored = parse(data);
       if (restored !== undefined) {
         const own = (before && parse(before)) || {};

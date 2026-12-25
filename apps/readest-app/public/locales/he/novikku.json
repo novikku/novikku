@@ -49,5 +49,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "הגרסה שבשימוש נמשכה, ועדיין אין גרסה אחרת.",
   "This is an urgent update.": "זהו עדכון דחוף.",
   "From the release list of {{date}}": "מתוך רשימת הגרסאות מ-{{date}}",
-  "Open the download page": "פתיחת דף ההורדה"
+  "Open the download page": "פתיחת דף ההורדה",
+  "Restore finished with problems": "השחזור הסתיים עם בעיות",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "ספר אחד ({{count}}) לא שוחזר במלואו כי קבציו בגיבוי פגומים. קבצים שכבר במכשיר לא הוחלפו.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._two": "{{count}} ספרים לא שוחזרו במלואם כי קבציהם בגיבוי פגומים. קבצים שכבר במכשיר לא הוחלפו.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} ספרים לא שוחזרו במלואם כי קבציהם בגיבוי פגומים. קבצים שכבר במכשיר לא הוחלפו.",
+  "Not restored because they are damaged in the backup: {{files}}": "לא שוחזרו כי הם פגומים בגיבוי: {{files}}"
 }

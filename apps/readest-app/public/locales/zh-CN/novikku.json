@@ -47,5 +47,8 @@
   "The version you are using was withdrawn, and there is no other yet.": "您使用的版本已被撤回，目前还没有其他版本。",
   "This is an urgent update.": "这是紧急更新。",
   "From the release list of {{date}}": "来自 {{date}} 的版本列表",
-  "Open the download page": "打开下载页面"
+  "Open the download page": "打开下载页面",
+  "Restore finished with problems": "恢复已完成，但存在问题",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "有 {{count}} 本书的备份文件已损坏，未能完整恢复。本设备上已有的文件未被替换。",
+  "Not restored because they are damaged in the backup: {{files}}": "以下文件在备份中已损坏，未恢复：{{files}}"
 }

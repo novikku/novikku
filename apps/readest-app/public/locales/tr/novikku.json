@@ -48,5 +48,9 @@
   "The version you are using was withdrawn, and there is no other yet.": "Kullandığınız sürüm geri çekildi ve henüz başka sürüm yok.",
   "This is an urgent update.": "Bu acil bir güncellemedir.",
   "From the release list of {{date}}": "{{date}} tarihli sürüm listesinden",
-  "Open the download page": "İndirme sayfasını aç"
+  "Open the download page": "İndirme sayfasını aç",
+  "Restore finished with problems": "Geri yükleme sorunlarla tamamlandı",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "Yedekteki dosyaları bozuk olduğu için {{count}} kitap tam olarak geri yüklenemedi. Bu cihazdaki dosyalar değiştirilmedi.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "Yedekteki dosyaları bozuk olduğu için {{count}} kitap tam olarak geri yüklenemedi. Bu cihazdaki dosyalar değiştirilmedi.",
+  "Not restored because they are damaged in the backup: {{files}}": "Yedekte bozuk oldukları için geri yüklenmedi: {{files}}"
 }

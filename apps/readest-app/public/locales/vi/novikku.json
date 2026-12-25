@@ -48,5 +48,9 @@
   "The version you are using was withdrawn, and there is no other yet.": "Phiên bản bạn đang dùng đã bị thu hồi và chưa có phiên bản khác.",
   "This is an urgent update.": "Đây là bản cập nhật khẩn cấp.",
   "From the release list of {{date}}": "Theo danh sách phát hành ngày {{date}}",
-  "Open the download page": "Mở trang tải xuống"
+  "Open the download page": "Mở trang tải xuống",
+  "Restore finished with problems": "Khôi phục xong nhưng có lỗi",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "Không thể khôi phục đầy đủ {{count}} cuốn sách vì tệp của chúng trong bản sao lưu bị hỏng. Tệp đã có trên thiết bị này không bị thay thế.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "Không thể khôi phục đầy đủ {{count}} cuốn sách vì tệp của chúng trong bản sao lưu bị hỏng. Tệp đã có trên thiết bị này không bị thay thế.",
+  "Not restored because they are damaged in the backup: {{files}}": "Không được khôi phục vì bị hỏng trong bản sao lưu: {{files}}"
 }

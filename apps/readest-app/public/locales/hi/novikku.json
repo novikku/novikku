@@ -48,5 +48,9 @@
   "The version you are using was withdrawn, and there is no other yet.": "आप जिस संस्करण का उपयोग कर रहे हैं उसे वापस ले लिया गया है, और अभी कोई दूसरा नहीं है।",
   "This is an urgent update.": "यह एक ज़रूरी अपडेट है।",
   "From the release list of {{date}}": "{{date}} की रिलीज़ सूची से",
-  "Open the download page": "डाउनलोड पेज खोलें"
+  "Open the download page": "डाउनलोड पेज खोलें",
+  "Restore finished with problems": "पुनर्स्थापना समस्याओं के साथ पूरी हुई",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "{{count}} पुस्तकें पूरी तरह पुनर्स्थापित नहीं हो सकीं क्योंकि बैकअप में उनकी फ़ाइलें क्षतिग्रस्त हैं। इस डिवाइस की फ़ाइलें बदली नहीं गईं।",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} पुस्तकें पूरी तरह पुनर्स्थापित नहीं हो सकीं क्योंकि बैकअप में उनकी फ़ाइलें क्षतिग्रस्त हैं। इस डिवाइस की फ़ाइलें बदली नहीं गईं।",
+  "Not restored because they are damaged in the backup: {{files}}": "बैकअप में क्षतिग्रस्त होने के कारण पुनर्स्थापित नहीं हुईं: {{files}}"
 }

@@ -48,5 +48,9 @@
   "The version you are using was withdrawn, and there is no other yet.": "De versie die je gebruikt is ingetrokken en er is nog geen andere.",
   "This is an urgent update.": "Dit is een dringende update.",
   "From the release list of {{date}}": "Uit de versielijst van {{date}}",
-  "Open the download page": "Downloadpagina openen"
+  "Open the download page": "Downloadpagina openen",
+  "Restore finished with problems": "Herstellen voltooid met problemen",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "{{count}} boek kon niet volledig worden hersteld omdat de bestanden in de back-up beschadigd zijn. Bestanden op dit apparaat zijn niet vervangen.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} boeken konden niet volledig worden hersteld omdat de bestanden in de back-up beschadigd zijn. Bestanden op dit apparaat zijn niet vervangen.",
+  "Not restored because they are damaged in the backup: {{files}}": "Niet hersteld omdat ze beschadigd zijn in de back-up: {{files}}"
 }

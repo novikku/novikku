@@ -47,5 +47,8 @@
   "The version you are using was withdrawn, and there is no other yet.": "Versi yang anda gunakan telah ditarik balik, dan belum ada versi lain.",
   "This is an urgent update.": "Ini ialah kemas kini segera.",
   "From the release list of {{date}}": "Daripada senarai keluaran {{date}}",
-  "Open the download page": "Buka halaman muat turun"
+  "Open the download page": "Buka halaman muat turun",
+  "Restore finished with problems": "Pemulihan selesai dengan masalah",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} buku tidak dapat dipulihkan sepenuhnya kerana failnya dalam sandaran rosak. Fail pada peranti ini tidak diganti.",
+  "Not restored because they are damaged in the backup: {{files}}": "Tidak dipulihkan kerana rosak dalam sandaran: {{files}}"
 }

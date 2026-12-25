@@ -48,5 +48,9 @@
   "The version you are using was withdrawn, and there is no other yet.": "თქვენ მიერ გამოყენებული ვერსია გაუქმებულია და სხვა ჯერ არ არის.",
   "This is an urgent update.": "ეს სასწრაფო განახლებაა.",
   "From the release list of {{date}}": "{{date}}-ის გამოშვებების სიიდან",
-  "Open the download page": "ჩამოტვირთვის გვერდის გახსნა"
+  "Open the download page": "ჩამოტვირთვის გვერდის გახსნა",
+  "Restore finished with problems": "აღდგენა პრობლემებით დასრულდა",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "{{count}} წიგნი სრულად ვერ აღდგა, რადგან სარეზერვო ასლში მათი ფაილები დაზიანებულია. ამ მოწყობილობაზე არსებული ფაილები არ შეცვლილა.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} წიგნი სრულად ვერ აღდგა, რადგან სარეზერვო ასლში მათი ფაილები დაზიანებულია. ამ მოწყობილობაზე არსებული ფაილები არ შეცვლილა.",
+  "Not restored because they are damaged in the backup: {{files}}": "არ აღდგა, რადგან სარეზერვო ასლში დაზიანებულია: {{files}}"
 }

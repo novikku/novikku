@@ -50,5 +50,11 @@
   "The version you are using was withdrawn, and there is no other yet.": "Версію, якою ви користуєтеся, відкликано, а іншої ще немає.",
   "This is an urgent update.": "Це термінове оновлення.",
   "From the release list of {{date}}": "Зі списку випусків від {{date}}",
-  "Open the download page": "Відкрити сторінку завантаження"
+  "Open the download page": "Відкрити сторінку завантаження",
+  "Restore finished with problems": "Відновлення завершено з проблемами",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "Не вдалося повністю відновити {{count}} книгу: їхні файли в резервній копії пошкоджені. Файли на цьому пристрої не замінено.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._few": "Не вдалося повністю відновити {{count}} книги: їхні файли в резервній копії пошкоджені. Файли на цьому пристрої не замінено.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._many": "Не вдалося повністю відновити {{count}} книг: їхні файли в резервній копії пошкоджені. Файли на цьому пристрої не замінено.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "Не вдалося повністю відновити {{count}} книги: їхні файли в резервній копії пошкоджені. Файли на цьому пристрої не замінено.",
+  "Not restored because they are damaged in the backup: {{files}}": "Не відновлено, бо пошкоджені в резервній копії: {{files}}"
 }

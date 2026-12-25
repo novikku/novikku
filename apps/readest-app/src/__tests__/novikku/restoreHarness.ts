@@ -108,3 +108,90 @@ export const restoreLibrary = async (
   const config = (hash = HASH) => JSON.parse(written[`${hash}/config.json`] ?? 'null');
   return { written, saved, config, result };
 };
+
+/** A backup whose entries are stored as they are, with a byte of each in `damage` changed. */
+export const damagedZip = async (files: Record<string, string>, damage: string[] = []) => {
+  const { BlobWriter, TextReader, ZipWriter } = await import('@zip.js/zip.js');
+  const blobWriter = new BlobWriter('application/zip');
+  const writer = new ZipWriter(blobWriter);
+  for (const [name, text] of Object.entries(files)) {
+    await writer.add(name, new TextReader(text), { level: 0 });
+  }
+  await writer.close();
+  const bytes = new Uint8Array(await (await blobWriter.getData()).arrayBuffer());
+  const raw = new TextDecoder('latin1').decode(bytes);
+  for (const name of damage) {
+    const at = raw.indexOf(files[name]!);
+    if (at < 0) throw new Error(`not stored as it is: ${name}`);
+    bytes[at + 1]! ^= 1;
+  }
+  return new Blob([bytes]);
+};
+
+/** A device kept in memory, noting everything a restore writes to it. */
+export const memoryDevice = (
+  own: { books?: Book[]; files?: Record<string, string>; settings?: SystemSettings } = {},
+) => {
+  const files: Record<string, string> = { ...own.files };
+  const dirs = new Set<string>();
+  const writes: string[] = [];
+  let library = structuredClone(own.books ?? []);
+  const appService = {
+    loadSettings: async () => structuredClone(own.settings ?? device()),
+    saveSettings: async (_settings: SystemSettings) => {
+      writes.push('settings');
+    },
+    loadLibraryBooks: async () => structuredClone(library),
+    saveLibraryBooks: async (next: Book[]) => {
+      writes.push('library');
+      library = next;
+    },
+    exists: async (path: string) => path in files || dirs.has(path),
+    createDir: async (path: string) => {
+      writes.push(`mkdir ${path}`);
+      dirs.add(path);
+    },
+    deleteDir: async (path: string) => {
+      writes.push(`rmdir ${path}`);
+      dirs.delete(path);
+      for (const name of Object.keys(files)) {
+        if (name.startsWith(`${path}/`)) delete files[name];
+      }
+    },
+    resolveFilePath: async (path: string) => `/data/Books/${path}`,
+    readFile: async (path: string) => {
+      const text = files[path];
+      if (text === undefined) throw new Error('not found');
+      return text;
+    },
+    writeFile: async (path: string, _base: string, content: string | ArrayBuffer) => {
+      writes.push(path);
+      files[path] = typeof content === 'string' ? content : new TextDecoder().decode(content);
+    },
+    deleteFile: async (path: string) => {
+      writes.push(`rm ${path}`);
+      delete files[path];
+    },
+    importBook: vi.fn(async (_path: string): Promise<Book | null> => null),
+  };
+  return {
+    files,
+    dirs,
+    writes,
+    books: () => library,
+    appService: appService as unknown as AppService,
+    mocks: appService,
+  };
+};
+
+export const bookRow = (hash: string, over: Loose = {}): Book =>
+  ({
+    hash,
+    format: 'EPUB',
+    title: 'Book',
+    sourceTitle: 'Book',
+    author: 'Someone',
+    createdAt: 1,
+    updatedAt: 2,
+    ...over,
+  }) as unknown as Book;

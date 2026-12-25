@@ -50,5 +50,11 @@
   "The version you are using was withdrawn, and there is no other yet.": "Različica, ki jo uporabljate, je bila umaknjena, druge pa še ni.",
   "This is an urgent update.": "To je nujna posodobitev.",
   "From the release list of {{date}}": "S seznama izdaj z dne {{date}}",
-  "Open the download page": "Odpri stran za prenos"
+  "Open the download page": "Odpri stran za prenos",
+  "Restore finished with problems": "Obnovitev je končana s težavami",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "{{count}} knjige ni bilo mogoče v celoti obnoviti, ker so datoteke v varnostni kopiji poškodovane. Datoteke v tej napravi niso bile zamenjane.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._two": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker so datoteke v varnostni kopiji poškodovane. Datoteke v tej napravi niso bile zamenjane.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._few": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker so datoteke v varnostni kopiji poškodovane. Datoteke v tej napravi niso bile zamenjane.",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker so datoteke v varnostni kopiji poškodovane. Datoteke v tej napravi niso bile zamenjane.",
+  "Not restored because they are damaged in the backup: {{files}}": "Ni obnovljeno, ker je v varnostni kopiji poškodovano: {{files}}"
 }

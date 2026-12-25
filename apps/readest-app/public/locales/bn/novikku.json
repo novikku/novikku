@@ -48,5 +48,9 @@
   "The version you are using was withdrawn, and there is no other yet.": "আপনার ব্যবহৃত সংস্করণটি প্রত্যাহার করা হয়েছে, এবং এখনও অন্য কোনো সংস্করণ নেই।",
   "This is an urgent update.": "এটি একটি জরুরি আপডেট।",
   "From the release list of {{date}}": "{{date}}-এর রিলিজ তালিকা থেকে",
-  "Open the download page": "ডাউনলোড পৃষ্ঠা খুলুন"
+  "Open the download page": "ডাউনলোড পৃষ্ঠা খুলুন",
+  "Restore finished with problems": "সমস্যাসহ পুনরুদ্ধার শেষ হয়েছে",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "{{count}}টি বই পুরোপুরি পুনরুদ্ধার করা যায়নি, কারণ ব্যাকআপে সেগুলোর ফাইল ক্ষতিগ্রস্ত। এই ডিভাইসে থাকা ফাইল প্রতিস্থাপন করা হয়নি।",
+  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}}টি বই পুরোপুরি পুনরুদ্ধার করা যায়নি, কারণ ব্যাকআপে সেগুলোর ফাইল ক্ষতিগ্রস্ত। এই ডিভাইসে থাকা ফাইল প্রতিস্থাপন করা হয়নি।",
+  "Not restored because they are damaged in the backup: {{files}}": "ব্যাকআপে ক্ষতিগ্রস্ত থাকায় পুনরুদ্ধার করা হয়নি: {{files}}"
 }
