@@ -67,5 +67,6 @@
   "Novikku opens links from other apps only over https": "Novikku ཡིས་ཉེར་སྤྱོད་གཞན་གྱི་སྦྲེལ་ཐག་ https བརྒྱུད་ནས་མ་གཏོགས་ཁ་མི་ཕྱེ།",
   "Custom styles saved with {{count}} books_other": "དཔེ་དེབ་ {{count}} དང་མཉམ་དུ་ཉར་བའི་རང་བཟོས་བཟོ་ལྟ།",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "དྲ་རྒྱ་ནས་པར་རིས་དང་ཡིག་གཟུགས་ལེན་ཐུབ་པ་དང་། བརྙན་ཤེལ་སྟེང་གི་ནང་དོན་ཕྱི་རོལ་དུ་གཏོང་སྲིད།",
-  "A book's settings on this device could not be read, so nothing was restored.": "སྒྲིག་ཆས་འདིའི་སྟེང་གི་དཔེ་དེབ་ཅིག་གི་སྒྲིག་འགོད་ཀློག་མ་ཐུབ་པས། གང་ཡང་སླར་གསོ་མ་བྱས།"
+  "A book's settings on this device could not be read, so nothing was restored.": "སྒྲིག་ཆས་འདིའི་སྟེང་གི་དཔེ་དེབ་ཅིག་གི་སྒྲིག་འགོད་ཀློག་མ་ཐུབ་པས། གང་ཡང་སླར་གསོ་མ་བྱས།",
+  "Available": "ཐོབ་རུང་།"
 }

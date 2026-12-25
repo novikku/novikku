@@ -122,7 +122,8 @@ describe('the Windows portable app', () => {
   // A tripwire, no proof: it goes off when another file names the base 'Settings' in a
   // call. It sees neither a base in a variable nor a new file name in one of these. What
   // Readest starts to keep there needs a place in FILES or FOLDERS.
-  it('has the known users of the base Settings', () => {
+  // It reads every file under src, which takes long on a loaded machine.
+  it('has the known users of the base Settings', { timeout: 30_000 }, () => {
     expect(FOLDERS).toEqual([DATA_SUBDIR, 'obsidian']);
     const asBase = /(?:,|^)\s*'Settings'\s*[,)]/m;
     // Read from the disk, not from git: under a git hook, git's own variables point

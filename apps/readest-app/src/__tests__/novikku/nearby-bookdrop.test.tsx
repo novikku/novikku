@@ -28,7 +28,11 @@ const mocks = vi.hoisted(() => ({
   stopLocalSend: vi.fn(async () => {}),
   setMulticastLock: vi.fn(async (_acquire: boolean) => {}),
   menuNew: vi.fn(async (_options: unknown) => ({ popup: async () => {}, close: async () => {} })),
-  selectActions: vi.fn((_props: { sendNearbyEnabled?: boolean }) => null),
+  selectActions: vi.fn(
+    (_props: { sendNearbyEnabled?: boolean; onSendNearby?: () => void }) => null,
+  ),
+  resolveBookSendFile: vi.fn(async () => ({ path: '/b.epub', fileName: 'b.epub' })),
+  createCollectionPack: vi.fn(async () => null),
 }));
 
 vi.mock('@/services/environment', async (importOriginal) => ({
@@ -53,9 +57,15 @@ vi.mock('@/utils/bridge', async (importOriginal) => ({
 vi.mock('@/services/localsend/service', () => ({
   startLocalSend: mocks.startLocalSend,
   stopLocalSend: mocks.stopLocalSend,
+  announceLocalSend: vi.fn(async () => {}),
+  listLocalSendDevices: vi.fn(async () => []),
 }));
 vi.mock('@/services/localsend/bookFile', () => ({
-  resolveBookSendFile: vi.fn(async () => ({ path: '/b.epub', fileName: 'b.epub' })),
+  resolveBookSendFile: mocks.resolveBookSendFile,
+}));
+vi.mock('@/services/pack/packService', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/pack/packService')>()),
+  createCollectionPack: mocks.createCollectionPack,
 }));
 vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn(async () => () => {}) }));
 vi.mock('@tauri-apps/api/menu', () => ({
@@ -84,11 +94,14 @@ vi.mock('overlayscrollbars-react', () => ({
 import Bookshelf from '@/app/library/components/Bookshelf';
 import BookshelfItem from '@/app/library/components/BookshelfItem';
 import LocalSendManager from '@/components/localsend/LocalSendManager';
+import DevicePickerDialog from '@/components/localsend/DevicePickerDialog';
 import IntegrationsPanel from '@/components/settings/IntegrationsPanel';
 import { DEFAULT_SYSTEM_SETTINGS } from '@/services/constants';
 import { isLocalSendEnabled } from '@/services/localsend/devicePrefs';
+import { useLibraryStore } from '@/store/libraryStore';
 import { useLocalSendStore } from '@/store/localsendStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { eventDispatcher } from '@/utils/event';
 
 const ENABLED_KEY = 'readest-localsend-enabled';
 
@@ -104,6 +117,31 @@ const book: Book = {
 
 const noop = () => {};
 const done = async () => true;
+
+const shelf = (handleSetSelectMode: (selectMode: boolean) => void = noop) => (
+  <Bookshelf
+    libraryBooks={[book]}
+    isSelectMode
+    isSelectAll={false}
+    isSelectNone={false}
+    onScrollerRef={noop}
+    handleImportBooks={noop}
+    handleBookDownload={done}
+    handleBookUpload={done}
+    handleBookDelete={done}
+    handleBookPurge={done}
+    handleBookDeleteLocalCopy={done}
+    handleSetSelectMode={handleSetSelectMode}
+    handleShowDetailsBook={noop}
+    handleLibraryNavigation={noop}
+    handlePushLibrary={async () => {}}
+    booksTransferProgress={{}}
+    contentSearch={null}
+    onSearchContents={noop}
+  />
+);
+
+const ASK = 'Enable Nearby BookDrop in Settings to send books.';
 
 const mount = async (ui: React.ReactElement) => {
   await act(async () => {
@@ -221,29 +259,60 @@ describe('sending to a nearby device while BookDrop is off', () => {
   });
 
   it('is offered in select mode', async () => {
-    await mount(
-      <Bookshelf
-        libraryBooks={[book]}
-        isSelectMode
-        isSelectAll={false}
-        isSelectNone={false}
-        onScrollerRef={noop}
-        handleImportBooks={noop}
-        handleBookDownload={done}
-        handleBookUpload={done}
-        handleBookDelete={done}
-        handleBookPurge={done}
-        handleBookDeleteLocalCopy={done}
-        handleSetSelectMode={noop}
-        handleShowDetailsBook={noop}
-        handleLibraryNavigation={noop}
-        handlePushLibrary={async () => {}}
-        booksTransferProgress={{}}
-        contentSearch={null}
-        onSearchContents={noop}
-      />,
-    );
+    await mount(shelf());
     await waitFor(() => expect(mocks.selectActions).toHaveBeenCalled());
     expect(mocks.selectActions.mock.lastCall![0].sendNearbyEnabled).toBe(true);
+  });
+
+  it('asks at once, with nothing prepared', async () => {
+    await mount(<LocalSendManager />);
+    for (const asPack of [true, false]) {
+      await act(async () => {
+        await eventDispatcher.dispatch('localsend-send-books', {
+          books: [book, { ...book, hash: 'hash-2' }],
+          asPack,
+          collectionName: 'Series',
+        });
+      });
+    }
+
+    expect(await screen.findByText(ASK)).toBeTruthy();
+    expect(mocks.createCollectionPack).not.toHaveBeenCalled();
+    expect(mocks.resolveBookSendFile).not.toHaveBeenCalled();
+  });
+
+  it('keeps the selection', async () => {
+    useLibraryStore.getState().setSelectedBooks([book.hash]);
+    const setSelectMode = vi.fn();
+    await mount(
+      <>
+        <LocalSendManager />
+        {shelf(setSelectMode)}
+      </>,
+    );
+    await waitFor(() => expect(mocks.selectActions).toHaveBeenCalled());
+
+    await act(async () => {
+      mocks.selectActions.mock.lastCall![0].onSendNearby!();
+    });
+
+    expect(await screen.findByText(ASK)).toBeTruthy();
+    expect(setSelectMode).not.toHaveBeenCalled();
+    expect(useLibraryStore.getState().selectedBooks).toEqual(new Set([book.hash]));
+  });
+});
+
+describe('the device picker', () => {
+  const KEEP_ON = 'Keep this screen on so nearby devices can find you.';
+
+  it('asks to keep the screen on only while BookDrop runs', async () => {
+    await mount(<DevicePickerDialog files={[]} onClose={noop} />);
+    expect(screen.getByText(ASK)).toBeTruthy();
+    expect(screen.queryByText(KEEP_ON)).toBeNull();
+
+    await act(async () => {
+      useLocalSendStore.setState({ status: { running: true, alias: 'Test' } as never });
+    });
+    expect(screen.getByText(KEEP_ON)).toBeTruthy();
   });
 });

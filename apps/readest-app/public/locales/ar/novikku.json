@@ -87,5 +87,6 @@
   "Custom styles saved with {{count}} books_many": "أنماط مخصّصة محفوظة مع {{count}} كتابًا",
   "Custom styles saved with {{count}} books_other": "أنماط مخصّصة محفوظة مع {{count}} كتاب",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "يمكنه تحميل الصور والخطوط من الإنترنت، وقد يرسل ما هو معروض على الشاشة",
-  "A book's settings on this device could not be read, so nothing was restored.": "تعذرت قراءة إعدادات أحد الكتب على هذا الجهاز، لذلك لم يُستعَد أي شيء."
+  "A book's settings on this device could not be read, so nothing was restored.": "تعذرت قراءة إعدادات أحد الكتب على هذا الجهاز، لذلك لم يُستعَد أي شيء.",
+  "Available": "متاح"
 }

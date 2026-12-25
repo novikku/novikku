@@ -71,5 +71,6 @@
   "Custom styles saved with {{count}} books_one": "Kiểu tùy chỉnh lưu cùng {{count}} cuốn sách",
   "Custom styles saved with {{count}} books_other": "Kiểu tùy chỉnh lưu cùng {{count}} cuốn sách",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "Có thể tải hình ảnh và phông chữ từ internet, và có thể gửi ra ngoài những gì đang hiển thị trên màn hình",
-  "A book's settings on this device could not be read, so nothing was restored.": "Không đọc được cài đặt của một cuốn sách trên thiết bị này nên không có gì được khôi phục."
+  "A book's settings on this device could not be read, so nothing was restored.": "Không đọc được cài đặt của một cuốn sách trên thiết bị này nên không có gì được khôi phục.",
+  "Available": "Khả dụng"
 }

@@ -31,6 +31,7 @@ import { useAppRouter } from '@/hooks/useAppRouter';
 import { useEnv } from '@/context/EnvContext';
 import { useAuth } from '@/context/AuthContext';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useNvkTranslation } from '@/novikku/i18n';
 import { useQuotaStats } from '@/hooks/useQuotaStats';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useCustomOPDSStore } from '@/store/customOPDSStore';
@@ -135,6 +136,9 @@ type SubPage =
  */
 const IntegrationsPanel: React.FC = () => {
   const _ = useTranslation();
+  // NVK -->
+  const _nvk = useNvkTranslation();
+  // NVK <--
   const router = useAppRouter();
   const { envConfig, appService } = useEnv();
   const { user } = useAuth();
@@ -1029,7 +1033,13 @@ const IntegrationsPanel: React.FC = () => {
               <CloudProviderRow
                 icon={RiAppleLine}
                 title={_('iCloud')}
-                status={icloudStatus}
+                /* NVK --> */
+                // status={icloudStatus}
+                // Reachable but never turned on: nothing was "configured".
+                status={
+                  !settings.icloud?.enabled && icloudAvailable ? _nvk('Available') : icloudStatus
+                }
+                /* NVK <-- */
                 badge={premiumBadge}
                 checked={!!settings.icloud?.enabled}
                 canToggle={canToggleCloudProvider({

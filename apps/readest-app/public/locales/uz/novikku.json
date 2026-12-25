@@ -71,5 +71,6 @@
   "Custom styles saved with {{count}} books_one": "{{count}} ta kitob bilan saqlangan maxsus uslublar",
   "Custom styles saved with {{count}} books_other": "{{count}} ta kitob bilan saqlangan maxsus uslublar",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "Internetdan rasm va shriftlarni yuklashi hamda ekrandagi maʼlumotlarni tashqariga yuborishi mumkin",
-  "A book's settings on this device could not be read, so nothing was restored.": "Ushbu qurilmadagi kitob sozlamalarini oʻqib boʻlmadi, shu sababli hech narsa tiklanmadi."
+  "A book's settings on this device could not be read, so nothing was restored.": "Ushbu qurilmadagi kitob sozlamalarini oʻqib boʻlmadi, shu sababli hech narsa tiklanmadi.",
+  "Available": "Mavjud"
 }

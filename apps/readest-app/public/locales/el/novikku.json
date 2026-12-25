@@ -71,5 +71,6 @@
   "Custom styles saved with {{count}} books_one": "Προσαρμοσμένα στυλ αποθηκευμένα με {{count}} βιβλίο",
   "Custom styles saved with {{count}} books_other": "Προσαρμοσμένα στυλ αποθηκευμένα με {{count}} βιβλία",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "Μπορεί να φορτώνει εικόνες και γραμματοσειρές από το διαδίκτυο και να στέλνει έξω ό,τι εμφανίζεται στην οθόνη",
-  "A book's settings on this device could not be read, so nothing was restored.": "Δεν ήταν δυνατή η ανάγνωση των ρυθμίσεων ενός βιβλίου σε αυτήν τη συσκευή, γι’ αυτό δεν έγινε καμία επαναφορά."
+  "A book's settings on this device could not be read, so nothing was restored.": "Δεν ήταν δυνατή η ανάγνωση των ρυθμίσεων ενός βιβλίου σε αυτήν τη συσκευή, γι’ αυτό δεν έγινε καμία επαναφορά.",
+  "Available": "Διαθέσιμο"
 }

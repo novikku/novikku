@@ -71,5 +71,6 @@
   "Custom styles saved with {{count}} books_one": "Eigene Stile, mit {{count}} Buch gespeichert",
   "Custom styles saved with {{count}} books_other": "Eigene Stile, mit {{count}} Büchern gespeichert",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "Kann Bilder und Schriften aus dem Internet laden und Bildschirminhalte nach außen senden",
-  "A book's settings on this device could not be read, so nothing was restored.": "Die Einstellungen eines Buches auf diesem Gerät konnten nicht gelesen werden, daher wurde nichts wiederhergestellt."
+  "A book's settings on this device could not be read, so nothing was restored.": "Die Einstellungen eines Buches auf diesem Gerät konnten nicht gelesen werden, daher wurde nichts wiederhergestellt.",
+  "Available": "Verfügbar"
 }

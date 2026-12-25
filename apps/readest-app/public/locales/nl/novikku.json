@@ -71,5 +71,6 @@
   "Custom styles saved with {{count}} books_one": "Eigen stijlen opgeslagen bij {{count}} boek",
   "Custom styles saved with {{count}} books_other": "Eigen stijlen opgeslagen bij {{count}} boeken",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "Kan afbeeldingen en lettertypen van internet laden en zou kunnen versturen wat op het scherm staat",
-  "A book's settings on this device could not be read, so nothing was restored.": "De instellingen van een boek op dit apparaat konden niet worden gelezen, daarom is er niets hersteld."
+  "A book's settings on this device could not be read, so nothing was restored.": "De instellingen van een boek op dit apparaat konden niet worden gelezen, daarom is er niets hersteld.",
+  "Available": "Beschikbaar"
 }

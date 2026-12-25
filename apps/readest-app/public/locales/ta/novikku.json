@@ -71,5 +71,6 @@
   "Custom styles saved with {{count}} books_one": "{{count}} புத்தகத்துடன் சேமித்த தனிப்பயன் நடைகள்",
   "Custom styles saved with {{count}} books_other": "{{count}} புத்தகங்களுடன் சேமித்த தனிப்பயன் நடைகள்",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "இணையத்திலிருந்து படங்களையும் எழுத்துருக்களையும் ஏற்றலாம், மேலும் திரையில் உள்ளதை வெளியே அனுப்பக்கூடும்",
-  "A book's settings on this device could not be read, so nothing was restored.": "இந்தச் சாதனத்தில் ஒரு புத்தகத்தின் அமைப்புகளைப் படிக்க முடியவில்லை, எனவே எதுவும் மீட்டமைக்கப்படவில்லை."
+  "A book's settings on this device could not be read, so nothing was restored.": "இந்தச் சாதனத்தில் ஒரு புத்தகத்தின் அமைப்புகளைப் படிக்க முடியவில்லை, எனவே எதுவும் மீட்டமைக்கப்படவில்லை.",
+  "Available": "கிடைக்கிறது"
 }

@@ -71,5 +71,6 @@
   "Custom styles saved with {{count}} books_one": "{{count}} წიგნთან შენახული მორგებული სტილები",
   "Custom styles saved with {{count}} books_other": "{{count}} წიგნთან შენახული მორგებული სტილები",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "შეუძლია სურათებისა და შრიფტების ჩატვირთვა ინტერნეტიდან და შესაძლოა გარეთ გააგზავნოს ის, რაც ეკრანზეა",
-  "A book's settings on this device could not be read, so nothing was restored.": "ამ მოწყობილობაზე ერთი წიგნის პარამეტრები ვერ წაიკითხა, ამიტომ არაფერი აღდგენილა."
+  "A book's settings on this device could not be read, so nothing was restored.": "ამ მოწყობილობაზე ერთი წიგნის პარამეტრები ვერ წაიკითხა, ამიტომ არაფერი აღდგენილა.",
+  "Available": "ხელმისაწვდომი"
 }

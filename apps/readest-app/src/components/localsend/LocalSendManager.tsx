@@ -238,6 +238,14 @@ const LocalSendManager: React.FC = () => {
       };
       if (!books?.length) return;
 
+      // NVK -->
+      // Off: the picker only asks to turn it on, so prepare nothing for it.
+      if (!isLocalSendEnabled()) {
+        setSendFiles([]);
+        return;
+      }
+      // NVK <--
+
       if (asPack) {
         try {
           const result = await createCollectionPack(appService, books, collectionName);

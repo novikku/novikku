@@ -71,5 +71,6 @@
   "Custom styles saved with {{count}} books_one": "{{count}} kitapla kaydedilen özel stiller",
   "Custom styles saved with {{count}} books_other": "{{count}} kitapla kaydedilen özel stiller",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "İnternetten resim ve yazı tipi yükleyebilir ve ekrandakileri dışarıya gönderebilir",
-  "A book's settings on this device could not be read, so nothing was restored.": "Bu cihazdaki bir kitabın ayarları okunamadığı için hiçbir şey geri yüklenmedi."
+  "A book's settings on this device could not be read, so nothing was restored.": "Bu cihazdaki bir kitabın ayarları okunamadığı için hiçbir şey geri yüklenmedi.",
+  "Available": "Kullanılabilir"
 }

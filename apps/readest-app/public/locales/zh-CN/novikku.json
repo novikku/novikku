@@ -67,5 +67,6 @@
   "Novikku opens links from other apps only over https": "Novikku 仅通过 https 打开来自其他应用的链接",
   "Custom styles saved with {{count}} books_other": "随 {{count}} 本书保存的自定义样式",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "可能从互联网加载图片和字体，并可能将屏幕上的内容发送出去",
-  "A book's settings on this device could not be read, so nothing was restored.": "无法读取本设备上某本书的设置，因此未恢复任何内容。"
+  "A book's settings on this device could not be read, so nothing was restored.": "无法读取本设备上某本书的设置，因此未恢复任何内容。",
+  "Available": "可用"
 }

@@ -75,5 +75,6 @@
   "Custom styles saved with {{count}} books_many": "Estilos personalizados guardados con {{count}} de libros",
   "Custom styles saved with {{count}} books_other": "Estilos personalizados guardados con {{count}} libros",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "Puede cargar imágenes y fuentes de internet, y podría enviar fuera lo que aparece en pantalla",
-  "A book's settings on this device could not be read, so nothing was restored.": "No se pudieron leer los ajustes de un libro en este dispositivo, así que no se ha restaurado nada."
+  "A book's settings on this device could not be read, so nothing was restored.": "No se pudieron leer los ajustes de un libro en este dispositivo, así que no se ha restaurado nada.",
+  "Available": "Disponible"
 }
