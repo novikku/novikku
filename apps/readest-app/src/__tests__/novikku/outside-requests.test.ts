@@ -13,6 +13,7 @@ vi.mock('@/services/environment', async (importOriginal) => ({
 
 import { probeAuth } from '@/app/opds/utils/opdsReq';
 import { buildOpdsAudioUrl } from '@/services/opds/audioStream';
+import { buildAbsMediaUrl } from '@/utils/audiobook';
 import { tlsFetch } from '@/utils/tls';
 
 const READEST = 'https://web.readest.com/opds/track.mp3';
@@ -42,5 +43,29 @@ describe('a catalogue that names a Readest address', () => {
     );
     await expect(tlsFetch(httpFetch, 'https://example.com/a', {}, false)).rejects.toThrow(REFUSED);
     expect(requested()).toEqual(['https://example.com/a']);
+  });
+});
+
+describe('the media address of an Audiobookshelf server', () => {
+  const media = (url: string, path: string) =>
+    buildAbsMediaUrl({ url, accessToken: 'TOKEN' }, path);
+
+  it.each([
+    '@other.example/a.mp3',
+    '.other.example/a.mp3',
+    ':8443/a.mp3',
+    ':x@other.example/a.mp3',
+    'https://other.example/a.mp3',
+  ])('is refused when the server names %s', (path) => {
+    expect(() => media('https://abs.example', path)).toThrow(/outside itself/);
+  });
+
+  it.each([
+    ['https://abs.example/', '/api/items/1/file/2', 'https://abs.example/api/items/1/file/2'],
+    ['http://192.168.1.5:13378', '/s/item/1/a b.mp3', 'http://192.168.1.5:13378/s/item/1/a b.mp3'],
+    ['https://home.example/abs', '/api/1', 'https://home.example/abs/api/1'],
+    ['https://abs.example', '//other.example/a', 'https://abs.example//other.example/a'],
+  ])('is on the server: %s with %s', (url, path, address) => {
+    expect(media(url, path)).toBe(`${address}?token=TOKEN`);
   });
 });
