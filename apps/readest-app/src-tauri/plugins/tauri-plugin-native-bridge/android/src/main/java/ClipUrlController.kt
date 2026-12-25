@@ -18,6 +18,7 @@ import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -30,6 +31,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import app.tauri.annotation.InvokeArg
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 import java.lang.ref.WeakReference
 
 /**
@@ -55,6 +57,10 @@ class ClipUrlArgs {
     var signInHint: String? = null
     var captureLabel: String? = null
     var cancelLabel: String? = null
+    // NVK -->
+    // For a clip that a link from outside the app started.
+    var httpsOnly: Boolean? = null
+    // NVK <--
 }
 
 /**
@@ -149,6 +155,9 @@ class ClipUrlController(
     private var completed = false
     private var settled = false
     private val timeoutRunnable = Runnable { onTimeout() }
+    // NVK -->
+    private val addresses = NvkPublicAddress(httpsOnly = args.httpsOnly == true)
+    // NVK <--
 
     fun show() {
         val urlStr = args.url
@@ -305,6 +314,31 @@ class ClipUrlController(
         cookies.setAcceptThirdPartyCookies(wv, true)
 
         wv.webViewClient = object : WebViewClient() {
+            // NVK -->
+            private fun refuses(request: WebResourceRequest): Boolean {
+                val refusal = addresses.refusal(request.url.scheme, request.url.host) ?: return false
+                if (request.isForMainFrame) {
+                    mainHandler.post { finish(ClipUrlResult.Failure(refusal)) }
+                }
+                return true
+            }
+
+            // Every navigation but the first, redirects included.
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
+                refuses(request)
+
+            // What the page itself asks for, before its redirects. Not on the main thread.
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
+                if (refuses(request)) {
+                    WebResourceResponse(
+                        "text/plain", "utf-8", 403, "Forbidden", emptyMap(),
+                        ByteArrayInputStream(ByteArray(0)),
+                    )
+                } else {
+                    null
+                }
+
+            // NVK <--
             override fun onPageFinished(view: WebView?, url: String?) {
                 // Interactive capture is user-driven: the page keeps
                 // navigating (login redirects) until Capture is tapped.

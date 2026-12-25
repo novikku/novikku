@@ -57,6 +57,14 @@
   "Finishing the restore. It can no longer be cancelled.": "སླར་གསོ་མཇུག་སྒྲིལ་བཞིན་པ། ད་ནི་འདོར་མི་ཐུབ།",
   "This backup is damaged and can't be restored.": "གྲབས་ཉར་འདི་སྐྱོན་ཤོར་བས་སླར་གསོ་བྱེད་མི་ཐུབ།",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "གྲབས་ཉར་ནང་ཡིག་ཆ་སྐྱོན་ཤོར་བས་དཔེ་དེབ་ {{count}} ཆ་ཚང་སླར་གསོ་མ་ཐུབ། ཡིག་ཆ་དེ་དག་བྲིས་མེད།",
+  "Save this page to your library?": "ཤོག་ངོས་འདི་ཁྱེད་ཀྱི་དཔེ་མཛོད་དུ་ཉར་རམ།",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "ཉེར་སྤྱོད་གཞན་ཞིག་གམ་དྲ་ངོས་ཤིག་གིས་སྦྲེལ་ཐག་འདི་བསྐུར་བྱུང་། ཤོག་ངོས་ཉར་བར་ Novikku ཡིས་དེ་ཁ་ཕྱེ་ངེས།",
+  "Save page": "ཤོག་ངོས་ཉར་བ།",
+  "Novikku does not open addresses on a private network": "Novikku ཡིས་སྒེར་གྱི་དྲ་རྒྱའི་ས་གནས་ཁ་མི་ཕྱེ།",
+  "Open image": "པར་རིས་ཁ་ཕྱེ།",
+  "feeds on a private network": "སྒེར་གྱི་དྲ་རྒྱའི་ནང་གི་ཕྱི་དྲིལ།",
+  "The address of this page could not be found": "ཤོག་ངོས་འདིའི་ས་གནས་རྙེད་མ་བྱུང་།",
+  "Novikku opens links from other apps only over https": "Novikku ཡིས་ཉེར་སྤྱོད་གཞན་གྱི་སྦྲེལ་ཐག་ https བརྒྱུད་ནས་མ་གཏོགས་ཁ་མི་ཕྱེ།",
   "Custom styles saved with {{count}} books_other": "དཔེ་དེབ་ {{count}} དང་མཉམ་དུ་ཉར་བའི་རང་བཟོས་བཟོ་ལྟ།",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "དྲ་རྒྱ་ནས་པར་རིས་དང་ཡིག་གཟུགས་ལེན་ཐུབ་པ་དང་། བརྙན་ཤེལ་སྟེང་གི་ནང་དོན་ཕྱི་རོལ་དུ་གཏོང་སྲིད།"
 }

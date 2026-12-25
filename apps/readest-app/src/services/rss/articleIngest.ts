@@ -12,6 +12,7 @@ import type { SystemSettings } from '@/types/settings';
 import type { Book } from '@/types/book';
 import type { RssFeed, RssFeedItem } from '@/types/rss';
 import { assertNotReadestLink } from '@/novikku/readestHosts';
+import { clipError } from '@/novikku/clipErrors';
 
 const MIN_FEED_CONTENT = 200;
 
@@ -94,7 +95,11 @@ export async function handleOpenArticle(
     await deps.updateBooks([book]);
     deps.markRead();
     deps.navigate(book.hash);
-  } catch (err) {
+    // NVK -->
+    // } catch (err) {
+  } catch (raw) {
+    const err = clipError(raw);
+    // NVK <--
     deps.onError(err instanceof Error ? err.message : String(err));
   }
 }

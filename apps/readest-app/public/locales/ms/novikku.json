@@ -57,6 +57,14 @@
   "Finishing the restore. It can no longer be cancelled.": "Menyelesaikan pemulihan. Ia tidak boleh dibatalkan lagi.",
   "This backup is damaged and can't be restored.": "Sandaran ini rosak dan tidak boleh dipulihkan.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} buku tidak dapat dipulihkan sepenuhnya kerana failnya dalam sandaran rosak. Fail tersebut tidak ditulis.",
+  "Save this page to your library?": "Simpan halaman ini ke pustaka anda?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "Aplikasi lain atau halaman web menghantar pautan ini. Novikku akan membukanya untuk menyimpan halaman.",
+  "Save page": "Simpan halaman",
+  "Novikku does not open addresses on a private network": "Novikku tidak membuka alamat pada rangkaian peribadi",
+  "Open image": "Buka imej",
+  "feeds on a private network": "suapan pada rangkaian peribadi",
+  "The address of this page could not be found": "Alamat halaman ini tidak ditemui",
+  "Novikku opens links from other apps only over https": "Novikku hanya membuka pautan daripada aplikasi lain melalui https",
   "Custom styles saved with {{count}} books_other": "Gaya tersuai yang disimpan bersama {{count}} buku",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "Boleh memuatkan gambar dan fon dari internet, dan mungkin menghantar keluar apa yang dipaparkan pada skrin"
 }

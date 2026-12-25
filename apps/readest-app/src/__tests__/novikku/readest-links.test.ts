@@ -36,6 +36,7 @@ vi.mock('@/services/send/conversion/conversionWorker', () => ({
 }));
 
 import { useClipUrlIngress } from '@/hooks/useClipUrlIngress';
+import { useOutsideClips } from '@/novikku/outsideClips';
 import { isReadestLink } from '@/novikku/readestHosts';
 import { assertNovelUrlAllowed } from '@/services/novel/renderNovelPage';
 import { openFeedArticle, type OpenFeedArticleParams } from '@/services/rss/articleIngest';
@@ -66,6 +67,9 @@ const OTHERS = [
   'https://web.readest.com.example.com/article',
   'https://notreadest.com/article',
 ];
+
+// The user says yes to every link from outside (`outside-clip.test.tsx` asks).
+useOutsideClips.subscribe(({ waiting }) => waiting[0]?.answer(true));
 
 type Pending = { __readestOnShareExtensionPending: (saves: { url: string }[]) => boolean };
 const toasts: { type: string; message: string }[] = [];

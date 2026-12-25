@@ -1,6 +1,7 @@
 import type { BookMetadata } from '@/libs/document';
 import type { ABSServer } from '@/types/audiobookshelf';
 import type { Book } from '@/types/book';
+import { assertSameOrigin } from '@/novikku/sameOrigin';
 
 /** Scheme prefix for the synthetic filePath of an ABS streaming audiobook. */
 export const ABS_FILE_SCHEME = 'abs://';
@@ -111,6 +112,9 @@ export const buildAbsMediaUrl = (
   contentPath: string,
 ): string => {
   const base = server.url.replace(/\/+$/, '');
+  // NVK -->
+  assertSameOrigin(`${base}${contentPath}`, base);
+  // NVK <--
   const separator = contentPath.includes('?') ? '&' : '?';
   // Encode the token: a `+`, `&`, or `#` in a non-JWT access token would
   // otherwise be reparsed as query syntax and the media request fail auth.

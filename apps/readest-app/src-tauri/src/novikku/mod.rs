@@ -10,12 +10,15 @@ mod accepted_index;
 pub mod backup_entries;
 #[cfg(nvk_installer)]
 pub mod install;
+#[cfg(any(desktop, target_os = "ios"))]
+pub mod log_link;
 #[cfg(nvk_updater)]
 mod platform;
 #[cfg(test)]
 #[allow(dead_code)]
 mod portable_flag;
 pub mod program_folder;
+pub mod public_address;
 #[cfg(nvk_updater)]
 pub mod release_index;
 #[cfg(nvk_updater)]

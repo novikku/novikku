@@ -13,7 +13,8 @@ export type LeftOut =
   | 'patternRules'
   | 'connections'
   | 'sending'
-  | 'networkPaths';
+  | 'networkPaths'
+  | 'privateFeeds';
 
 export const isObject = (value: unknown): value is Loose =>
   typeof value === 'object' && value !== null && !Array.isArray(value);

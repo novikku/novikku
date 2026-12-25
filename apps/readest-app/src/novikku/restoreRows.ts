@@ -1,4 +1,5 @@
 /** The fields of a restored library row (P0-16). */
+import { isStrangePrivateFeed } from './restoreFeeds';
 import { cutRowTexts } from './restoreText';
 import { isObject, type LeftOut, type Loose, putBack } from './restoreValues';
 
@@ -171,6 +172,7 @@ const isRemote = (address: unknown) => {
 
 /** The row as it may be restored over `own`, or null without a title or a format. */
 export function cleanRow(book: Loose, own: Loose | undefined, leftOut: Set<LeftOut>): Loose | null {
+  if (isStrangePrivateFeed(book, own, leftOut)) return null;
   const row: Loose = { ...book };
   if (!text(row['title']) || !FORMATS.includes(row['format'] as string)) return null;
   dropWrong(row, ROW);
