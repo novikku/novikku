@@ -4,11 +4,11 @@ import { isTauriAppPlatform } from '@/services/environment';
 import { parseFeed } from './feedParser';
 import { discoverFeedUrls } from './feedDiscovery';
 import type { ParsedFeed } from '@/types/rss';
-import { assertNotReadestLink } from '@/novikku/readestHosts';
+import { assertFetchAllowed } from './feedGuardedFetch';
 
 export async function fetchFeedText(url: string): Promise<string> {
   // NVK -->
-  assertNotReadestLink(url);
+  assertFetchAllowed(url);
   // NVK <--
   const doFetch = isTauriAppPlatform() ? tauriFetch : window.fetch;
   const target = !isTauriAppPlatform() && needsProxy(url) ? getProxiedURL(url) : url;

@@ -13,6 +13,7 @@ vi.mock('@/services/environment', async (importOriginal) => ({
 
 import { probeAuth } from '@/app/opds/utils/opdsReq';
 import { buildOpdsAudioUrl } from '@/services/opds/audioStream';
+import { fetchAndParseFeed, fetchFeedText } from '@/services/rss/feedClient';
 import { buildAbsMediaUrl } from '@/utils/audiobook';
 import { tlsFetch } from '@/utils/tls';
 
@@ -67,5 +68,25 @@ describe('the media address of an Audiobookshelf server', () => {
     ['https://abs.example', '//other.example/a', 'https://abs.example//other.example/a'],
   ])('is on the server: %s with %s', (url, path, address) => {
     expect(media(url, path)).toBe(`${address}?token=TOKEN`);
+  });
+});
+
+describe('a feed', () => {
+  it.each([
+    'http://192.168.1.1/feed',
+    'http://127.0.0.1:8080/',
+    'http://nas.local/rss',
+    'file:///a',
+  ])('is not asked for at %s', async (url) => {
+    await expect(fetchFeedText(url)).rejects.toThrow(/Blocked/);
+    expect(requested()).toEqual([]);
+  });
+
+  it('is not asked for at a private address that a page names', async () => {
+    const page =
+      '<!doctype html><link rel="alternate" type="application/rss+xml" href="http://10.0.0.1/feed">';
+    httpFetch.mockImplementation(async () => new Response(page));
+    await expect(fetchAndParseFeed('https://example.com/')).rejects.toThrow(/Blocked/);
+    expect(requested()).toEqual(['https://example.com/']);
   });
 });
