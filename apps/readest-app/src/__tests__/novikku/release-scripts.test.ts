@@ -170,6 +170,137 @@ describe('nvk-release-manifest.mjs', () => {
   });
 });
 
+describe('nvk-release-manifest.mjs check, before anything is signed', () => {
+  // The files of the manifest and the dmg, none signed yet.
+  const names = [...new Set(Object.values(FILES)), 'universal.dmg'].map(
+    (suffix) => `Novikku_${VERSION}_${suffix}`,
+  );
+  const release = (change: Record<string, string | undefined> = {}) => {
+    const given = { ...Object.fromEntries(names.map((name) => [name, 'PK bytes'])), ...change };
+    return dir(
+      Object.fromEntries(
+        Object.entries(given).flatMap(([name, text]) =>
+          text === undefined ? [] : [[`r/${name}`, text]],
+        ),
+      ),
+    );
+  };
+  const check = (root: string) =>
+    run('nvk-release-manifest.mjs', ['check', VERSION, join(root, 'r')]);
+
+  it('passes exactly the files of a release', () => {
+    const result = check(release());
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+  });
+
+  it.each([
+    ['a file more', { 'index.json': 'x' }, 'index.json'],
+    ['a hidden file more', { '.index': 'x' }, '.index'],
+    ['a signature that a build made', { [`${names[0]}.sig`]: 'x' }, '.sig'],
+    ['a file less', { [names[0]!]: undefined }, names[0]!],
+  ])('refuses %s', (_what, change, said) => {
+    const { status, stderr } = check(release(change));
+    expect(status).toBe(1);
+    expect(stderr).toContain(said);
+  });
+
+  // The index and the update files are signed with one key.
+  const start = readFileSync(join(APP, 'src-tauri/src/novikku/release_index.rs'), 'utf8')
+    .match(/const INDEX_START: &\[u8\] = b"(.*)";/)![1]!
+    .replaceAll('\\n', '\n')
+    .replaceAll('\\"', '"');
+
+  it.each([
+    ['an index', fixture('index.json.txt')],
+    ['what the app takes for the start of one', start],
+    ['an index after a mark and blank lines', `\uFEFF \r\n\t${start}`],
+    ['nothing but blanks', ' '.repeat(5000)],
+  ])('refuses %s under an expected name', (_what, text) => {
+    expect(start.startsWith('{')).toBe(true);
+    const name = names.at(-2)!;
+    const { status, stderr } = check(release({ [name]: text }));
+    expect(status).toBe(1);
+    expect(stderr).toContain(name);
+  });
+});
+
+describe('nvk-release-plan.mjs protected', () => {
+  const environment = (change: Record<string, unknown> = {}) =>
+    JSON.stringify({
+      name: 'release',
+      protection_rules: [{ type: 'required_reviewers', reviewers: [{ type: 'User' }] }],
+      deployment_branch_policy: { protected_branches: false, custom_branch_policies: true },
+      ...change,
+    });
+  const check = (env: string, status: string) => {
+    const root = dir({ 'e.json': env, 'c.json': JSON.stringify({ status }) });
+    return run('nvk-release-plan.mjs', ['protected', join(root, 'e.json'), join(root, 'c.json')]);
+  };
+
+  it.each(['identical', 'behind'])('passes a protected environment and a %s commit', (status) => {
+    const result = check(environment(), status);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+  });
+
+  it.each([
+    ['no rule at all', environment({ protection_rules: [] }), 'identical', 'reviewer'],
+    [
+      'a rule with no reviewer',
+      environment({ protection_rules: [{ type: 'required_reviewers', reviewers: [] }] }),
+      'identical',
+      'reviewer',
+    ],
+    [
+      'any branch or tag',
+      environment({ deployment_branch_policy: null }),
+      'identical',
+      'tag policy',
+    ],
+    ['another answer', '{"message":"Not Found"}', 'identical', 'reviewer'],
+    ['a commit ahead of main', environment(), 'ahead', 'main'],
+    ['a commit beside main', environment(), 'diverged', 'main'],
+  ])('stops with %s', (_what, env, status, said) => {
+    const result = check(env, status);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(said);
+  });
+});
+
+describe('nvk-release-plan.mjs index', () => {
+  const index = JSON.stringify({
+    serial: 7,
+    releases: [{ version: '0.1.1' }, { version: '0.2.0' }],
+  });
+  const check = (version: string, noted: string) => {
+    const root = dir({ 'index.json': index, serial: noted });
+    return run('nvk-release-plan.mjs', [
+      'index',
+      version,
+      join(root, 'index.json'),
+      join(root, 'serial'),
+    ]);
+  };
+
+  it('prints the serial for a version above all, with the noted serial', () => {
+    const result = check('0.2.1', '7\n');
+    expect(result.stderr).toBe('');
+    expect(result.stdout).toBe('7\n');
+  });
+
+  it.each([
+    ['the newest listed', '0.2.0', '7', 'above'],
+    ['one below the newest', '0.1.2', '7', 'above'],
+    ['another noted serial', '0.2.1', '6', 'release-serial'],
+    ['no noted serial', '0.2.1', '', 'release-serial'],
+  ])('stops with %s', (_what, version, noted, said) => {
+    const result = check(version, noted);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(said);
+  });
+});
+
 describe('nvk-release-notes.mjs', () => {
   const notes = JSON.stringify({ '0.1.1': ['Fix <this> & that', 'Another'] });
   const XML = `  <releases>

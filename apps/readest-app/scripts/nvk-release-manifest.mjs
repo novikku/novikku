@@ -4,6 +4,12 @@
  * arguments for scripts/nvk-release-index.mjs:
  *
  *   node scripts/nvk-release-manifest.mjs <version> <dir> <latest.json> <notes.json>
+ *   node scripts/nvk-release-manifest.mjs check <version> <dir>
+ *
+ * `check` runs before anything is signed. <dir> must hold the files of a release
+ * and nothing else: the build jobs that made them run other people's code, and
+ * whatever the updater key signs, the apps take. The release index is signed with
+ * the same key, so a file that starts like one (with `{`) is refused.
  *
  * <dir> holds the files as they were published, each with its .sig: give a
  * download of the release, so that the hashes are of what people get. There is
@@ -11,7 +17,16 @@
  * which release.yml builds; a missing file stops the release.
  */
 import { createHash } from 'node:crypto';
-import { createReadStream, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  createReadStream,
+  existsSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  readSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { notesOf } from './nvk-release-notes.mjs';
 
@@ -43,10 +58,42 @@ const sha256 = async (file) => {
   return hash.digest('hex');
 };
 
-const [version, dir, out, notes] = process.argv.slice(2);
-try {
+const namesOf = (version) =>
+  Object.entries(FILES).map(([key, end]) => [key, `Novikku_${version}_${end}`]);
+
+/** Whether a file starts like JSON, after a byte order mark and blanks, or is blank. */
+const startsLikeAnIndex = (file) => {
+  const head = Buffer.alloc(4096);
+  const handle = openSync(file, 'r');
+  try {
+    const length = readSync(handle, head, 0, head.length, 0);
+    const text = head.toString('utf8', 0, length).replace(/^\s+/, '');
+    return !text || text.startsWith('{');
+  } finally {
+    closeSync(handle);
+  }
+};
+
+const check = (version, dir) => {
+  const expected = new Set([
+    ...namesOf(version).map(([, name]) => name),
+    `Novikku_${version}_universal.dmg`,
+  ]);
+  const found = readdirSync(dir, { withFileTypes: true });
+  const extra = found.filter((entry) => !entry.isFile() || !expected.has(entry.name));
+  const missing = [...expected].filter((name) => !found.some((entry) => entry.name === name));
+  const problems = [
+    ...(extra.length ? [`not of the release: ${extra.map(({ name }) => name).join(', ')}`] : []),
+    ...(missing.length ? [`the release lacks ${missing.join(', ')}`] : []),
+  ];
+  if (problems.length) throw new Error(problems.join('; '));
+  const indexes = [...expected].filter((name) => startsLikeAnIndex(join(dir, name)));
+  if (indexes.length) throw new Error(`starts like a release index: ${indexes.join(', ')}`);
+};
+
+const write = async (version, dir, out, notes) => {
   if (!notes) throw new Error('usage: <version> <dir> <latest.json> <notes.json>');
-  const names = Object.entries(FILES).map(([key, end]) => [key, `Novikku_${version}_${end}`]);
+  const names = namesOf(version);
   const missing = names
     .flatMap(([, name]) => [name, `${name}.sig`])
     .filter((name) => !existsSync(join(dir, name)));
@@ -68,6 +115,12 @@ try {
   };
   writeFileSync(out, `${JSON.stringify(manifest, null, 2)}\n`);
   console.log(hashes.join('\n'));
+};
+
+const args = process.argv.slice(2);
+try {
+  if (args[0] === 'check') check(args[1], args[2]);
+  else await write(...args);
 } catch (error) {
   console.error(`nvk-release-manifest: ${error.message}`);
   process.exitCode = 1;

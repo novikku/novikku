@@ -64,7 +64,7 @@ jobs:
       - uses: ./.github/actions/nvk-setup
         with:
           targets: aarch64-linux-android
-          cache-key: nvk-android
+          cache-key: nvk-android-${{ matrix.channel }}
           android: 'true'
       - name: build the APK
         env:

@@ -772,7 +772,6 @@ describe('the release', () => {
     'HAS_ANDROID_KEY',
     'HAS_ANDROID_ALIAS',
     'HAS_ANDROID_PASSWORD',
-    'HAS_LAST_SERIAL',
   ];
   const gate = () =>
     stepsOf(publish()).findIndex((step) => runOf(step).includes('HAS_UPDATER_KEY'));
@@ -803,7 +802,7 @@ describe('the release', () => {
       'nvk-verify-signed.mjs" index',
       'gh release upload',
       'nvk-release-index.mjs" add',
-      '--expect-serial="$SERIAL"',
+      '--expect-serial="$serial"',
       '--expect-version="$(node -p',
       'signer sign index.json',
       'nvk-release-index.mjs" join',
@@ -833,5 +832,293 @@ describe('the release', () => {
         ),
       );
     expect(named.map(({ where }) => where)).toEqual([]);
+  });
+});
+
+const actionSteps = (name: string) =>
+  ((parseYaml(read(`actions/${name}/action.yml`)) as Mapping)['runs'] as Mapping)[
+    'steps'
+  ] as Mapping[];
+const OURS = [
+  'release.yml',
+  'nvk-builds.yml',
+  'android-e2e.yml',
+  'try-appimage.yml',
+  'pull-request.yml',
+];
+/** Steps whose failure would not stop their job. */
+const lenient = (all = workflows) =>
+  live(all)
+    .filter(({ file }) => OURS.includes(file))
+    .filter(
+      ({ job }) =>
+        'continue-on-error' in job || stepsOf(job).some((step) => 'continue-on-error' in step),
+    )
+    .map(({ where }) => where);
+/** Scripts with text of the event in them, which whoever made the event chose. */
+const eventText = (all = workflows) =>
+  scripts(all)
+    .filter(({ script }) => expression('\\bgithub\\.event\\b').test(script))
+    .map(({ where }) => where);
+/** Actions named by something that can be moved. */
+const unpinned = (all = workflows) =>
+  [
+    ...Object.values(all).flatMap((workflow) =>
+      jobsOf(workflow).flatMap(([, job]) => stepsOf(job)),
+    ),
+    ...actionSteps('nvk-setup'),
+    ...actionSteps('nvk-check'),
+  ]
+    .map((step) => step['uses'])
+    .filter((uses) => typeof uses === 'string' && !/^\.\/|@[0-9a-f]{40}$/.test(uses));
+const inheriting = (all = workflows) =>
+  live(all)
+    .filter(({ job }) => 'secrets' in job)
+    .map(({ where }) => where);
+/** Jobs that run what the dependencies bring with them, and hold a secret. */
+const exposed = (all = workflows) =>
+  live(all)
+    .filter(({ job }) => {
+      const steps = stepsOf(job).filter((step) => step['if'] !== 'false');
+      const building = steps.some(
+        (step) =>
+          step['uses'] === './.github/actions/nvk-setup' ||
+          runOf(step)
+            .split('\n')
+            .some(
+              (line) =>
+                !/pnpm install .*--ignore-scripts/.test(line) &&
+                /(^|\s)(pnpm|cargo)\s|\btauri (android |ios )?build\b/.test(line),
+            ),
+      );
+      return building && /\bsecrets\./.test(JSON.stringify({ ...job, steps }));
+    })
+    .map(({ where }) => where);
+
+describe('what would weaken the release', () => {
+  it('no step of ours may fail quietly', () => {
+    expect(lenient()).toEqual([]);
+  });
+
+  it('no script holds text of the event', () => {
+    expect(eventText()).toEqual([]);
+  });
+
+  it('every action is pinned to a commit', () => {
+    expect(unpinned()).toEqual([]);
+  });
+
+  it('no job hands its secrets to another workflow', () => {
+    expect(inheriting()).toEqual([]);
+  });
+
+  it('no job that runs a build script holds a secret', () => {
+    expect(exposed()).toEqual([]);
+  });
+
+  it.each([
+    [
+      'a check step that may fail',
+      () =>
+        replaced(
+          'nvk-builds.yml',
+          '      - uses: ./.github/actions/nvk-check\n',
+          '      - uses: ./.github/actions/nvk-check\n        continue-on-error: true\n',
+        ),
+      lenient,
+    ],
+    [
+      'the release name in a script',
+      () => withSteps('      - run: echo "${{ github.event.release.name }}"'),
+      eventText,
+    ],
+    ['an action pinned by tag', () => withSteps('      - uses: actions/checkout@v7'), unpinned],
+    [
+      'secrets handed to the builds',
+      () =>
+        replaced(
+          'pull-request.yml',
+          '    uses: ./.github/workflows/nvk-builds.yml\n',
+          '    uses: ./.github/workflows/nvk-builds.yml\n    secrets: inherit\n',
+        ),
+      inheriting,
+    ],
+    [
+      'a signing secret in a build job',
+      () =>
+        replaced(
+          'release.yml',
+          '          ABI: ${{ matrix.abi }}\n',
+          '          ABI: ${{ matrix.abi }}\n          KEY: ${{ secrets.ANDROID_KEY_BASE64 }}\n',
+        ),
+      exposed,
+    ],
+  ])('the checks see %s', (_what, all, find) => {
+    expect(find(all())).not.toEqual([]);
+  });
+
+  it.each([
+    'absent',
+    'built',
+    'embedded',
+  ])('the check action fails when nvk-check-%s does', (name) => {
+    if (process.platform === 'win32') return;
+    const root = tempDir();
+    writeFileSync(join(root, 'node'), `#!/bin/sh\ncase $1 in *-${name}.mjs) exit 1 ;; esac\n`, {
+      mode: 0o755,
+    });
+    const run = spawnSync('bash', ['-e', '-c', String(actionSteps('nvk-check')[0]!['run'])], {
+      cwd: root,
+      env: {
+        PATH: `${root}:${process.env['PATH']}`,
+        CHANNEL: 'github',
+        APP: 'x',
+      } as unknown as NodeJS.ProcessEnv,
+    });
+    expect(run.status).not.toBe(0);
+  });
+
+  it.each(['nvk-plan', 'nvk-publish'])('%s runs no install script', (id) => {
+    const installs = stepsOf(Object.fromEntries(jobsOf(workflows['release.yml']!))[id]!)
+      .flatMap((step) => runOf(step).split('\n'))
+      .filter((line) => /pnpm (install|i)\b/.test(line));
+    expect(installs.length).toBeGreaterThan(0);
+    expect(installs.filter((line) => !line.includes('--ignore-scripts'))).toEqual([]);
+  });
+});
+
+// Steps of the release, run with stand-ins for what they call.
+describe.skipIf(process.platform === 'win32')('the steps of the release', () => {
+  const jobs = () => Object.fromEntries(jobsOf(workflows['release.yml']!));
+  const stepWith = (job: string, text: string) =>
+    stepsOf(jobs()[job]!).find((step) => runOf(step).includes(text))!;
+  const execute = (step: Mapping, root: string, env: Record<string, string> = {}) =>
+    spawnSync('bash', ['-e', '-c', String(step['run'])], {
+      cwd: root,
+      encoding: 'utf8',
+      env: {
+        PATH: `${join(root, 'bin')}:${process.env['PATH']}`,
+        ...env,
+      } as unknown as NodeJS.ProcessEnv,
+    });
+  const sandbox = (stubs: Record<string, string>) => {
+    const root = tempDir();
+    mkdirSync(join(root, 'bin'));
+    for (const [name, text] of Object.entries(stubs))
+      writeFileSync(join(root, 'bin', name), `#!/bin/sh\n${text}\n`, { mode: 0o755 });
+    return root;
+  };
+
+  it.each([
+    ['the noted serial', '5', '0.1.0', 0],
+    ['another serial', '6', '0.1.0', 1],
+    ['a version already listed', '5', '0.1.1', 1],
+  ])('the published index is taken only with %s', (_what, noted, listed, status) => {
+    const blob = JSON.stringify({ sha: 'a', content: Buffer.from('x').toString('base64') });
+    const root = sandbox({
+      gh: `echo '${blob}'`,
+      node: `echo '{"releases":[{"version":"${listed}"}]}' > index.json; echo 5`,
+    });
+    mkdirSync(join(root, 'app/src/novikku'), { recursive: true });
+    writeFileSync(join(root, 'app/src/novikku/release-serial'), `${noted}\n`);
+    const run = execute(stepWith('nvk-publish', 'jq -r .sha'), root, {
+      APP: join(root, 'app'),
+      TAG: 'v0.1.1',
+      GITHUB_REPOSITORY: 'o/r',
+    });
+    expect(run.status).toBe(status);
+    if (status) expect(run.stdout).toContain('Nothing was published');
+  });
+
+  it('stops before the index when what the release serves is not what was signed', () => {
+    const root = sandbox({
+      node: 'echo "$*" >> "$PWD/called"',
+      gh: 'mkdir -p published; echo other > published/a',
+    });
+    mkdirSync(join(root, '.github/scripts'), { recursive: true });
+    writeFileSync(join(root, '.github/scripts/retry.sh'), '#!/bin/sh\n"$@"\n', { mode: 0o755 });
+    mkdirSync(join(root, 'release'));
+    writeFileSync(join(root, 'release/a'), 'signed\n');
+    mkdirSync(join(root, 'src/novikku'), { recursive: true });
+    writeFileSync(join(root, 'src/novikku/release-serial'), '5\n');
+    const run = execute(stepWith('nvk-publish', 'gh release download'), root, {
+      APP: root,
+      TAG: 'v0.1.1',
+    });
+    expect(run.status).not.toBe(0);
+    expect(run.stdout).toContain('differ');
+    expect(existsSync(join(root, 'called'))).toBe(false);
+  });
+
+  it.each([
+    ['different names', 'b', 0],
+    ['one name twice', 'a', 1],
+  ])('collects the files of the build jobs, of %s', (_what, second, status) => {
+    const root = sandbox({});
+    for (const [artifact, name] of [
+      ['one', 'a'],
+      ['two', second],
+    ] as const) {
+      mkdirSync(join(root, 'artifacts', artifact), { recursive: true });
+      writeFileSync(join(root, 'artifacts', artifact, name), artifact);
+    }
+    expect(execute(stepWith('nvk-publish', 'artifacts/'), root).status).toBe(status);
+  });
+
+  it('checks the files before anything is signed', () => {
+    const script = stepsOf(jobs()['nvk-publish']!).map(runOf).join('\n');
+    const checked = script.indexOf('nvk-release-manifest.mjs" check');
+    expect(checked).toBeGreaterThanOrEqual(0);
+    expect(script.indexOf('apksigner')).toBeGreaterThan(checked);
+    expect(script.indexOf('signer sign')).toBeGreaterThan(checked);
+  });
+
+  it('plans with the environment, the branch and the index checked', () => {
+    const plan = jobs()['nvk-plan']!;
+    expect((plan['permissions'] as Mapping)['actions']).toBe('read');
+    for (const text of ['environments/release', 'nvk-release-plan.mjs index ']) {
+      const step = stepWith('nvk-plan', text);
+      expect(step['if'], text).toBe("steps.plan.outputs.publish == 'true'");
+    }
+    expect(runOf(stepWith('nvk-plan', 'environments/release'))).toContain(
+      'compare/main...$GITHUB_SHA',
+    );
+  });
+
+  it('stops when the environment cannot be read', () => {
+    const root = sandbox({ gh: 'exit 1', node: 'exit 0' });
+    const run = execute(stepWith('nvk-plan', 'environments/release'), root, {
+      RUNNER_TEMP: root,
+      GITHUB_REPOSITORY: 'o/r',
+      GITHUB_SHA: 'a',
+    });
+    expect(run.status).toBe(1);
+    expect(run.stdout).toContain('release environment');
+  });
+
+  it('takes the serial from a committed file, never from a variable', () => {
+    expect(JSON.stringify(workflows['release.yml'])).not.toMatch(/\bvars\./);
+    expect(readFileSync(join(APP_ROOT, 'src/novikku/release-serial'), 'utf8')).toMatch(/^\d+\n$/);
+  });
+
+  it('restores no cache in a build that will be published', () => {
+    const cached = actionSteps('nvk-setup').filter((step) =>
+      String(step['uses']).startsWith('Swatinem/rust-cache'),
+    );
+    expect(cached.map((step) => step['if'])).toEqual(["inputs.cache != 'false'"]);
+    const setups = jobsOf(workflows['release.yml']!).flatMap(([id, job]) =>
+      stepsOf(job)
+        .filter((step) => step['uses'] === './.github/actions/nvk-setup')
+        .map((step) => [id, (step['with'] as Mapping)['cache']]),
+    );
+    expect(setups).toHaveLength(5);
+    for (const [id, cache] of setups)
+      expect(cache, String(id)).toBe("${{ needs.nvk-plan.outputs.publish != 'true' }}");
+  });
+
+  it('gives each Android leg a cache of its own', () => {
+    const builds = jobsOf(workflows['nvk-builds.yml']!).find(([id]) => id === 'android')![1];
+    const setup = stepsOf(builds).find((s) => s['uses'] === './.github/actions/nvk-setup')!;
+    expect((setup['with'] as Mapping)['cache-key']).toBe('nvk-android-${{ matrix.channel }}');
   });
 });

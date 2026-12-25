@@ -112,6 +112,10 @@ jobs:
 
       - name: create .env.local file for Next.js
         # NVK -->
+        # A try build needs no secret, and .env.tauri has what it needs.
+        if: false
+        # NVK <--
+        # NVK -->
         shell: bash # Windows runners default to PowerShell
         env:
           SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}

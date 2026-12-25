@@ -11,6 +11,9 @@ inputs:
   android:
     description: Set to true for an Android build
     default: 'false'
+  cache:
+    description: Set to false for a build that will be published, which restores no cache
+    default: 'true'
 runs:
   using: composite
   steps:
@@ -25,7 +28,8 @@ runs:
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
       with:
         node-version: 24
-        cache: pnpm
+        cache: ${{ inputs.cache != 'false' && 'pnpm' || '' }}
+        package-manager-cache: false
 
     - name: setup Java
       if: inputs.android == 'true'
@@ -63,6 +67,8 @@ runs:
       shell: bash
       run: git config --global core.longpaths true
 
+    # A cache written by any run on main, ~/.cargo/bin included, would feed the build.
     - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+      if: inputs.cache != 'false'
       with:
         key: ${{ inputs.cache-key }}
