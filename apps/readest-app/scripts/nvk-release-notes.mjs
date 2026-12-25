@@ -37,9 +37,11 @@ const appdata = (version, notes, date, file) => {
     '      </description>',
     '    </release>',
   ].join('\n');
-  const own = new RegExp(
-    `<release version="${version.replaceAll('.', '\\.')}"[^>]*?(/>|>[\\s\\S]*?</release>)`,
-  );
+  // The version goes into a pattern and into the file: it is a plain release version,
+  // and every character that means something in a pattern is escaped.
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`${version} is not a release version`);
+  const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const own = new RegExp(`<release version="${escaped}"[^>]*?(/>|>[\\s\\S]*?</release>)`);
   const xml = readFileSync(file, 'utf8');
   // A version that is not listed yet goes first, in markers of its own.
   const added = `<releases>\n    <!-- NVK -->\n    ${element}\n    <!-- /NVK -->`;
