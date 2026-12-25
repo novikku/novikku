@@ -151,13 +151,6 @@ export const memoryDevice = (
       writes.push(`mkdir ${path}`);
       dirs.add(path);
     },
-    deleteDir: async (path: string) => {
-      writes.push(`rmdir ${path}`);
-      dirs.delete(path);
-      for (const name of Object.keys(files)) {
-        if (name.startsWith(`${path}/`)) delete files[name];
-      }
-    },
     resolveFilePath: async (path: string) => `/data/Books/${path}`,
     readFile: async (path: string) => {
       const text = files[path];

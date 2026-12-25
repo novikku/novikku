@@ -69,14 +69,14 @@ export class RestoreProblems {
   /**
    * Takes back what the restore planned for a book whose book file it could not
    * write and the device does not have: no row for a new book, the device's row
-   * for a known one, no folder the restore made. `before` holds each listed
-   * book's row as it was, null for a new one. Returns the books to count less.
+   * for a known one. `before` holds each listed book's row as it was, null for a
+   * new one. Returns the books to count less. Nothing on disk is removed: a
+   * folder without a row shows nowhere, and may hold what the device had.
    */
   async settleBooks(
     appService: AppService,
     library: Book[],
     before: ReadonlyMap<string, Book | null>,
-    madeFolders: ReadonlySet<string>,
   ) {
     let notAdded = 0;
     let notUpdated = 0;
@@ -98,7 +98,6 @@ export class RestoreProblems {
         notAdded++;
       }
       takenBack.add(hash);
-      if (madeFolders.has(hash)) await appService.deleteDir(hash, 'Books');
     }
     return { notAdded, notUpdated, takenBack };
   }

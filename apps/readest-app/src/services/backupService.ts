@@ -951,11 +951,8 @@ async function restoreLibraryEntries(
   // NVK -->
   // Everything above only reads. From here the restore writes, and is not cancelled.
   run?.startWriting();
-  const madeFolders = new Set<string>();
   for (const folder of folders) {
-    if (await appService.exists(folder, 'Books')) continue;
-    await appService.createDir(folder, 'Books');
-    madeFolders.add(folder);
+    if (!(await appService.exists(folder, 'Books'))) await appService.createDir(folder, 'Books');
   }
   const counted = done;
   // await extractEntries(appService, bulkEntries, source, (current, _bulkTotal, name) => {
@@ -1007,7 +1004,7 @@ async function restoreLibraryEntries(
   // NVK -->
   // reviveRestoredBooks(revivedBooks);
   // A book whose file is damaged and not on the device is not restored after all.
-  const unsettled = await problems.settleBooks(appService, currentBooks, before, madeFolders);
+  const unsettled = await problems.settleBooks(appService, currentBooks, before);
   booksAdded -= unsettled.notAdded;
   booksUpdated -= unsettled.notUpdated;
   reviveRestoredBooks(revivedBooks.filter(({ book }) => !unsettled.takenBack.has(book.hash)));

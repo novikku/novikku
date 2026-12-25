@@ -64,9 +64,8 @@ describe.each([
   });
 
   it('does not write or list a new damaged book, and restores the others', async () => {
-    const { files, dirs, books, result } = await restore(backup(), [book]);
+    const { files, books, result } = await restore(backup(), [book]);
     expect(files[book]).toBeUndefined();
-    expect(dirs.has(HASH)).toBe(false);
     expect(books().map((row) => row.hash)).toEqual([OTHER_HASH]);
     expect(files[other]).toBe('the second book');
     expect(result.booksAdded).toBe(1);
@@ -117,11 +116,17 @@ describe('restoring other damaged files', () => {
   });
 
   it('does not import a damaged book that the list leaves out', async () => {
-    const { files, dirs, mocks, result } = await restore(backup({}, [bookRow(OTHER_HASH)]), [book]);
+    const { files, mocks, result } = await restore(backup({}, [bookRow(OTHER_HASH)]), [book]);
     expect(mocks.importBook).not.toHaveBeenCalled();
     expect(files[book]).toBeUndefined();
-    expect(dirs.has(HASH)).toBe(false);
     expect(result.problems?.damagedBooks).toBe(1);
+  });
+
+  it('removes nothing the device has in the folder of a book it cannot restore', async () => {
+    const kept = `${HASH}/config.json`;
+    const { files, writes } = await restore(backup(), [book], { files: { [kept]: '{}' } });
+    expect(files[kept]).toBe('{}');
+    expect(writes.filter((write) => write.startsWith('rm'))).toEqual([]);
   });
 
   it('names damaged settings and statistics, and merges neither', async () => {
