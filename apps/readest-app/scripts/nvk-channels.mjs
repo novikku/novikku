@@ -149,6 +149,7 @@ export const buildRecord = (env) => {
       atob(env['NEXT_PUBLIC_DEFAULT_SUPABASE_URL_BASE64'] ?? ''),
     posthog: env['NEXT_PUBLIC_POSTHOG_KEY'] ? 'set' : 'unset',
     sentry: env['SENTRY_DSN'] ? 'set' : 'unset',
+    selfhosted: env['NEXT_PUBLIC_SELF_HOSTED'] === 'true' ? 'true' : 'unset',
   };
   const pairs = Object.entries(fields).map(([key, value]) => `${key}=${encodeURIComponent(value)}`);
   return `nvk-build-record;${pairs.join(';')};end`;

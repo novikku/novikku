@@ -112,6 +112,10 @@ jobs:
 
       - name: create .env.local file for Next.js
         # NVK -->
+        # A try build needs no secret, and .env.tauri has what it needs.
+        if: false
+        # NVK <--
+        # NVK -->
         shell: bash # Windows runners default to PowerShell
         env:
           SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
@@ -161,19 +165,29 @@ jobs:
           TAURI_CEF_CARGO: '1'
           # See release.yml.
           STRACE_MODE: '0'
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # NVK -->
+          # The updater key is for releases only.
+          # TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          # TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # NVK <--
           NODE_OPTIONS: '--max-old-space-size=8192'
         run: |
           cd apps/readest-app
-          pnpm tauri build --bundles appimage
+          # NVK -->
+          # A debug build: a release build wants the Maintainer's updater key.
+          # pnpm tauri build --bundles appimage
+          node scripts/nvk-build-env.mjs github -- pnpm tauri build --debug --bundles appimage --config src-tauri/nvk-unsigned.conf.json
+          # NVK <--
 
       # quick-sharun skips what it cannot find without failing; catch that
       # before it ships.
       - name: verify the AppImage bundle contents (linux only)
         run: |
           set -euo pipefail
-          lib=target/release/bundle/appimage/Novikku.AppDir/lib
+          # NVK -->
+          # lib=target/release/bundle/appimage/Novikku.AppDir/lib
+          lib=target/debug/bundle/appimage/Novikku.AppDir/lib
+          # NVK <--
           for so in libsoftokn3.so libfreeblpriv3.so libnssckbi.so libsqlite3.so.0 \
                     libpulse.so.0 libspeechd.so.2 libxkbcommon-x11.so.0; do
             [ -e "$lib/$so" ] || { echo "::error::$so is missing from the AppImage bundle"; exit 1; }
@@ -188,8 +202,18 @@ jobs:
           [ -e "${lib%/lib}/bin/00-no-userns-prompt.hook" ] \
             || { echo "::error::the no-userns-prompt hook is missing from the AppImage bundle"; exit 1; }
 
+      # NVK -->
+      - uses: ./.github/actions/nvk-check
+        with:
+          channel: github
+          app: ${{ github.workspace }}/target/debug/novikku
+      # NVK <--
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Novikku-AppImage-${{ matrix.config.arch }}
-          path: target/release/bundle/appimage/*.AppImage
+          # NVK -->
+          # path: target/release/bundle/appimage/*.AppImage
+          path: target/debug/bundle/appimage/*.AppImage
+          # NVK <--
           if-no-files-found: error

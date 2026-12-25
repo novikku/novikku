@@ -8,7 +8,8 @@
  * <out-dir> is the web export the app embeds. It holds the build record that
  * next.config.mjs writes from the values the build resolved, whichever .env
  * file or CI secret they came from. The web, Node and Supabase addresses in it
- * must be the dead ones, and no PostHog key or Sentry DSN may be set.
+ * must be the dead ones, no PostHog key or Sentry DSN may be set, and
+ * NEXT_PUBLIC_SELF_HOSTED must be `true`.
  *
  * Every path is also searched, byte by byte, for a Sentry DSN and a PostHog
  * key. Give the unpacked APK or IPA, or the .app: the DSN is compiled into the
@@ -173,6 +174,10 @@ for (const record of records) {
   }
   for (const name of ['posthog', 'sentry']) {
     if (record[name] !== 'unset') problems.add(`the build had a ${name} key set`);
+  }
+  // src/utils/access.ts: without it, what runs on the device asks for an account.
+  if (record.selfhosted !== 'true') {
+    problems.add('the build was not selfhosted (NEXT_PUBLIC_SELF_HOSTED=true)');
   }
 }
 // The record takes the code's defaults from nvk-channels.mjs; the code itself
