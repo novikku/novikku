@@ -33,6 +33,7 @@ describe('the limits of a backup', () => {
     expect(shipped.entryBytes).toBeGreaterThanOrEqual(8 * GiB);
     expect(shipped.entries).toBeGreaterThanOrEqual(500_000);
     expect(shipped.jsonBytes).toBeGreaterThanOrEqual(128 * 1024 ** 2);
+    expect(shipped.libraryBytes).toBeGreaterThanOrEqual(32 * 1024 ** 2);
     expect(shipped.jsonBytes).toBeLessThan(GiB);
   });
 
@@ -47,7 +48,7 @@ describe('the limits of a backup', () => {
   });
 
   it('refuses a book over the entry limit, and restores the others', async () => {
-    Object.assign(RESTORE_LIMITS, { entryBytes: 1000, jsonBytes: 1000 });
+    Object.assign(RESTORE_LIMITS, { entryBytes: 1000 });
     const {
       files: written,
       books,
@@ -65,11 +66,21 @@ describe('the limits of a backup', () => {
   });
 
   it.each([
-    ['config', config, { oversizeBooks: 1, oversizeFiles: [] }],
-    ['statistics', 'statistics.json', { oversizeBooks: 0, oversizeFiles: ['statistics.json'] }],
-    ['settings', 'settings.json', { oversizeBooks: 0, oversizeFiles: ['settings.json'] }],
-  ])('refuses a %s file over the limit of the JSON parts', async (_label, name, problems) => {
-    Object.assign(RESTORE_LIMITS, { jsonBytes: 1500 });
+    ['config', config, 'configBytes', { oversizeBooks: 1, oversizeFiles: [] }],
+    [
+      'statistics',
+      'statistics.json',
+      'jsonBytes',
+      { oversizeBooks: 0, oversizeFiles: ['statistics.json'] },
+    ],
+    [
+      'settings',
+      'settings.json',
+      'settingsBytes',
+      { oversizeBooks: 0, oversizeFiles: ['settings.json'] },
+    ],
+  ] as const)('refuses a %s file over its limit', async (_label, name, limit, problems) => {
+    Object.assign(RESTORE_LIMITS, { [limit]: 1500 });
     const vocabulary = vi.fn();
     const {
       files: written,
@@ -90,7 +101,7 @@ describe('the limits of a backup', () => {
   });
 
   it('restores the settings when only the library list is over its limit', async () => {
-    Object.assign(RESTORE_LIMITS, { jsonBytes: 100 });
+    Object.assign(RESTORE_LIMITS, { libraryBytes: 100 });
     const { writes, restoring } = await restore({ ...files, 'settings.json': '{}' });
     const result = await restoring;
     expect(writes).toEqual(['settings']);
@@ -99,7 +110,7 @@ describe('the limits of a backup', () => {
   });
 
   it('refuses a backup whose every JSON part is over the limit', async () => {
-    Object.assign(RESTORE_LIMITS, { jsonBytes: 100 });
+    Object.assign(RESTORE_LIMITS, { libraryBytes: 100 });
     const { writes, restoring } = await restore(files);
     await expect(restoring).rejects.toThrow('too large to restore');
     expect(writes).toEqual([]);

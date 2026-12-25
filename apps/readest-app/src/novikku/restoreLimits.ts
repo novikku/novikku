@@ -26,7 +26,13 @@ export const RESTORE_LIMITS = {
   totalSlackBytes: GiB,
   /** One file: a whole audiobook in one is a few GiB. */
   entryBytes: 16 * GiB,
-  /** One JSON file, which is read into memory and parsed. */
+  // Each JSON file is read into memory and parsed. An honest library list is
+  // a few KiB a book, so tens of MiB for thousands of books; settings are some
+  // hundred KiB; the config of a much annotated book is a few MiB.
+  libraryBytes: 64 * MiB,
+  settingsBytes: 16 * MiB,
+  configBytes: 64 * MiB,
+  /** Reading statistics, about 100 bytes a page read, and vocabulary. */
   jsonBytes: 256 * MiB,
 };
 
@@ -60,9 +66,12 @@ export async function listEntries(
   return entries;
 }
 
-const isJsonPart = (name: string) =>
-  name.endsWith('/config.json') ||
-  [getLibraryFilename(), 'settings.json', 'statistics.json', VOCABULARY_FILENAME].includes(name);
+const limitOf = (name: string) => {
+  const { libraryBytes, settingsBytes, configBytes, jsonBytes, entryBytes } = RESTORE_LIMITS;
+  if (name === getLibraryFilename()) return libraryBytes;
+  if (name === 'settings.json') return settingsBytes;
+  if (name.endsWith('/config.json')) return configBytes;
+  return name === 'statistics.json' || name === VOCABULARY_FILENAME ? jsonBytes : entryBytes;
+};
 
-export const isOverLimit = (name: string, bytes: number) =>
-  bytes > (isJsonPart(name) ? RESTORE_LIMITS.jsonBytes : RESTORE_LIMITS.entryBytes);
+export const isOverLimit = (name: string, bytes: number) => bytes > limitOf(name);
