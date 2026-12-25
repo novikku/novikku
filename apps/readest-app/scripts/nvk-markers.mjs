@@ -14,16 +14,26 @@
 //   a file, and a submodule that is gone or at another commit.
 // docs/novikku/upstream-services.md section 6 lists the exceptions to the last two.
 //
-// It can't tell whether a marker is as narrow as it could be, or whether a listed
-// JSON file changed again since it was listed. Images, other binaries, empty
-// lines and, where braces give the structure, indentation are not checked.
+// A listed file passes those checks, so src/novikku/listed-fingerprints.json holds
+// a fingerprint of what the fork changed in each one. It fails on a listed file
+// that differs from Readest's with no fingerprint or another one, and on a
+// fingerprint without such a file. `--write` rewrites them: run it on purpose,
+// after an edit to a listed file, and commit the result with that edit. The
+// "version" of a package.json is left out: version.test.ts guards the number.
+// Of branches that edit listed files, whoever merges one after another runs
+// `--write` on the merged tree.
 //
-// Options: `--repo <dir>` and `--base <commit>`, both for the tests.
+// It can't tell whether a marker is as narrow as it could be. Images, other
+// binaries (in listed files too), empty lines and, where braces give the
+// structure, indentation are not checked.
+//
+// Options: `--write`, and `--repo <dir>` and `--base <commit>` for the tests.
 import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { APP, LIST, listedPatterns, RECORD, withoutName } from './nvk-fork.mjs';
+import { APP, LIST, listedPatterns, PRINTS, RECORD, withoutName } from './nvk-fork.mjs';
 
 const option = (name) => {
   const at = process.argv.indexOf(name);
@@ -267,17 +277,61 @@ const readLines = (lines, file, inside = new Set(), before = []) => {
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'nvk-markers-'));
 process.on('exit', () => fs.rmSync(scratch, { recursive: true, force: true }));
 
+/** `git diff` of two texts, with `context` lines around each change. */
+const diffTexts = (before, current, context) => {
+  const files = ['before', 'current'].map((name) => path.join(scratch, name));
+  fs.writeFileSync(files[0], before);
+  fs.writeFileSync(files[1], current);
+  // `--text`: one NUL would make git say no more than that the files differ. The
+  // rest overrides settings of a developer's that would give another diff.
+  const args = ['diff', '--no-index', '--text', '--no-color', '--no-ext-diff', '--no-textconv'];
+  args.push('--diff-algorithm=myers', '--no-indent-heuristic', '--inter-hunk-context=0');
+  const pinned = ['-c', 'diff.suppressBlankEmpty=false'];
+  const { stdout } = spawnSync('git', [...pinned, ...args, `-U${context}`, ...files], {
+    cwd: repo,
+    encoding: 'utf8',
+    maxBuffer: 1 << 28,
+  });
+  return stdout ?? '';
+};
+
+const hash = (text) => createHash('sha256').update(text).digest('hex').slice(0, 16);
+/**
+ * What the fork changed in a listed file: the unified diff from Readest's text,
+ * without the line numbers, so that Readest's changes further than three lines
+ * from ours leave it as it is. The same lines can be in two places, so each hunk
+ * also says which occurrence of its old lines in Readest's text it is at.
+ */
+const fingerprint = (kind, before, current) => {
+  const diff = diffTexts(before, current, 3);
+  const lines = before.split('\n');
+  const hunks = diff
+    .slice(diff.search(/^@@/m) >>> 0)
+    .replace(/^@@ -(\d+)(?:,(\d+))? .*$/gm, (_, start, count = '1') => {
+      const length = Number(count);
+      // An empty side is given as the line before it.
+      const at = length ? start - 1 : Number(start);
+      const old = lines.slice(at, at + length).join('\n');
+      let earlier = 0;
+      for (let i = 0; i < at; i++) if (lines.slice(i, i + length).join('\n') === old) earlier++;
+      return `@@ ${earlier}`;
+    });
+  return hash(`${kind}\n${hunks}`);
+};
+
+/** A listed file's text as its fingerprint sees it. */
+const comparable = (file, text) => {
+  const unix = text.replaceAll('\r\n', '\n');
+  if (path.basename(file) !== 'package.json') return unix;
+  return unix.replace(/^(\s*"version":\s*)"[^"]*"/gm, '$1""');
+};
+
 /** The hunks between two `readLines` results, as `{ removed, added, at }` with entries. */
 const diffLines = (before, current) => {
   const text = (entries) => entries.map(({ key }) => `${key}\n`).join('');
   if (text(before) === text(current)) return [];
-  const files = ['before', 'current'].map((name) => path.join(scratch, name));
-  fs.writeFileSync(files[0], text(before));
-  fs.writeFileSync(files[1], text(current));
-  // `--text`: one NUL would make git say no more than that the files differ.
-  const args = ['diff', '--no-index', '--text', '--no-color', '--no-ext-diff', '-U0', ...files];
-  const { stdout } = spawnSync('git', args, { encoding: 'utf8', maxBuffer: 1 << 28 });
-  const headers = [...(stdout ?? '').matchAll(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm)];
+  const stdout = diffTexts(text(before), text(current), 0);
+  const headers = [...stdout.matchAll(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm)];
   if (!headers.length) stop('git diff printed no changes for two texts that differ.');
   return headers.map((header) => {
     const [oldStart, oldCount, newStart, newCount] = header.slice(1).map((n) => Number(n ?? 1));
@@ -322,6 +376,7 @@ const base = option('--base') ?? findBase();
 const listed = readList();
 const isListed = (file) => listed.some((pattern) => pattern.test(file));
 const problems = [];
+const prints = {}; // the fingerprint of each listed file that differs
 const report = (file, line, message) => problems.push(`${file}${line ? `:${line}` : ''} ${message}`);
 let checked = 0;
 
@@ -344,10 +399,14 @@ const readObjects = (ids) => {
 
 // The commits in the index, not those checked out: an old checkout is no change of ours.
 const pointers = git('diff', '--cached', '--raw', '--abbrev=40', '--ignore-submodules=dirty', base);
-for (const [, status, file] of pointers.matchAll(
-  /^:(?:160000 \d+|\d+ 160000) \w+ \w+ ([A-Z])\d*\t(.*)$/gm,
+for (const [, id, status, file] of pointers.matchAll(
+  /^:(?:160000 \d+|\d+ 160000) \w+ (\w+) ([A-Z])\d*\t(.*)$/gm,
 )) {
-  if (status === 'A' || isListed(file)) continue; // one that only this fork has
+  if (status === 'A') continue; // one that only this fork has
+  if (isListed(file)) {
+    prints[file] = hash(`submodule ${id}`);
+    continue;
+  }
   if (status === 'M')
     report(file, 0, `is a submodule at another commit. List it in ${LIST} section 6.`);
   else
@@ -362,14 +421,25 @@ for (let i = 0; i < raw.length - 1; ) {
   const file = /^[RC]/.test(status) ? raw[i++] : oldFile;
   if (status === 'A' || oldMode === ':160000' || mode === '160000') continue;
   const isLink = oldMode === ':120000' || mode === '120000';
-  changes.push({ id, status, file, oldFile, isLink });
+  changes.push({ id, status, file, oldFile, isLink, isLinkNow: mode === '120000' });
 }
 const objects = changes.length ? readObjects(changes.map(({ id }) => id)) : new Map();
 
-for (const { id, status, file, oldFile, isLink } of changes) {
+for (const { id, status, file, oldFile, isLink, isLinkNow } of changes) {
   const old = objects.get(id);
   if (old.includes('\0')) continue; // binary
   checked++;
+  if (isListed(file) || isListed(oldFile)) {
+    const at = path.join(repo, file);
+    let current = '';
+    if (status !== 'D') current = isLinkNow ? fs.readlinkSync(at) : fs.readFileSync(at, 'utf8');
+    const theirs = comparable(oldFile, old);
+    current = comparable(file, current);
+    // A change of the file mode or of a version alone is no difference.
+    const moved = file === oldFile ? '' : `from ${oldFile}`;
+    if (status === 'D' || moved || isLink || current !== theirs)
+      prints[file] = fingerprint(`${status === 'D' ? 'deleted' : isLinkNow ? 'link' : ''} ${moved}`, theirs, current);
+  }
   if (status === 'D') {
     if (!isListed(file)) report(file, 0, `is deleted. Keep it, or list it in ${LIST} section 6.`);
     continue;
@@ -394,6 +464,35 @@ for (const { id, status, file, oldFile, isLink } of changes) {
   const theirs = readLines(before, file);
   for (const hunk of diffLines(theirs, readLines(current, file, inside, theirs))) {
     for (const problem of checkHunk(hunk, file)) report(file, ...problem);
+  }
+}
+
+const printsFile = path.join(repo, PRINTS);
+const readPrints = () => {
+  if (!fs.existsSync(printsFile)) return {};
+  try {
+    const recorded = JSON.parse(fs.readFileSync(printsFile, 'utf8'));
+    if (recorded && typeof recorded === 'object') return recorded;
+  } catch {
+    // Said below. Most likely the markers of a merge conflict are in it.
+  }
+  return stop(`${PRINTS} cannot be read; resolve it and run \`pnpm nvk:markers --write\``);
+};
+if (process.argv.includes('--write')) {
+  const sorted = Object.fromEntries(Object.keys(prints).sort().map((file) => [file, prints[file]]));
+  fs.mkdirSync(path.dirname(printsFile), { recursive: true });
+  fs.writeFileSync(printsFile, `${JSON.stringify(sorted, null, 2)}\n`);
+  console.log(`nvk:markers: wrote ${Object.keys(sorted).length} fingerprints to ${PRINTS}.`);
+} else {
+  const recorded = readPrints();
+  const then = `run \`pnpm nvk:markers --write\` and commit ${PRINTS} with your change.`;
+  for (const file of [...new Set([...Object.keys(prints), ...Object.keys(recorded)])].sort()) {
+    if (!(file in recorded))
+      report(file, 0, `is listed in ${LIST} section 6 and has no fingerprint. Check our change and its row, then ${then}`);
+    else if (!(file in prints))
+      report(file, 0, `has a fingerprint, but is not a listed file that differs from Readest's. If that is meant, ${then}`);
+    else if (prints[file] !== recorded[file])
+      report(file, 0, `has changed since its fingerprint was recorded. If that is meant, check its row in ${LIST} section 6, then ${then}`);
   }
 }
 

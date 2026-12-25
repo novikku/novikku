@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// `pnpm nvk:markers` passes a file listed in docs/novikku/upstream-services.md
-// section 6 whatever it holds. After a merge, this compares what the fork changed
+// `pnpm nvk:markers` only knows that a file listed in docs/novikku/upstream-services.md
+// section 6 changed, by its fingerprint. After a merge, this compares what the fork changed
 // in each of them before and after: an edit of ours that the merge lost, one it
 // added, or a line of ours that Readest has changed since. A pair of lines that
 // differs only by the app's name is left out, and the version in package.json.
