@@ -5,12 +5,13 @@
  * settings that send text out.
  */
 import type { FileEntry } from '@zip.js/zip.js';
+import { EXTS } from '@/libs/document';
 import { makeBookOrbitAudioFilePath } from '@/services/bookorbit/audiobookId';
 import type { AppService } from '@/types/system';
 import type { Book, BookConfig } from '@/types/book';
 import { makeAbsFilePath } from '@/utils/audiobook';
 import { STRICT_BOOK_HASHES } from './bookHash';
-import { damagedError, type RestoreProblems } from './restoreProblems';
+import { damagedError, RestoreProblems } from './restoreProblems';
 import { cleanRow } from './restoreRows';
 import { checkViewSettings, isPlainColour, isPlainName } from './restoreCss';
 import {
@@ -21,6 +22,7 @@ import {
   type Loose,
   putBack,
 } from './restoreValues';
+import type { RunControl } from './runControl';
 import { dropWrongViewTypes } from './settingsTypes';
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -77,7 +79,11 @@ export function cleanBackupBooks(books: Book[], current: Book[], leftOut: Set<Le
   });
 }
 
-/** Per-book settings a restore takes from the device or not at all. */
+/** A book's own stylesheets, restored only when the user ticks their row. */
+const BOOK_STYLES = ['userStylesheet', 'userUIStylesheet'] as const;
+const STYLE_CLOCK = 'userStylesheetsUpdatedAt';
+
+/** Per-book settings a restore takes from the device or not at all, unless ticked. */
 const DEVICE_ONLY_VIEW: [key: string, kind: LeftOut][] = [
   ['allowScript', 'scripts'],
   ['userStylesheet', 'bookStyles'],
@@ -92,14 +98,21 @@ const cleanViewSettings = (
   restored: unknown,
   own: unknown,
   leftOut: Set<LeftOut>,
+  takeStyles: boolean,
 ): Loose | undefined => {
   if (!isObject(restored)) return undefined;
   const device = isObject(own) ? own : {};
   const view = dropWrongViewTypes(structuredClone(restored), device);
+  // What the user ticked: the stylesheets the backup has, as they are written.
+  const taken: readonly string[] = takeStyles ? BOOK_STYLES.filter((key) => view[key]) : [];
   for (const [key, kind] of DEVICE_ONLY_VIEW) {
+    if (taken.includes(key)) continue;
     // The clock of a stylesheet is no loss of its own.
-    keepOwn(view, device, key, kind, key.endsWith('At') ? new Set() : leftOut);
+    keepOwn(view, device, key, kind, key === STYLE_CLOCK ? new Set() : leftOut);
   }
+  // A changed stylesheet is stamped as applied now. The backup's clock is never
+  // taken: it decides which device's stylesheet wins a sync.
+  if (taken.some((key) => view[key] !== device[key])) view[STYLE_CLOCK] = Date.now();
   if (view['proofreadRules'] !== undefined) {
     view['proofreadRules'] = keepPlainRules(
       view['proofreadRules'],
@@ -180,6 +193,7 @@ export function cleanBookConfig(
   own: Partial<BookConfig>,
   hash: string,
   leftOut: Set<LeftOut> = new Set(),
+  takeStyles = false,
 ): Partial<BookConfig> {
   if (!isObject(restored)) return {};
   const config: Loose = { ...restored };
@@ -188,7 +202,10 @@ export function cleanBookConfig(
     if (value === undefined) delete config[key];
     else config[key] = value;
   };
-  set('viewSettings', cleanViewSettings(config['viewSettings'], own.viewSettings, leftOut));
+  set(
+    'viewSettings',
+    cleanViewSettings(config['viewSettings'], own.viewSettings, leftOut, takeStyles),
+  );
   set('booknotes', cleanNotes(config['booknotes']));
   if (config['audiobook'] !== undefined && !same(config['audiobook'], own.audiobook)) {
     if (!isOwnAudiobook(config['audiobook'], hash)) set('audiobook', own.audiobook);
@@ -235,13 +252,15 @@ async function restoredContent(
   hash: string,
   leftOut: Set<LeftOut>,
   problems: RestoreProblems,
+  takeStyles: boolean,
 ): Promise<string | ArrayBuffer | null> {
   const data = await problems.read(entry);
   const restored = data && parse(data);
   if (restored === undefined) return before;
   const own = (before && parse(before)) || {};
   return cleaned(restored, () => {
-    const clean = cleanBookConfig(restored, own as Partial<BookConfig>, hash, leftOut);
+    const before = own as Partial<BookConfig>;
+    const clean = cleanBookConfig(restored, before, hash, leftOut, takeStyles);
     return same(clean, restored) ? (data!.slice().buffer as ArrayBuffer) : JSON.stringify(clean);
   });
 }
@@ -256,15 +275,101 @@ export async function mergedContent(
   merge: (current: Partial<BookConfig>, backup: Partial<BookConfig>) => Partial<BookConfig>,
   leftOut: Set<LeftOut>,
   problems: RestoreProblems,
+  takeStyles = false,
 ): Promise<string | undefined> {
   const data = await problems.read(entry);
   if (!data) return undefined;
   const hash = entry.filename.slice(0, entry.filename.indexOf('/'));
   const restored = parse(data);
   if (restored === undefined) throw damagedError();
-  return cleaned(restored, () =>
-    JSON.stringify(merge(own, cleanBookConfig(restored, own, hash, leftOut))),
+  return cleaned(restored, () => {
+    const clean = cleanBookConfig(restored, own, hash, leftOut, takeStyles);
+    const merged = merge(own, clean);
+    return JSON.stringify(takeStyles ? withTickedStyles(merged, clean, own) : merged);
+  });
+}
+
+/**
+ * The merge starts from the config read further, which may be the device's: a
+ * ticked stylesheet that changes the book's goes on top either way.
+ */
+function withTickedStyles(
+  merged: Partial<BookConfig>,
+  clean: Partial<BookConfig>,
+  own: Partial<BookConfig>,
+): Partial<BookConfig> {
+  const restored: Loose = { ...clean.viewSettings };
+  const device: Loose = { ...own.viewSettings };
+  const changed = BOOK_STYLES.filter((key) => restored[key] && restored[key] !== device[key]);
+  if (!changed.length) return merged;
+  const styles = Object.fromEntries([...changed, STYLE_CLOCK].map((key) => [key, restored[key]]));
+  return { ...merged, viewSettings: { ...merged.viewSettings, ...styles } };
+}
+
+/** The hashes of the books whose config a restore of these entries would write. */
+const restoredHashes = (entries: FileEntry[], listed: Book[], current: Book[]) => {
+  const hashes = new Set(listed.map((book) => book.hash));
+  const onDevice = new Set(current.filter((book) => !book.deletedAt).map((book) => book.hash));
+  const bookExts = new Set<string>(Object.values(EXTS));
+  // A folder the list leaves out is restored with its book file, unless the
+  // device has that book.
+  for (const { filename } of entries) {
+    const [hash, file, ...deeper] = filename.split('/');
+    if (!file || deeper.length || onDevice.has(hash!)) continue;
+    if (bookExts.has(file.split('.').pop()!.toLowerCase())) hashes.add(hash!);
+  }
+  return hashes;
+};
+
+/**
+ * How many of the books a restore would write bring a stylesheet of their own
+ * that the device does not have for them, and whether any restyles the app.
+ * Only reads. A file it can't read counts as none: the restore reports it.
+ */
+export async function findBookStyles(
+  appService: AppService,
+  entries: FileEntry[],
+  libraryEntry: FileEntry,
+  run?: RunControl,
+): Promise<{ count: number; app: boolean }> {
+  // Its own record: the restore notes what it can't read when it gets there.
+  const problems = new RestoreProblems();
+  const found = { count: 0, app: false };
+  const configs = new Map(
+    entries.filter(({ filename }) => isBookConfigName(filename)).map((e) => [e.filename, e]),
   );
+  if (!configs.size) return found;
+  const data = await problems.read(libraryEntry);
+  const listed = data && parse(data);
+  if (!Array.isArray(listed)) return found;
+  const current = await appService.loadLibraryBooks();
+  const books = cleanBackupBooks(listed as Book[], current, new Set());
+  const global: Loose = { ...(await appService.loadSettings()).globalViewSettings };
+
+  for (const hash of restoredHashes(entries, books, current)) {
+    run?.check();
+    const path = `${hash}/config.json`;
+    const entry = configs.get(path);
+    if (!entry) continue;
+    const bytes = await problems.read(entry);
+    const config = bytes && parse(bytes);
+    if (!isObject(config) || isTooDeep(config) || !isObject(config['viewSettings'])) continue;
+    const before = (await appService.exists(path, 'Books'))
+      ? parse((await appService.readFile(path, 'Books', 'text')) as string)
+      : undefined;
+    const own: Loose =
+      isObject(before) && isObject(before['viewSettings']) ? before['viewSettings'] : {};
+    // Within the types and the text cap, as it would be restored.
+    const view = dropWrongViewTypes(config['viewSettings'], own);
+    const differs = BOOK_STYLES.filter(
+      (key) => view[key] && view[key] !== (own[key] ?? global[key]),
+    );
+    if (differs.length) found.count++;
+    if (differs.includes('userUIStylesheet')) found.app = true;
+  }
+  // A run cancelled meanwhile does not go on to ask.
+  run?.check();
+  return found;
 }
 
 /**
@@ -300,6 +405,8 @@ export async function prepareBookConfigs(
   problems: RestoreProblems,
   /** Called as each config is checked. */
   onCheck?: (name: string) => void,
+  /** The user ticked the styles saved with books. */
+  takeStyles = false,
 ): Promise<(complete?: boolean) => Promise<void>> {
   const configs = new Map<string, FileEntry>();
   const hashes = new Set<string>();
@@ -334,7 +441,7 @@ export async function prepareBookConfigs(
       onCheck?.(entry.filename);
       // Cleaned now by what will write it, so that nothing can fail once the
       // restore writes, and again as it is written: one config is held at a time.
-      content = () => restoredContent(entry, before, hash, leftOut, problems);
+      content = () => restoredContent(entry, before, hash, leftOut, problems, takeStyles);
       await content();
     }
     writes.push({ path, content });

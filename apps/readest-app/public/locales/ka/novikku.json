@@ -60,5 +60,7 @@
   "Finishing the restore. It can no longer be cancelled.": "აღდგენა სრულდება. მისი გაუქმება აღარ შეიძლება.",
   "This backup is damaged and can't be restored.": "ეს სარეზერვო ასლი დაზიანებულია და ვერ აღდგება.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} წიგნი სრულად ვერ აღდგა, რადგან სარეზერვო ასლში მათი ფაილები დაზიანებულია. ეს ფაილები არ ჩაწერილა.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} წიგნი სრულად ვერ აღდგა, რადგან სარეზერვო ასლში მათი ფაილები დაზიანებულია. ეს ფაილები არ ჩაწერილა."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} წიგნი სრულად ვერ აღდგა, რადგან სარეზერვო ასლში მათი ფაილები დაზიანებულია. ეს ფაილები არ ჩაწერილა.",
+  "Custom styles saved with {{count}} books_one": "{{count}} წიგნთან შენახული მორგებული სტილები",
+  "Custom styles saved with {{count}} books_other": "{{count}} წიგნთან შენახული მორგებული სტილები"
 }

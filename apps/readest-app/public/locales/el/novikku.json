@@ -60,5 +60,7 @@
   "Finishing the restore. It can no longer be cancelled.": "Η επαναφορά ολοκληρώνεται. Δεν μπορεί πλέον να ακυρωθεί.",
   "This backup is damaged and can't be restored.": "Αυτό το αντίγραφο είναι κατεστραμμένο και δεν μπορεί να επαναφερθεί.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} βιβλίο δεν επαναφέρθηκε πλήρως επειδή τα αρχεία του στο αντίγραφο είναι κατεστραμμένα. Τα αρχεία αυτά δεν γράφτηκαν.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} βιβλία δεν επαναφέρθηκαν πλήρως επειδή τα αρχεία τους στο αντίγραφο είναι κατεστραμμένα. Τα αρχεία αυτά δεν γράφτηκαν."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} βιβλία δεν επαναφέρθηκαν πλήρως επειδή τα αρχεία τους στο αντίγραφο είναι κατεστραμμένα. Τα αρχεία αυτά δεν γράφτηκαν.",
+  "Custom styles saved with {{count}} books_one": "Προσαρμοσμένα στυλ αποθηκευμένα με {{count}} βιβλίο",
+  "Custom styles saved with {{count}} books_other": "Προσαρμοσμένα στυλ αποθηκευμένα με {{count}} βιβλία"
 }

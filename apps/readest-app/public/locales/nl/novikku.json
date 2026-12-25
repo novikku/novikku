@@ -60,5 +60,7 @@
   "Finishing the restore. It can no longer be cancelled.": "Herstellen wordt afgerond. Annuleren kan niet meer.",
   "This backup is damaged and can't be restored.": "Deze back-up is beschadigd en kan niet worden hersteld.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} boek kon niet volledig worden hersteld omdat de bestanden in de back-up beschadigd zijn. Die bestanden zijn niet weggeschreven.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} boeken konden niet volledig worden hersteld omdat de bestanden in de back-up beschadigd zijn. Die bestanden zijn niet weggeschreven."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} boeken konden niet volledig worden hersteld omdat de bestanden in de back-up beschadigd zijn. Die bestanden zijn niet weggeschreven.",
+  "Custom styles saved with {{count}} books_one": "Eigen stijlen opgeslagen bij {{count}} boek",
+  "Custom styles saved with {{count}} books_other": "Eigen stijlen opgeslagen bij {{count}} boeken"
 }

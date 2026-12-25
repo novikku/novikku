@@ -60,5 +60,7 @@
   "Finishing the restore. It can no longer be cancelled.": "Tiklash yakunlanmoqda. Endi bekor qilib bo‘lmaydi.",
   "This backup is damaged and can't be restored.": "Bu zaxira nusxa shikastlangan va uni tiklab bo‘lmaydi.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "Zaxira nusxadagi fayllari shikastlangani uchun {{count}} ta kitob to‘liq tiklanmadi. O‘sha fayllar yozilmadi.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Zaxira nusxadagi fayllari shikastlangani uchun {{count}} ta kitob to‘liq tiklanmadi. O‘sha fayllar yozilmadi."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Zaxira nusxadagi fayllari shikastlangani uchun {{count}} ta kitob to‘liq tiklanmadi. O‘sha fayllar yozilmadi.",
+  "Custom styles saved with {{count}} books_one": "{{count}} ta kitob bilan saqlangan maxsus uslublar",
+  "Custom styles saved with {{count}} books_other": "{{count}} ta kitob bilan saqlangan maxsus uslublar"
 }

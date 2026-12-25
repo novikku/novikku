@@ -57,5 +57,6 @@
   "Finishing the backup. It can no longer be cancelled.": "バックアップを仕上げています。もうキャンセルできません。",
   "Finishing the restore. It can no longer be cancelled.": "復元を仕上げています。もうキャンセルできません。",
   "This backup is damaged and can't be restored.": "このバックアップは破損しているため復元できません。",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "バックアップ内のファイルが破損しているため、{{count}}冊の本を完全には復元できませんでした。破損したファイルは書き込まれていません。"
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "バックアップ内のファイルが破損しているため、{{count}}冊の本を完全には復元できませんでした。破損したファイルは書き込まれていません。",
+  "Custom styles saved with {{count}} books_other": "{{count}}冊の書籍に保存されたカスタムスタイル"
 }

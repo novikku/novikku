@@ -57,5 +57,6 @@
   "Finishing the backup. It can no longer be cancelled.": "གྲབས་ཉར་མཇུག་སྒྲིལ་བཞིན་པ། ད་ནི་འདོར་མི་ཐུབ།",
   "Finishing the restore. It can no longer be cancelled.": "སླར་གསོ་མཇུག་སྒྲིལ་བཞིན་པ། ད་ནི་འདོར་མི་ཐུབ།",
   "This backup is damaged and can't be restored.": "གྲབས་ཉར་འདི་སྐྱོན་ཤོར་བས་སླར་གསོ་བྱེད་མི་ཐུབ།",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "གྲབས་ཉར་ནང་ཡིག་ཆ་སྐྱོན་ཤོར་བས་དཔེ་དེབ་ {{count}} ཆ་ཚང་སླར་གསོ་མ་ཐུབ། ཡིག་ཆ་དེ་དག་བྲིས་མེད།"
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "གྲབས་ཉར་ནང་ཡིག་ཆ་སྐྱོན་ཤོར་བས་དཔེ་དེབ་ {{count}} ཆ་ཚང་སླར་གསོ་མ་ཐུབ། ཡིག་ཆ་དེ་དག་བྲིས་མེད།",
+  "Custom styles saved with {{count}} books_other": "དཔེ་དེབ་ {{count}} དང་མཉམ་དུ་ཉར་བའི་རང་བཟོས་བཟོ་ལྟ།"
 }

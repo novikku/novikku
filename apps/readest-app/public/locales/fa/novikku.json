@@ -60,5 +60,7 @@
   "Finishing the restore. It can no longer be cancelled.": "بازیابی در حال پایان است. دیگر نمی‌توان آن را لغو کرد.",
   "This backup is damaged and can't be restored.": "این پشتیبان آسیب دیده است و نمی‌توان آن را بازیابی کرد.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} کتاب کامل بازیابی نشد چون فایل‌های آن در پشتیبان آسیب دیده است. آن فایل‌ها نوشته نشدند.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} کتاب کامل بازیابی نشد چون فایل‌های آن در پشتیبان آسیب دیده است. آن فایل‌ها نوشته نشدند."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} کتاب کامل بازیابی نشد چون فایل‌های آن در پشتیبان آسیب دیده است. آن فایل‌ها نوشته نشدند.",
+  "Custom styles saved with {{count}} books_one": "سبک‌های سفارشی ذخیره‌شده با {{count}} کتاب",
+  "Custom styles saved with {{count}} books_other": "سبک‌های سفارشی ذخیره‌شده با {{count}} کتاب"
 }

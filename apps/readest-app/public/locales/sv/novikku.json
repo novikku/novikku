@@ -60,5 +60,7 @@
   "Finishing the restore. It can no longer be cancelled.": "Återställningen slutförs. Den kan inte längre avbrytas.",
   "This backup is damaged and can't be restored.": "Den här säkerhetskopian är skadad och kan inte återställas.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} bok kunde inte återställas helt eftersom dess filer i säkerhetskopian är skadade. De filerna skrevs inte.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} böcker kunde inte återställas helt eftersom deras filer i säkerhetskopian är skadade. De filerna skrevs inte."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} böcker kunde inte återställas helt eftersom deras filer i säkerhetskopian är skadade. De filerna skrevs inte.",
+  "Custom styles saved with {{count}} books_one": "Egna stilar sparade med {{count}} bok",
+  "Custom styles saved with {{count}} books_other": "Egna stilar sparade med {{count}} böcker"
 }

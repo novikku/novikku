@@ -60,5 +60,7 @@
   "Finishing the restore. It can no longer be cancelled.": "Geri yükleme tamamlanıyor. Artık iptal edilemez.",
   "This backup is damaged and can't be restored.": "Bu yedek bozuk olduğu için geri yüklenemiyor.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "Yedekteki dosyaları bozuk olduğu için {{count}} kitap tam olarak geri yüklenemedi. Bu dosyalar yazılmadı.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Yedekteki dosyaları bozuk olduğu için {{count}} kitap tam olarak geri yüklenemedi. Bu dosyalar yazılmadı."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Yedekteki dosyaları bozuk olduğu için {{count}} kitap tam olarak geri yüklenemedi. Bu dosyalar yazılmadı.",
+  "Custom styles saved with {{count}} books_one": "{{count}} kitapla kaydedilen özel stiller",
+  "Custom styles saved with {{count}} books_other": "{{count}} kitapla kaydedilen özel stiller"
 }

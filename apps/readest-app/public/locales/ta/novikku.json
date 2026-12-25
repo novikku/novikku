@@ -60,5 +60,7 @@
   "Finishing the restore. It can no longer be cancelled.": "மீட்டமைப்பு நிறைவடைகிறது. இனி ரத்துசெய்ய முடியாது.",
   "This backup is damaged and can't be restored.": "இந்தக் காப்புப்பிரதி சேதமடைந்துள்ளது, மீட்டமைக்க முடியாது.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "காப்புப்பிரதியில் கோப்புகள் சேதமடைந்திருப்பதால் {{count}} புத்தகங்களை முழுமையாக மீட்டமைக்க முடியவில்லை. அந்தக் கோப்புகள் எழுதப்படவில்லை.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "காப்புப்பிரதியில் கோப்புகள் சேதமடைந்திருப்பதால் {{count}} புத்தகங்களை முழுமையாக மீட்டமைக்க முடியவில்லை. அந்தக் கோப்புகள் எழுதப்படவில்லை."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "காப்புப்பிரதியில் கோப்புகள் சேதமடைந்திருப்பதால் {{count}} புத்தகங்களை முழுமையாக மீட்டமைக்க முடியவில்லை. அந்தக் கோப்புகள் எழுதப்படவில்லை.",
+  "Custom styles saved with {{count}} books_one": "{{count}} புத்தகத்துடன் சேமித்த தனிப்பயன் நடைகள்",
+  "Custom styles saved with {{count}} books_other": "{{count}} புத்தகங்களுடன் சேமித்த தனிப்பயன் நடைகள்"
 }

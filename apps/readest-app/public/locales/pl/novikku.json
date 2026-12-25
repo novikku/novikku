@@ -66,5 +66,9 @@
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "Nie udało się w pełni przywrócić {{count}} książki, bo ich pliki w kopii zapasowej są uszkodzone. Tych plików nie zapisano.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._few": "Nie udało się w pełni przywrócić {{count}} książek, bo ich pliki w kopii zapasowej są uszkodzone. Tych plików nie zapisano.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._many": "Nie udało się w pełni przywrócić {{count}} książek, bo ich pliki w kopii zapasowej są uszkodzone. Tych plików nie zapisano.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Nie udało się w pełni przywrócić {{count}} książki, bo ich pliki w kopii zapasowej są uszkodzone. Tych plików nie zapisano."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Nie udało się w pełni przywrócić {{count}} książki, bo ich pliki w kopii zapasowej są uszkodzone. Tych plików nie zapisano.",
+  "Custom styles saved with {{count}} books_one": "Własne style zapisane z {{count}} książką",
+  "Custom styles saved with {{count}} books_few": "Własne style zapisane z {{count}} książkami",
+  "Custom styles saved with {{count}} books_many": "Własne style zapisane z {{count}} książkami",
+  "Custom styles saved with {{count}} books_other": "Własne style zapisane z {{count}} książkami"
 }

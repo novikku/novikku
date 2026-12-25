@@ -66,5 +66,9 @@
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} knjige ni bilo mogoče v celoti obnoviti, ker so datoteke v varnostni kopiji poškodovane. Te datoteke niso bile zapisane.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._two": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker so datoteke v varnostni kopiji poškodovane. Te datoteke niso bile zapisane.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._few": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker so datoteke v varnostni kopiji poškodovane. Te datoteke niso bile zapisane.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker so datoteke v varnostni kopiji poškodovane. Te datoteke niso bile zapisane."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker so datoteke v varnostni kopiji poškodovane. Te datoteke niso bile zapisane.",
+  "Custom styles saved with {{count}} books_one": "Slogi po meri, shranjeni s {{count}} knjigo",
+  "Custom styles saved with {{count}} books_two": "Slogi po meri, shranjeni z {{count}} knjigama",
+  "Custom styles saved with {{count}} books_few": "Slogi po meri, shranjeni s {{count}} knjigami",
+  "Custom styles saved with {{count}} books_other": "Slogi po meri, shranjeni s {{count}} knjigami"
 }

@@ -72,5 +72,11 @@
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._two": "تعذرت استعادة كتابين ({{count}}) بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. ولم تُكتب تلك الملفات.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._few": "تعذرت استعادة {{count}} كتب بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. ولم تُكتب تلك الملفات.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._many": "تعذرت استعادة {{count}} كتابًا بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. ولم تُكتب تلك الملفات.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "تعذرت استعادة {{count}} كتاب بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. ولم تُكتب تلك الملفات."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "تعذرت استعادة {{count}} كتاب بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. ولم تُكتب تلك الملفات.",
+  "Custom styles saved with {{count}} books_zero": "أنماط مخصّصة محفوظة مع {{count}} كتاب",
+  "Custom styles saved with {{count}} books_one": "أنماط مخصّصة محفوظة مع كتاب واحد ({{count}})",
+  "Custom styles saved with {{count}} books_two": "أنماط مخصّصة محفوظة مع كتابين ({{count}})",
+  "Custom styles saved with {{count}} books_few": "أنماط مخصّصة محفوظة مع {{count}} كتب",
+  "Custom styles saved with {{count}} books_many": "أنماط مخصّصة محفوظة مع {{count}} كتابًا",
+  "Custom styles saved with {{count}} books_other": "أنماط مخصّصة محفوظة مع {{count}} كتاب"
 }

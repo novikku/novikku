@@ -60,5 +60,7 @@
   "Finishing the restore. It can no longer be cancelled.": "पुनर्स्थापना पूरी की जा रही है। अब इसे रद्द नहीं किया जा सकता।",
   "This backup is damaged and can't be restored.": "यह बैकअप क्षतिग्रस्त है और इसे पुनर्स्थापित नहीं किया जा सकता।",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} पुस्तकें पूरी तरह पुनर्स्थापित नहीं हो सकीं क्योंकि बैकअप में उनकी फ़ाइलें क्षतिग्रस्त हैं। वे फ़ाइलें लिखी नहीं गईं।",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} पुस्तकें पूरी तरह पुनर्स्थापित नहीं हो सकीं क्योंकि बैकअप में उनकी फ़ाइलें क्षतिग्रस्त हैं। वे फ़ाइलें लिखी नहीं गईं।"
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} पुस्तकें पूरी तरह पुनर्स्थापित नहीं हो सकीं क्योंकि बैकअप में उनकी फ़ाइलें क्षतिग्रस्त हैं। वे फ़ाइलें लिखी नहीं गईं।",
+  "Custom styles saved with {{count}} books_one": "{{count}} पुस्तक के साथ सहेजी गई कस्टम शैलियाँ",
+  "Custom styles saved with {{count}} books_other": "{{count}} पुस्तकों के साथ सहेजी गई कस्टम शैलियाँ"
 }

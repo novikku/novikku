@@ -63,5 +63,8 @@
   "This backup is damaged and can't be restored.": "הגיבוי הזה פגום ולא ניתן לשחזר אותו.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "ספר אחד ({{count}}) לא שוחזר במלואו כי קבציו בגיבוי פגומים. הקבצים האלה לא נכתבו.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._two": "{{count}} ספרים לא שוחזרו במלואם כי קבציהם בגיבוי פגומים. הקבצים האלה לא נכתבו.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} ספרים לא שוחזרו במלואם כי קבציהם בגיבוי פגומים. הקבצים האלה לא נכתבו."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} ספרים לא שוחזרו במלואם כי קבציהם בגיבוי פגומים. הקבצים האלה לא נכתבו.",
+  "Custom styles saved with {{count}} books_one": "סגנונות מותאמים אישית שנשמרו עם ספר אחד ({{count}})",
+  "Custom styles saved with {{count}} books_two": "סגנונות מותאמים אישית שנשמרו עם {{count}} ספרים",
+  "Custom styles saved with {{count}} books_other": "סגנונות מותאמים אישית שנשמרו עם {{count}} ספרים"
 }

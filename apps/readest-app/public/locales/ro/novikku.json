@@ -63,5 +63,8 @@
   "This backup is damaged and can't be restored.": "Această copie de rezervă este deteriorată și nu poate fi restaurată.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} carte nu a putut fi restaurată complet deoarece fișierele ei din copia de rezervă sunt deteriorate. Acele fișiere nu au fost scrise.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._few": "{{count}} cărți nu au putut fi restaurate complet deoarece fișierele lor din copia de rezervă sunt deteriorate. Acele fișiere nu au fost scrise.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} de cărți nu au putut fi restaurate complet deoarece fișierele lor din copia de rezervă sunt deteriorate. Acele fișiere nu au fost scrise."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} de cărți nu au putut fi restaurate complet deoarece fișierele lor din copia de rezervă sunt deteriorate. Acele fișiere nu au fost scrise.",
+  "Custom styles saved with {{count}} books_one": "Stiluri personalizate salvate cu {{count}} carte",
+  "Custom styles saved with {{count}} books_few": "Stiluri personalizate salvate cu {{count}} cărți",
+  "Custom styles saved with {{count}} books_other": "Stiluri personalizate salvate cu {{count}} de cărți"
 }

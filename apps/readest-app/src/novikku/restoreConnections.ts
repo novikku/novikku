@@ -34,7 +34,8 @@ export type ConnectionKind =
   | 'translator'
   | 'tts'
   | 'appStyle'
-  | 'bookStyle';
+  | 'bookStyle'
+  | 'savedStyles';
 
 export interface ServerAddress {
   /** As the request would name it: ASCII, with the port, without any sign-in. */
@@ -63,7 +64,13 @@ export interface ConnectionChange {
   otherPlace?: boolean;
   unverifiedCert?: boolean;
   extraHeaders?: boolean;
+  /** For styles saved with books: how many books, and whether any restyles the app. */
+  count?: number;
+  appStyle?: boolean;
 }
+
+/** The one question about the styles saved with books, whichever books they are. */
+export const SAVED_STYLES = 'savedStyles';
 
 const get = (from: unknown, path: string): unknown =>
   path.split('.').reduce<unknown>((at, key) => (isObject(at) ? at[key] : undefined), from);
@@ -665,19 +672,34 @@ export async function askAboutConnections(
   loadSettings: () => Promise<SystemSettings>,
   merge: (current: SystemSettings, backup: Partial<SystemSettings>) => SystemSettings,
   confirm?: ConfirmConnections,
+  bookStyles?: () => Promise<{ count: number; app: boolean }>,
 ): Promise<ReadonlySet<string> | null> {
   const none = new Set<string>();
-  if (!entry || !confirm) return none;
-  let changes: ConnectionChange[];
-  try {
-    const { Uint8ArrayWriter } = await import('@zip.js/zip.js');
-    const data = await entry.getData!(new Uint8ArrayWriter());
-    const backup: Partial<SystemSettings> = JSON.parse(new TextDecoder().decode(data));
-    const current = await loadSettings();
-    changes = findConnectionChanges(current, merge(current, backup));
-  } catch (error) {
-    console.warn('Could not read the connections in the backup:', error);
-    return none;
+  if (!confirm) return none;
+  const changes: ConnectionChange[] = [];
+  if (entry) {
+    try {
+      const { Uint8ArrayWriter } = await import('@zip.js/zip.js');
+      const data = await entry.getData!(new Uint8ArrayWriter());
+      const backup: Partial<SystemSettings> = JSON.parse(new TextDecoder().decode(data));
+      const current = await loadSettings();
+      changes.push(...findConnectionChanges(current, merge(current, backup)));
+    } catch (error) {
+      console.warn('Could not read the connections in the backup:', error);
+    }
+  }
+  const styles = await bookStyles?.();
+  if (styles?.count) {
+    changes.push({
+      id: SAVED_STYLES,
+      kind: SAVED_STYLES,
+      server: null,
+      isNew: false,
+      turnsOn: false,
+      blocked: false,
+      count: styles.count,
+      appStyle: styles.app,
+    });
   }
   return changes.length ? confirm(changes) : none;
 }

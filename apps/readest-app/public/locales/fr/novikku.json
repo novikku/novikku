@@ -63,5 +63,8 @@
   "This backup is damaged and can't be restored.": "Cette sauvegarde est endommagée et ne peut pas être restaurée.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} livre n’a pas pu être entièrement restauré car ses fichiers dans la sauvegarde sont endommagés. Ces fichiers n’ont pas été écrits.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._many": "{{count}} livres n’ont pas pu être entièrement restaurés car leurs fichiers dans la sauvegarde sont endommagés. Ces fichiers n’ont pas été écrits.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} livres n’ont pas pu être entièrement restaurés car leurs fichiers dans la sauvegarde sont endommagés. Ces fichiers n’ont pas été écrits."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} livres n’ont pas pu être entièrement restaurés car leurs fichiers dans la sauvegarde sont endommagés. Ces fichiers n’ont pas été écrits.",
+  "Custom styles saved with {{count}} books_one": "Styles personnalisés enregistrés avec {{count}} livre",
+  "Custom styles saved with {{count}} books_many": "Styles personnalisés enregistrés avec {{count}} de livres",
+  "Custom styles saved with {{count}} books_other": "Styles personnalisés enregistrés avec {{count}} livres"
 }

@@ -63,5 +63,8 @@
   "This backup is damaged and can't be restored.": "Esta cópia de segurança está danificada e não pode ser restaurada.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "Não foi possível restaurar por completo {{count}} livro porque os seus ficheiros na cópia de segurança estão danificados. Esses ficheiros não foram escritos.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._many": "Não foi possível restaurar por completo {{count}} livros porque os seus ficheiros na cópia de segurança estão danificados. Esses ficheiros não foram escritos.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Não foi possível restaurar por completo {{count}} livros porque os seus ficheiros na cópia de segurança estão danificados. Esses ficheiros não foram escritos."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Não foi possível restaurar por completo {{count}} livros porque os seus ficheiros na cópia de segurança estão danificados. Esses ficheiros não foram escritos.",
+  "Custom styles saved with {{count}} books_one": "Estilos personalizados guardados com {{count}} livro",
+  "Custom styles saved with {{count}} books_many": "Estilos personalizados guardados com {{count}} de livros",
+  "Custom styles saved with {{count}} books_other": "Estilos personalizados guardados com {{count}} livros"
 }

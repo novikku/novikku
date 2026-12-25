@@ -60,5 +60,7 @@
   "Finishing the restore. It can no longer be cancelled.": "Đang hoàn tất khôi phục. Không thể hủy nữa.",
   "This backup is damaged and can't be restored.": "Bản sao lưu này bị hỏng nên không thể khôi phục.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "Không thể khôi phục đầy đủ {{count}} cuốn sách vì tệp của chúng trong bản sao lưu bị hỏng. Những tệp đó không được ghi.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Không thể khôi phục đầy đủ {{count}} cuốn sách vì tệp của chúng trong bản sao lưu bị hỏng. Những tệp đó không được ghi."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Không thể khôi phục đầy đủ {{count}} cuốn sách vì tệp của chúng trong bản sao lưu bị hỏng. Những tệp đó không được ghi.",
+  "Custom styles saved with {{count}} books_one": "Kiểu tùy chỉnh lưu cùng {{count}} cuốn sách",
+  "Custom styles saved with {{count}} books_other": "Kiểu tùy chỉnh lưu cùng {{count}} cuốn sách"
 }

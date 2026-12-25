@@ -66,5 +66,9 @@
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "Не удалось полностью восстановить {{count}} книгу: их файлы в резервной копии повреждены. Эти файлы не записаны.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._few": "Не удалось полностью восстановить {{count}} книги: их файлы в резервной копии повреждены. Эти файлы не записаны.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._many": "Не удалось полностью восстановить {{count}} книг: их файлы в резервной копии повреждены. Эти файлы не записаны.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Не удалось полностью восстановить {{count}} книги: их файлы в резервной копии повреждены. Эти файлы не записаны."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Не удалось полностью восстановить {{count}} книги: их файлы в резервной копии повреждены. Эти файлы не записаны.",
+  "Custom styles saved with {{count}} books_one": "Свои стили, сохранённые с {{count}} книгой",
+  "Custom styles saved with {{count}} books_few": "Свои стили, сохранённые с {{count}} книгами",
+  "Custom styles saved with {{count}} books_many": "Свои стили, сохранённые с {{count}} книгами",
+  "Custom styles saved with {{count}} books_other": "Свои стили, сохранённые с {{count}} книгами"
 }

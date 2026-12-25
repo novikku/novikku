@@ -57,5 +57,6 @@
   "Finishing the backup. It can no longer be cancelled.": "Menyelesaikan pencadangan. Sudah tidak bisa dibatalkan.",
   "Finishing the restore. It can no longer be cancelled.": "Menyelesaikan pemulihan. Sudah tidak bisa dibatalkan.",
   "This backup is damaged and can't be restored.": "Cadangan ini rusak dan tidak dapat dipulihkan.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} buku tidak dapat dipulihkan sepenuhnya karena berkasnya di cadangan rusak. Berkas tersebut tidak ditulis."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} buku tidak dapat dipulihkan sepenuhnya karena berkasnya di cadangan rusak. Berkas tersebut tidak ditulis.",
+  "Custom styles saved with {{count}} books_other": "Gaya khusus yang disimpan bersama {{count}} buku"
 }
