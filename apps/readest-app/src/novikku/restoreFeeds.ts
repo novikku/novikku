@@ -16,8 +16,8 @@ const feedAddresses = (row: Loose): unknown[] => {
 };
 
 /**
- * Whether a restored row is a feed this device does not have, on a private network:
- * opening it would ask an address there that someone else may have chosen.
+ * Whether a restored row is a feed this device does not have, on a private network or
+ * with an address that is no text: opening it would ask an address there that someone else may have chosen.
  */
 export const isStrangePrivateFeed = (
   row: Loose,
@@ -25,8 +25,9 @@ export const isStrangePrivateFeed = (
   leftOut: Set<LeftOut>,
 ): boolean => {
   if (own) return false;
+  // A list or a number would be read as text by the request.
   const left = feedAddresses(row).some(
-    (address) => typeof address === 'string' && isPrivateAddress(address),
+    (address) => typeof address !== 'string' || isPrivateAddress(address),
   );
   if (left) leftOut.add('privateFeeds');
   return left;

@@ -414,6 +414,7 @@ mod tests {
         let port = server.local_addr().unwrap().port();
         let client = reqwest::Client::builder()
             .no_proxy()
+            .timeout(Duration::from_secs(2))
             .dns_resolver(std::sync::Arc::new(PublicResolver(|_| {
                 vec![[127, 0, 0, 1].into()]
             })))

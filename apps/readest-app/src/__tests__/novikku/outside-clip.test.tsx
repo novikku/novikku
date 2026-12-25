@@ -306,6 +306,22 @@ it('ignores a press that was on its way when the question appeared', async () =>
   await vi.waitFor(() => expect(clipped()).toEqual(['https://example.com/']));
 });
 
+it('ignores early presses on each new question', async () => {
+  start();
+  void open('https://one.example.com/');
+  void open('https://two.example.com/');
+  fireEvent.click(await cancel());
+  await screen.findByText('two.example.com');
+  now += 499;
+  fireEvent.click(screen.getByRole('button', { name: 'Save page' }));
+  await settle();
+  screen.getByText('two.example.com');
+  expect(clipped()).toEqual([]);
+  now += 1;
+  fireEvent.click(screen.getByRole('button', { name: 'Save page' }));
+  await vi.waitFor(() => expect(clipped()).toEqual(['https://two.example.com/']));
+});
+
 it.each([
   [
     'Cannot import from a private network URL',

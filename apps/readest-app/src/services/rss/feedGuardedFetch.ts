@@ -3,7 +3,7 @@ import { isBlockedHost } from '@/utils/network';
 import { getProxiedURL, needsProxy } from '@/app/opds/utils/opdsReq';
 import { isTauriAppPlatform } from '@/services/environment';
 import { assertNotReadestLink } from '@/novikku/readestHosts';
-import { feedHops } from '@/novikku/feedAddress';
+import { assertFeedAddress, feedHops } from '@/novikku/feedAddress';
 import { tlsFetch } from '@/utils/tls';
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -24,8 +24,14 @@ export function assertFetchAllowed(url: string): void {
   // NVK <--
 }
 
-export async function guardedFetchText(url: string): Promise<string> {
-  assertFetchAllowed(url);
+// NVK -->
+// export async function guardedFetchText(url: string): Promise<string> {
+//   assertFetchAllowed(url);
+/** `feed`: the feed that names this article, which may be on its network. */
+export async function guardedFetchText(url: string, feed?: string): Promise<string> {
+  if (feed) assertFeedAddress(url, feed);
+  else assertFetchAllowed(url);
+  // NVK <--
   const doFetch = isTauriAppPlatform() ? tauriFetch : window.fetch;
   const target = !isTauriAppPlatform() && needsProxy(url) ? getProxiedURL(url) : url;
   const ctrl = new AbortController();
@@ -39,7 +45,7 @@ export async function guardedFetchText(url: string): Promise<string> {
     //   cache: target === url ? 'no-store' : 'default',
     // });
     const res = await tlsFetch(
-      feedHops(doFetch, url),
+      feedHops(doFetch, feed ?? url),
       target,
       { method: 'GET', signal: ctrl.signal, cache: target === url ? 'no-store' : 'default' },
       false,

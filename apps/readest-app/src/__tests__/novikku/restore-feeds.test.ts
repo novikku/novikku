@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { cleanBackupBooks } from '@/novikku/restoreLibrary';
 import type { LeftOut } from '@/novikku/restoreValues';
 import { buildFeedBookUrl } from '@/services/rss/feedBookUrl';
@@ -31,6 +31,21 @@ it.each([
   ['an odd way to write one', feed('http://[64:ff9b::c0a8:101]/feed')],
 ])('a new feed with a private address as %s is left out and named', (_name, book) => {
   expect(restore(book)).toEqual({ books: [], leftOut: ['privateFeeds'] });
+});
+
+// Asking for one turns it into text, whatever it is.
+describe.each([
+  [[PRIVATE]],
+  [[PUBLIC]],
+  [{ a: PRIVATE }],
+  [2130706433],
+])('the address %j', (odd) => {
+  it('is not restored from what a feed opens', () => {
+    expect(restore(feed(odd as never, ''))).toEqual({ books: [], leftOut: ['privateFeeds'] });
+  });
+  it('is not restored from the details of a feed', () => {
+    expect(restore(feed(PUBLIC, odd as never))).toEqual({ books: [], leftOut: ['privateFeeds'] });
+  });
 });
 
 it('a new public feed is restored', () => {

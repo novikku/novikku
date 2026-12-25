@@ -15,6 +15,8 @@ import { probeAuth } from '@/app/opds/utils/opdsReq';
 import { buildOpdsAudioUrl } from '@/services/opds/audioStream';
 import { fetchAndParseFeed, fetchFeedText } from '@/services/rss/feedClient';
 import { guardedFetchText } from '@/services/rss/feedGuardedFetch';
+import { refreshFeedManifest } from '@/services/rss/feedReader';
+import type { FileSystem } from '@/types/system';
 import { buildAbsMediaUrl } from '@/utils/audiobook';
 import { tlsFetch } from '@/utils/tls';
 
@@ -125,6 +127,44 @@ describe('a feed', () => {
   it('is asked for at the address that a page on the same network names', async () => {
     answers({ [PRIVATE]: page('http://192.168.1.5/rss'), 'http://192.168.1.5/rss': FEED });
     expect((await fetchAndParseFeed(PRIVATE)).title).toBe('A feed');
+  });
+
+  describe('its articles', () => {
+    const ARTICLE = 'http://192.168.1.5/articles/1';
+    const TEXT = `<!doctype html><html><body><article><p>${'The text of the article. '.repeat(40)}</p></article></body></html>`;
+    /** Opens the feed at `address`, whose one entry links to `link`. */
+    const read = async (address: string, link: string) => {
+      const files = new Map<string, unknown>();
+      const fs = {
+        exists: async (path: string) => files.has(path),
+        createDir: async () => {},
+        readFile: async (path: string) => {
+          if (!files.has(path)) throw new Error('no such file');
+          return files.get(path);
+        },
+        writeFile: async (path: string, _base: string, content: unknown) => {
+          files.set(path, content);
+        },
+      } as unknown as FileSystem;
+      answers({
+        [address]: `<rss version="2.0"><channel><title>A feed</title><item><title>One</title><link>${link}</link></item></channel></rss>`,
+        [link]: TEXT,
+      });
+      await refreshFeedManifest(fs, 'hash', address, 'A feed');
+      return JSON.stringify([...files]).includes('The text of the article.');
+    };
+
+    it('are loaded from the network of a feed there', async () => {
+      expect(await read(PRIVATE, ARTICLE)).toBe(true);
+      expect(await read(PRIVATE, 'https://example.com/1')).toBe(true);
+    });
+
+    it('are not loaded from a private address that a public feed names', async () => {
+      expect(await read(PUBLIC, 'https://example.com/1')).toBe(true);
+      httpFetch.mockClear();
+      expect(await read(PUBLIC, ARTICLE)).toBe(false);
+      expect(requested()).toEqual([PUBLIC]);
+    });
   });
 
   it('is only asked for over http', async () => {
