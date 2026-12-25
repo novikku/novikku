@@ -20,7 +20,6 @@
   "Stores your data in a different place": "உங்கள் தரவை வேறு இடத்தில் சேமிக்கிறது",
   "Accepts certificates that can't be verified": "சரிபார்க்க முடியாத சான்றிதழ்களை ஏற்கிறது",
   "Sends extra headers with each request": "ஒவ்வொரு கோரிக்கையுடனும் கூடுதல் தலைப்புகளை அனுப்புகிறது",
-  "Can load pictures and fonts from the internet": "இணையத்திலிருந்து படங்களையும் எழுத்துருக்களையும் ஏற்றக்கூடும்",
   "Changes how the app looks": "செயலியின் தோற்றத்தை மாற்றுகிறது",
   "The address can't be used, so it won't be restored. It may be missing https://.": "முகவரியைப் பயன்படுத்த முடியாது, எனவே அது மீட்டமைக்கப்படாது. https:// விடுபட்டிருக்கலாம்.",
   "Check before restoring": "மீட்டமைக்கும் முன் சரிபார்க்கவும்",
@@ -68,5 +67,9 @@
   "Open image": "படத்தைத் திற",
   "feeds on a private network": "தனிப்பட்ட பிணையத்தின் ஊட்டங்கள்",
   "The address of this page could not be found": "இந்தப் பக்கத்தின் முகவரியைக் கண்டறிய முடியவில்லை",
-  "Novikku opens links from other apps only over https": "பிற செயலிகளின் இணைப்புகளை Novikku https வழியாக மட்டுமே திறக்கும்"
+  "Novikku opens links from other apps only over https": "பிற செயலிகளின் இணைப்புகளை Novikku https வழியாக மட்டுமே திறக்கும்",
+  "Custom styles saved with {{count}} books_one": "{{count}} புத்தகத்துடன் சேமித்த தனிப்பயன் நடைகள்",
+  "Custom styles saved with {{count}} books_other": "{{count}} புத்தகங்களுடன் சேமித்த தனிப்பயன் நடைகள்",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "இணையத்திலிருந்து படங்களையும் எழுத்துருக்களையும் ஏற்றலாம், மேலும் திரையில் உள்ளதை வெளியே அனுப்பக்கூடும்",
+  "A book's settings on this device could not be read, so nothing was restored.": "இந்தச் சாதனத்தில் ஒரு புத்தகத்தின் அமைப்புகளைப் படிக்க முடியவில்லை, எனவே எதுவும் மீட்டமைக்கப்படவில்லை."
 }

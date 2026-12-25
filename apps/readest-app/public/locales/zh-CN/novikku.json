@@ -20,7 +20,6 @@
   "Stores your data in a different place": "将您的数据存储到其他位置",
   "Accepts certificates that can't be verified": "接受无法验证的证书",
   "Sends extra headers with each request": "每次请求都会发送额外的请求头",
-  "Can load pictures and fonts from the internet": "可能从互联网加载图片和字体",
   "Changes how the app looks": "更改应用外观",
   "The address can't be used, so it won't be restored. It may be missing https://.": "该地址无法使用，因此不会恢复。可能缺少 https://。",
   "Check before restoring": "恢复前请检查",
@@ -65,5 +64,8 @@
   "Open image": "打开图片",
   "feeds on a private network": "专用网络中的订阅源",
   "The address of this page could not be found": "找不到此页面的地址",
-  "Novikku opens links from other apps only over https": "Novikku 仅通过 https 打开来自其他应用的链接"
+  "Novikku opens links from other apps only over https": "Novikku 仅通过 https 打开来自其他应用的链接",
+  "Custom styles saved with {{count}} books_other": "随 {{count}} 本书保存的自定义样式",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "可能从互联网加载图片和字体，并可能将屏幕上的内容发送出去",
+  "A book's settings on this device could not be read, so nothing was restored.": "无法读取本设备上某本书的设置，因此未恢复任何内容。"
 }

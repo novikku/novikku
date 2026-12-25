@@ -20,7 +20,6 @@
   "Stores your data in a different place": "داده‌های شما را در جای دیگری ذخیره می‌کند",
   "Accepts certificates that can't be verified": "گواهی‌های تأییدنشدنی را می‌پذیرد",
   "Sends extra headers with each request": "با هر درخواست سرآیندهای اضافی می‌فرستد",
-  "Can load pictures and fonts from the internet": "می‌تواند تصاویر و قلم‌ها را از اینترنت بارگیری کند",
   "Changes how the app looks": "ظاهر برنامه را تغییر می‌دهد",
   "The address can't be used, so it won't be restored. It may be missing https://.": "نشانی قابل استفاده نیست، بنابراین بازیابی نمی‌شود. شاید https:// را نداشته باشد.",
   "Check before restoring": "پیش از بازیابی بررسی کنید",
@@ -68,5 +67,9 @@
   "Open image": "باز کردن تصویر",
   "feeds on a private network": "خوراک‌های شبکهٔ خصوصی",
   "The address of this page could not be found": "نشانی این صفحه پیدا نشد",
-  "Novikku opens links from other apps only over https": "Novikku پیوندهای برنامه‌های دیگر را فقط با https باز می‌کند"
+  "Novikku opens links from other apps only over https": "Novikku پیوندهای برنامه‌های دیگر را فقط با https باز می‌کند",
+  "Custom styles saved with {{count}} books_one": "سبک‌های سفارشی ذخیره‌شده با {{count}} کتاب",
+  "Custom styles saved with {{count}} books_other": "سبک‌های سفارشی ذخیره‌شده با {{count}} کتاب",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "می‌تواند تصویرها و قلم‌ها را از اینترنت بارگیری کند و ممکن است آنچه روی صفحه است را بیرون بفرستد",
+  "A book's settings on this device could not be read, so nothing was restored.": "تنظیمات یکی از کتاب‌ها در این دستگاه خوانده نشد، بنابراین چیزی بازیابی نشد."
 }

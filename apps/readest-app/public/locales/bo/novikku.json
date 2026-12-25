@@ -20,7 +20,6 @@
   "Stores your data in a different place": "ཁྱེད་ཀྱི་གཞི་གྲངས་ས་ཆ་གཞན་དུ་ཉར།",
   "Accepts certificates that can't be verified": "ར་སྤྲོད་བྱེད་མི་ཐུབ་པའི་ལག་འཁྱེར་དང་ལེན་བྱེད།",
   "Sends extra headers with each request": "རེ་ཞུ་རེ་རེར་མགོ་ཡིག་འཕར་མ་གཏོང་།",
-  "Can load pictures and fonts from the internet": "དྲ་རྒྱ་ནས་པར་དང་ཡིག་གཟུགས་ལེན་སྲིད།",
   "Changes how the app looks": "མཉེན་ཆས་ཀྱི་བཟོ་ལྟ་བསྒྱུར།",
   "The address can't be used, so it won't be restored. It may be missing https://.": "ཁ་བྱང་བེད་སྤྱད་མི་ཐུབ་པས་སླར་གསོ་མི་བྱེད། https:// ཆད་ཡོད་སྲིད།",
   "Check before restoring": "སླར་གསོ་མ་བྱས་སྔོན་ལ་ཞིབ་བཤེར་བྱོས།",
@@ -65,5 +64,8 @@
   "Open image": "པར་རིས་ཁ་ཕྱེ།",
   "feeds on a private network": "སྒེར་གྱི་དྲ་རྒྱའི་ནང་གི་ཕྱི་དྲིལ།",
   "The address of this page could not be found": "ཤོག་ངོས་འདིའི་ས་གནས་རྙེད་མ་བྱུང་།",
-  "Novikku opens links from other apps only over https": "Novikku ཡིས་ཉེར་སྤྱོད་གཞན་གྱི་སྦྲེལ་ཐག་ https བརྒྱུད་ནས་མ་གཏོགས་ཁ་མི་ཕྱེ།"
+  "Novikku opens links from other apps only over https": "Novikku ཡིས་ཉེར་སྤྱོད་གཞན་གྱི་སྦྲེལ་ཐག་ https བརྒྱུད་ནས་མ་གཏོགས་ཁ་མི་ཕྱེ།",
+  "Custom styles saved with {{count}} books_other": "དཔེ་དེབ་ {{count}} དང་མཉམ་དུ་ཉར་བའི་རང་བཟོས་བཟོ་ལྟ།",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "དྲ་རྒྱ་ནས་པར་རིས་དང་ཡིག་གཟུགས་ལེན་ཐུབ་པ་དང་། བརྙན་ཤེལ་སྟེང་གི་ནང་དོན་ཕྱི་རོལ་དུ་གཏོང་སྲིད།",
+  "A book's settings on this device could not be read, so nothing was restored.": "སྒྲིག་ཆས་འདིའི་སྟེང་གི་དཔེ་དེབ་ཅིག་གི་སྒྲིག་འགོད་ཀློག་མ་ཐུབ་པས། གང་ཡང་སླར་གསོ་མ་བྱས།"
 }

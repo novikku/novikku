@@ -20,7 +20,6 @@
   "Stores your data in a different place": "שומר את הנתונים שלך במקום אחר",
   "Accepts certificates that can't be verified": "מקבל אישורים שלא ניתן לאמת",
   "Sends extra headers with each request": "שולח כותרות נוספות בכל בקשה",
-  "Can load pictures and fonts from the internet": "יכול לטעון תמונות וגופנים מהאינטרנט",
   "Changes how the app looks": "משנה את מראה היישום",
   "The address can't be used, so it won't be restored. It may be missing https://.": "לא ניתן להשתמש בכתובת, ולכן היא לא תשוחזר. ייתכן שחסר https://.",
   "Check before restoring": "בדקו לפני השחזור",
@@ -71,5 +70,10 @@
   "Open image": "פתיחת התמונה",
   "feeds on a private network": "עדכונים ברשת פרטית",
   "The address of this page could not be found": "הכתובת של הדף הזה לא נמצאה",
-  "Novikku opens links from other apps only over https": "Novikku פותח קישורים מאפליקציות אחרות רק דרך https"
+  "Novikku opens links from other apps only over https": "Novikku פותח קישורים מאפליקציות אחרות רק דרך https",
+  "Custom styles saved with {{count}} books_one": "סגנונות מותאמים אישית שנשמרו עם ספר אחד ({{count}})",
+  "Custom styles saved with {{count}} books_two": "סגנונות מותאמים אישית שנשמרו עם {{count}} ספרים",
+  "Custom styles saved with {{count}} books_other": "סגנונות מותאמים אישית שנשמרו עם {{count}} ספרים",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "יכול לטעון תמונות וגופנים מהאינטרנט, ועלול לשלוח החוצה את מה שמוצג על המסך",
+  "A book's settings on this device could not be read, so nothing was restored.": "לא ניתן היה לקרוא את ההגדרות של ספר במכשיר הזה, ולכן לא שוחזר דבר."
 }

@@ -20,7 +20,6 @@
   "Stores your data in a different place": "データを別の場所に保存します",
   "Accepts certificates that can't be verified": "検証できない証明書を受け入れます",
   "Sends extra headers with each request": "リクエストのたびに追加のヘッダーを送信します",
-  "Can load pictures and fonts from the internet": "インターネットから画像やフォントを読み込む可能性があります",
   "Changes how the app looks": "アプリの外観が変わります",
   "The address can't be used, so it won't be restored. It may be missing https://.": "このアドレスは使用できないため、復元されません。https:// が抜けている可能性があります。",
   "Check before restoring": "復元する前に確認",
@@ -65,5 +64,8 @@
   "Open image": "画像を開く",
   "feeds on a private network": "プライベートネットワークのフィード",
   "The address of this page could not be found": "このページのアドレスが見つかりませんでした",
-  "Novikku opens links from other apps only over https": "Novikku は他のアプリからのリンクを https でのみ開きます"
+  "Novikku opens links from other apps only over https": "Novikku は他のアプリからのリンクを https でのみ開きます",
+  "Custom styles saved with {{count}} books_other": "{{count}}冊の書籍に保存されたカスタムスタイル",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "インターネットから画像やフォントを読み込むことがあり、画面の内容を外部に送信する可能性があります",
+  "A book's settings on this device could not be read, so nothing was restored.": "このデバイスにある書籍の設定を読み込めなかったため、何も復元されませんでした。"
 }

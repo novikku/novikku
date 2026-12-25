@@ -20,7 +20,6 @@
   "Stores your data in a different place": "Speichert Ihre Daten an einem anderen Ort",
   "Accepts certificates that can't be verified": "Akzeptiert Zertifikate, die nicht überprüft werden können",
   "Sends extra headers with each request": "Sendet bei jeder Anfrage zusätzliche Header",
-  "Can load pictures and fonts from the internet": "Kann Bilder und Schriftarten aus dem Internet laden",
   "Changes how the app looks": "Ändert das Aussehen der App",
   "The address can't be used, so it won't be restored. It may be missing https://.": "Die Adresse kann nicht verwendet werden und wird daher nicht wiederhergestellt. Möglicherweise fehlt https://.",
   "Check before restoring": "Vor dem Wiederherstellen prüfen",
@@ -68,5 +67,9 @@
   "Open image": "Bild öffnen",
   "feeds on a private network": "Feeds in einem privaten Netzwerk",
   "The address of this page could not be found": "Die Adresse dieser Seite wurde nicht gefunden",
-  "Novikku opens links from other apps only over https": "Novikku öffnet Links aus anderen Apps nur über https"
+  "Novikku opens links from other apps only over https": "Novikku öffnet Links aus anderen Apps nur über https",
+  "Custom styles saved with {{count}} books_one": "Eigene Stile, mit {{count}} Buch gespeichert",
+  "Custom styles saved with {{count}} books_other": "Eigene Stile, mit {{count}} Büchern gespeichert",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Kann Bilder und Schriften aus dem Internet laden und Bildschirminhalte nach außen senden",
+  "A book's settings on this device could not be read, so nothing was restored.": "Die Einstellungen eines Buches auf diesem Gerät konnten nicht gelesen werden, daher wurde nichts wiederhergestellt."
 }

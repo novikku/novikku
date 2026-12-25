@@ -25,10 +25,13 @@ import {
   askAboutConnections,
   type ConfirmConnections,
   keepDeviceConnections,
+  SAVED_STYLES,
 } from '@/novikku/restoreConnections';
 import { dropWrongTypes } from '@/novikku/settingsTypes';
 import {
+  bookStyleRule,
   cleanBackupBooks,
+  findBookStyles,
   groupByFolder,
   isSafeEntryName,
   mergedContent,
@@ -790,6 +793,8 @@ async function restoreLibraryEntries(
   leftOut: Set<LeftOut> = new Set(),
   problems = new RestoreProblems(),
   run?: RunControl,
+  // The user ticked the styles saved with books.
+  takeStyles = false,
   // NVK <--
 ): Promise<{ booksAdded: number; booksUpdated: number }> {
   // NVK -->
@@ -825,6 +830,9 @@ async function restoreLibraryEntries(
     }
   }
 
+  // NVK -->
+  const styles = await bookStyleRule(appService, takeStyles);
+  // NVK <--
   let booksAdded = 0;
   let booksUpdated = 0;
   const revivedBooks: RevivedBook[] = [];
@@ -933,6 +941,7 @@ async function restoreLibraryEntries(
     leftOut,
     problems,
     tick,
+    styles,
   );
   // NVK <--
 
@@ -961,7 +970,8 @@ async function restoreLibraryEntries(
     // mergedConfigs.push({ filename: entry.filename, json: JSON.stringify(mergedConfig) });
     // Cleaned and merged now, so that nothing can fail once the restore writes,
     // and again as it is written, so that no backup's config is held until then.
-    const json = () => mergedContent(entry, currentConfig, mergeBookConfigs, leftOut, problems);
+    const json = () =>
+      mergedContent(entry, currentConfig, mergeBookConfigs, leftOut, problems, styles);
     await json();
     mergedConfigs.push({ filename: entry.filename, json });
     // NVK <--
@@ -1120,11 +1130,13 @@ export async function restoreFromBackupZip(
 
   // NVK -->
   // Asked before anything from the backup is written (P0-13).
+  const listEntry = fileEntries.find((e) => e.filename === getLibraryFilename());
   const approved = await askAboutConnections(
     fileEntries.find((e) => e.filename === SETTINGS_BACKUP_FILENAME),
     () => appService.loadSettings(),
     mergeRestoredSettings,
     confirmConnections,
+    listEntry && (() => findBookStyles(appService, fileEntries, listEntry, run)),
   );
   if (!approved) {
     await reader.close();
@@ -1157,6 +1169,7 @@ export async function restoreFromBackupZip(
       leftOut,
       problems,
       run,
+      approved.has(SAVED_STYLES),
       // NVK <--
     ));
   }
