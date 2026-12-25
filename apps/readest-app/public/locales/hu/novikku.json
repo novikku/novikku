@@ -68,5 +68,6 @@
   "Open image": "Kép megnyitása",
   "feeds on a private network": "magánhálózati hírcsatornák",
   "The address of this page could not be found": "Az oldal címe nem található",
-  "Novikku opens links from other apps only over https": "A Novikku más alkalmazások hivatkozásait csak https-en nyitja meg"
+  "Novikku opens links from other apps only over https": "A Novikku más alkalmazások hivatkozásait csak https-en nyitja meg",
+  "Available": "Elérhető"
 }

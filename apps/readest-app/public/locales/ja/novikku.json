@@ -65,5 +65,6 @@
   "Open image": "画像を開く",
   "feeds on a private network": "プライベートネットワークのフィード",
   "The address of this page could not be found": "このページのアドレスが見つかりませんでした",
-  "Novikku opens links from other apps only over https": "Novikku は他のアプリからのリンクを https でのみ開きます"
+  "Novikku opens links from other apps only over https": "Novikku は他のアプリからのリンクを https でのみ開きます",
+  "Available": "利用可能"
 }
