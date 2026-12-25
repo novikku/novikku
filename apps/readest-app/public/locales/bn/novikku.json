@@ -20,7 +20,6 @@
   "Stores your data in a different place": "আপনার ডেটা অন্য জায়গায় রাখে",
   "Accepts certificates that can't be verified": "যাচাই করা যায় না এমন সার্টিফিকেট গ্রহণ করে",
   "Sends extra headers with each request": "প্রতিটি অনুরোধে অতিরিক্ত হেডার পাঠায়",
-  "Can load pictures and fonts from the internet": "ইন্টারনেট থেকে ছবি ও ফন্ট লোড করতে পারে",
   "Changes how the app looks": "অ্যাপের চেহারা বদলে দেয়",
   "The address can't be used, so it won't be restored. It may be missing https://.": "ঠিকানাটি ব্যবহার করা যাচ্ছে না, তাই পুনরুদ্ধার করা হবে না। হয়তো https:// বাদ পড়েছে।",
   "Check before restoring": "পুনরুদ্ধারের আগে যাচাই করুন",
@@ -62,5 +61,6 @@
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}}টি বই পুরোপুরি পুনরুদ্ধার করা যায়নি, কারণ ব্যাকআপে সেগুলোর ফাইল ক্ষতিগ্রস্ত। সেই ফাইলগুলো লেখা হয়নি।",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}}টি বই পুরোপুরি পুনরুদ্ধার করা যায়নি, কারণ ব্যাকআপে সেগুলোর ফাইল ক্ষতিগ্রস্ত। সেই ফাইলগুলো লেখা হয়নি।",
   "Custom styles saved with {{count}} books_one": "{{count}}টি বইয়ের সঙ্গে সংরক্ষিত কাস্টম স্টাইল",
-  "Custom styles saved with {{count}} books_other": "{{count}}টি বইয়ের সঙ্গে সংরক্ষিত কাস্টম স্টাইল"
+  "Custom styles saved with {{count}} books_other": "{{count}}টি বইয়ের সঙ্গে সংরক্ষিত কাস্টম স্টাইল",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "ইন্টারনেট থেকে ছবি ও ফন্ট লোড করতে পারে, এবং স্ক্রিনে যা আছে তা বাইরে পাঠাতে পারে"
 }

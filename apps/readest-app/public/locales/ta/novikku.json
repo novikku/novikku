@@ -20,7 +20,6 @@
   "Stores your data in a different place": "உங்கள் தரவை வேறு இடத்தில் சேமிக்கிறது",
   "Accepts certificates that can't be verified": "சரிபார்க்க முடியாத சான்றிதழ்களை ஏற்கிறது",
   "Sends extra headers with each request": "ஒவ்வொரு கோரிக்கையுடனும் கூடுதல் தலைப்புகளை அனுப்புகிறது",
-  "Can load pictures and fonts from the internet": "இணையத்திலிருந்து படங்களையும் எழுத்துருக்களையும் ஏற்றக்கூடும்",
   "Changes how the app looks": "செயலியின் தோற்றத்தை மாற்றுகிறது",
   "The address can't be used, so it won't be restored. It may be missing https://.": "முகவரியைப் பயன்படுத்த முடியாது, எனவே அது மீட்டமைக்கப்படாது. https:// விடுபட்டிருக்கலாம்.",
   "Check before restoring": "மீட்டமைக்கும் முன் சரிபார்க்கவும்",
@@ -62,5 +61,6 @@
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "காப்புப்பிரதியில் கோப்புகள் சேதமடைந்திருப்பதால் {{count}} புத்தகங்களை முழுமையாக மீட்டமைக்க முடியவில்லை. அந்தக் கோப்புகள் எழுதப்படவில்லை.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "காப்புப்பிரதியில் கோப்புகள் சேதமடைந்திருப்பதால் {{count}} புத்தகங்களை முழுமையாக மீட்டமைக்க முடியவில்லை. அந்தக் கோப்புகள் எழுதப்படவில்லை.",
   "Custom styles saved with {{count}} books_one": "{{count}} புத்தகத்துடன் சேமித்த தனிப்பயன் நடைகள்",
-  "Custom styles saved with {{count}} books_other": "{{count}} புத்தகங்களுடன் சேமித்த தனிப்பயன் நடைகள்"
+  "Custom styles saved with {{count}} books_other": "{{count}} புத்தகங்களுடன் சேமித்த தனிப்பயன் நடைகள்",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "இணையத்திலிருந்து படங்களையும் எழுத்துருக்களையும் ஏற்றலாம், மேலும் திரையில் உள்ளதை வெளியே அனுப்பக்கூடும்"
 }

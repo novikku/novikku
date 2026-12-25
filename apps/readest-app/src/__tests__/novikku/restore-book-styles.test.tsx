@@ -253,6 +253,139 @@ it.each([false, true])('keeps what only the device sets, ticked: %s', async (tic
   );
 });
 
+/** What a book of the device keeps whatever its config in the backup lacks. */
+const KEPT = {
+  userStylesheet: 'mine {}',
+  userUIStylesheet: 'ui {}',
+  userStylesheetsUpdatedAt: 5,
+  allowScript: false,
+  zoomLevel: 130,
+  proofreadRules: [{ id: '1', pattern: 'a+', isRegex: true }],
+};
+
+const UNUSABLE = [
+  ['no view settings', '{"progress":[9,10]}'],
+  ['view settings of null', '{"progress":[9,10],"viewSettings":null}'],
+  ['a list of view settings', '{"progress":[9,10],"viewSettings":[]}'],
+  ['nothing but null', 'null'],
+  ['a list', '[]'],
+  ['text', '"x"'],
+] as const;
+
+describe.each(UNUSABLE)('a backup config with %s', (_label, text) => {
+  it.each([false, true])("keeps the device's values for a book, ticked: %s", async (tick) => {
+    const target = own();
+    target.files[configOf(HASH)] = stored(KEPT, { progress: [5, 10] });
+    // Another book brings the row, so that there is something to tick.
+    const zip = await backupOf({
+      [configOf(HASH)]: text,
+      [configOf(NEW_HASH)]: stored(STYLED),
+    });
+    const { view, result } = await run(target, zip, tick);
+    expect(view(HASH)).toEqual(KEPT);
+    expect(result.leftOut ?? []).not.toContain('scripts');
+  });
+
+  it("keeps the device's values for a deleted book whose folder is there", async () => {
+    const target = memoryDevice({
+      books: [bookRow(HASH, { deletedAt: 3 })],
+      files: { [configOf(HASH)]: stored(KEPT, { progress: [5, 10] }) },
+    });
+    const zip = await backupOf({ [configOf(HASH)]: text, [`${HASH}/book.epub`]: 'x' }, []);
+    const { view } = await run(target, zip, false);
+    expect(view(HASH)).toEqual(KEPT);
+  });
+});
+
+it('never removes a stylesheet for an empty one, also with the backup read further', async () => {
+  const target = own({ userStylesheet: 'mine {}', userUIStylesheet: 'ui {}' });
+  const zip = await backupOf({
+    [configOf(HASH)]: stored(
+      { userStylesheet: CONTENT, userUIStylesheet: '' },
+      { progress: [9, 10] },
+    ),
+  });
+  const { view } = await run(target, zip, true);
+  expect(view(HASH)).toMatchObject({ userStylesheet: CONTENT, userUIStylesheet: 'ui {}' });
+});
+
+it.each([
+  [1, 10],
+  [9, 10],
+])('keeps the clock of a ticked style that is unchanged, backup at page %i', async (...progress) => {
+  const target = own();
+  target.files[configOf(HASH)] = stored(
+    { userStylesheet: 'mine {}', userStylesheetsUpdatedAt: 5 },
+    { progress: [5, 10] },
+  );
+  const zip = await backupOf({
+    [configOf(HASH)]: stored(
+      { userStylesheet: 'mine {}', userStylesheetsUpdatedAt: 7 },
+      { progress },
+    ),
+    [configOf(NEW_HASH)]: stored(STYLED),
+  });
+  const { asked, view } = await run(target, zip, true);
+  expect(asked).toMatchObject([{ count: 1 }]);
+  expect(view(HASH)['userStylesheetsUpdatedAt']).toBe(5);
+});
+
+it('counts the folder of a book the device has deleted', async () => {
+  const target = memoryDevice({ books: [bookRow(HASH, { deletedAt: 3 })] });
+  const zip = await backupOf({ [configOf(HASH)]: stored(STYLED), [`${HASH}/book.epub`]: 'x' }, []);
+  expect((await run(target, zip, false)).asked).toMatchObject([{ count: 1 }]);
+});
+
+describe("a style equal to the device's global one", () => {
+  const withGlobal = (target: ReturnType<typeof memoryDevice>) => {
+    const settings = device();
+    settings.globalViewSettings.userStylesheet = 'global {}';
+    target.mocks.loadSettings = async () => structuredClone(settings);
+    return target;
+  };
+
+  it.each([
+    [1, 10],
+    [9, 10],
+  ])('is not written by a tick, backup at page %i', async (...progress) => {
+    const target = withGlobal(own({}));
+    const zip = await backupOf({
+      [configOf(HASH)]: stored({ userStylesheet: 'global {}' }, { progress }),
+      [configOf(NEW_HASH)]: stored({ userStylesheet: 'global {}', userUIStylesheet: UI }),
+    });
+    const { view } = await run(target, zip, true);
+    expect(view(HASH)).not.toHaveProperty('userStylesheet');
+    expect(view(HASH)).not.toHaveProperty('userStylesheetsUpdatedAt');
+    expect(view(NEW_HASH)).not.toHaveProperty('userStylesheet');
+    expect(view(NEW_HASH)['userUIStylesheet']).toBe(UI);
+  });
+
+  it('is not named as left out', async () => {
+    const zip = await backupOf({ [configOf(NEW_HASH)]: stored({ userStylesheet: 'global {}' }) });
+    const { asked, result, view } = await run(withGlobal(own({})), zip, false);
+    expect(asked).toEqual([]);
+    expect(result.leftOut ?? []).not.toContain('bookStyles');
+    expect(view(NEW_HASH)).toEqual({});
+  });
+});
+
+it.each([
+  stored(STYLED),
+  '{"progress":[9,10]}',
+])("says the restore can't go on when the device's config can't be read", async (config) => {
+  const target = own();
+  const { readFile } = target.mocks;
+  target.mocks.readFile = async (path: string) => {
+    if (path === configOf(HASH)) throw new Error('EACCES: /data/Books');
+    return readFile(path);
+  };
+  const zip = await backupOf({ [configOf(HASH)]: config, [`${HASH}/book.epub`]: 'x' });
+  await expect(run(target, zip, true)).rejects.toThrow(
+    "This backup is damaged and can't be restored.",
+  );
+  expect(target.writes).toEqual([]);
+});
+
 describe('the order of a restore that was asked about styles', () => {
   const zipFor = () =>
     backupOf({
@@ -356,7 +489,9 @@ describe('the restore window', () => {
     expect(screen.getAllByRole('checkbox')).toHaveLength(1);
     const text = screen.getByRole('checkbox').closest('li')!.textContent;
     expect(text).toContain('Custom styles saved with 30 books');
-    expect(text).toContain('Can load pictures and fonts from the internet');
+    expect(text).toContain(
+      'Can load pictures and fonts from the internet, and could send out what is on screen',
+    );
     expect(text).toContain('Changes how the app looks');
   });
 

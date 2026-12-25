@@ -20,7 +20,6 @@
   "Stores your data in a different place": "आपका डेटा किसी दूसरी जगह सहेजता है",
   "Accepts certificates that can't be verified": "सत्यापित न हो सकने वाले प्रमाणपत्र स्वीकार करता है",
   "Sends extra headers with each request": "हर अनुरोध के साथ अतिरिक्त हेडर भेजता है",
-  "Can load pictures and fonts from the internet": "इंटरनेट से चित्र और फ़ॉन्ट लोड कर सकता है",
   "Changes how the app looks": "ऐप का रूप बदलता है",
   "The address can't be used, so it won't be restored. It may be missing https://.": "पता इस्तेमाल नहीं हो सकता, इसलिए इसे पुनर्स्थापित नहीं किया जाएगा। शायद https:// छूट गया है।",
   "Check before restoring": "पुनर्स्थापित करने से पहले जाँचें",
@@ -62,5 +61,6 @@
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} पुस्तकें पूरी तरह पुनर्स्थापित नहीं हो सकीं क्योंकि बैकअप में उनकी फ़ाइलें क्षतिग्रस्त हैं। वे फ़ाइलें लिखी नहीं गईं।",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} पुस्तकें पूरी तरह पुनर्स्थापित नहीं हो सकीं क्योंकि बैकअप में उनकी फ़ाइलें क्षतिग्रस्त हैं। वे फ़ाइलें लिखी नहीं गईं।",
   "Custom styles saved with {{count}} books_one": "{{count}} पुस्तक के साथ सहेजी गई कस्टम शैलियाँ",
-  "Custom styles saved with {{count}} books_other": "{{count}} पुस्तकों के साथ सहेजी गई कस्टम शैलियाँ"
+  "Custom styles saved with {{count}} books_other": "{{count}} पुस्तकों के साथ सहेजी गई कस्टम शैलियाँ",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "इंटरनेट से चित्र और फ़ॉन्ट लोड कर सकता है, और स्क्रीन पर दिख रही सामग्री बाहर भेज सकता है"
 }

@@ -20,7 +20,6 @@
   "Stores your data in a different place": "將您的資料儲存到其他位置",
   "Accepts certificates that can't be verified": "接受無法驗證的憑證",
   "Sends extra headers with each request": "每次請求都會傳送額外的標頭",
-  "Can load pictures and fonts from the internet": "可能從網際網路載入圖片和字型",
   "Changes how the app looks": "變更應用程式外觀",
   "The address can't be used, so it won't be restored. It may be missing https://.": "此網址無法使用，因此不會還原。可能缺少 https://。",
   "Check before restoring": "還原前請檢查",
@@ -58,5 +57,6 @@
   "Finishing the restore. It can no longer be cancelled.": "正在完成還原，已無法取消。",
   "This backup is damaged and can't be restored.": "此備份已損壞，無法還原。",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "有 {{count}} 本書的備份檔案已損壞，未能完整還原。這些檔案未寫入。",
-  "Custom styles saved with {{count}} books_other": "隨 {{count}} 本書儲存的自訂樣式"
+  "Custom styles saved with {{count}} books_other": "隨 {{count}} 本書儲存的自訂樣式",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "可能從網路載入圖片和字型，並可能將螢幕上的內容傳送出去"
 }

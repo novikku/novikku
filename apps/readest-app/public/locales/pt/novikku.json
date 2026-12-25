@@ -20,7 +20,6 @@
   "Stores your data in a different place": "Guarda os seus dados noutro local",
   "Accepts certificates that can't be verified": "Aceita certificados que não podem ser verificados",
   "Sends extra headers with each request": "Envia cabeçalhos adicionais em cada pedido",
-  "Can load pictures and fonts from the internet": "Pode carregar imagens e tipos de letra da internet",
   "Changes how the app looks": "Altera o aspeto da aplicação",
   "The address can't be used, so it won't be restored. It may be missing https://.": "Não é possível usar o endereço, por isso não será restaurado. Pode faltar https://.",
   "Check before restoring": "Verifique antes de restaurar",
@@ -66,5 +65,6 @@
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Não foi possível restaurar por completo {{count}} livros porque os seus ficheiros na cópia de segurança estão danificados. Esses ficheiros não foram escritos.",
   "Custom styles saved with {{count}} books_one": "Estilos personalizados guardados com {{count}} livro",
   "Custom styles saved with {{count}} books_many": "Estilos personalizados guardados com {{count}} de livros",
-  "Custom styles saved with {{count}} books_other": "Estilos personalizados guardados com {{count}} livros"
+  "Custom styles saved with {{count}} books_other": "Estilos personalizados guardados com {{count}} livros",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Pode carregar imagens e tipos de letra da internet e poderá enviar para fora o que está no ecrã"
 }

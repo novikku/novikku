@@ -20,7 +20,6 @@
   "Stores your data in a different place": "Sparar dina data på en annan plats",
   "Accepts certificates that can't be verified": "Godtar certifikat som inte kan verifieras",
   "Sends extra headers with each request": "Skickar extra rubriker med varje begäran",
-  "Can load pictures and fonts from the internet": "Kan läsa in bilder och typsnitt från internet",
   "Changes how the app looks": "Ändrar appens utseende",
   "The address can't be used, so it won't be restored. It may be missing https://.": "Adressen kan inte användas och återställs därför inte. https:// kan saknas.",
   "Check before restoring": "Kontrollera före återställning",
@@ -62,5 +61,6 @@
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} bok kunde inte återställas helt eftersom dess filer i säkerhetskopian är skadade. De filerna skrevs inte.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} böcker kunde inte återställas helt eftersom deras filer i säkerhetskopian är skadade. De filerna skrevs inte.",
   "Custom styles saved with {{count}} books_one": "Egna stilar sparade med {{count}} bok",
-  "Custom styles saved with {{count}} books_other": "Egna stilar sparade med {{count}} böcker"
+  "Custom styles saved with {{count}} books_other": "Egna stilar sparade med {{count}} böcker",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Kan hämta bilder och typsnitt från internet och skulle kunna skicka ut det som visas på skärmen"
 }

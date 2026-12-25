@@ -20,7 +20,6 @@
   "Stores your data in a different place": "Vă stochează datele în alt loc",
   "Accepts certificates that can't be verified": "Acceptă certificate care nu pot fi verificate",
   "Sends extra headers with each request": "Trimite antete suplimentare cu fiecare cerere",
-  "Can load pictures and fonts from the internet": "Poate încărca imagini și fonturi de pe internet",
   "Changes how the app looks": "Schimbă aspectul aplicației",
   "The address can't be used, so it won't be restored. It may be missing https://.": "Adresa nu poate fi folosită, așa că nu va fi restaurată. Poate lipsește https://.",
   "Check before restoring": "Verificați înainte de restaurare",
@@ -66,5 +65,6 @@
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} de cărți nu au putut fi restaurate complet deoarece fișierele lor din copia de rezervă sunt deteriorate. Acele fișiere nu au fost scrise.",
   "Custom styles saved with {{count}} books_one": "Stiluri personalizate salvate cu {{count}} carte",
   "Custom styles saved with {{count}} books_few": "Stiluri personalizate salvate cu {{count}} cărți",
-  "Custom styles saved with {{count}} books_other": "Stiluri personalizate salvate cu {{count}} de cărți"
+  "Custom styles saved with {{count}} books_other": "Stiluri personalizate salvate cu {{count}} de cărți",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Poate încărca imagini și fonturi de pe internet și ar putea trimite în exterior ceea ce se vede pe ecran"
 }

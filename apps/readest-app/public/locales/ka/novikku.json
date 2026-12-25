@@ -20,7 +20,6 @@
   "Stores your data in a different place": "ინახავს თქვენს მონაცემებს სხვა ადგილას",
   "Accepts certificates that can't be verified": "იღებს სერტიფიკატებს, რომელთა გადამოწმება შეუძლებელია",
   "Sends extra headers with each request": "ყოველ მოთხოვნასთან აგზავნის დამატებით სათაურებს",
-  "Can load pictures and fonts from the internet": "შესაძლოა ინტერნეტიდან ჩატვირთოს სურათები და შრიფტები",
   "Changes how the app looks": "ცვლის აპის იერსახეს",
   "The address can't be used, so it won't be restored. It may be missing https://.": "მისამართის გამოყენება შეუძლებელია, ამიტომ ის არ აღდგება. შესაძლოა აკლია https://.",
   "Check before restoring": "შეამოწმეთ აღდგენამდე",
@@ -62,5 +61,6 @@
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} წიგნი სრულად ვერ აღდგა, რადგან სარეზერვო ასლში მათი ფაილები დაზიანებულია. ეს ფაილები არ ჩაწერილა.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} წიგნი სრულად ვერ აღდგა, რადგან სარეზერვო ასლში მათი ფაილები დაზიანებულია. ეს ფაილები არ ჩაწერილა.",
   "Custom styles saved with {{count}} books_one": "{{count}} წიგნთან შენახული მორგებული სტილები",
-  "Custom styles saved with {{count}} books_other": "{{count}} წიგნთან შენახული მორგებული სტილები"
+  "Custom styles saved with {{count}} books_other": "{{count}} წიგნთან შენახული მორგებული სტილები",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "შეუძლია სურათებისა და შრიფტების ჩატვირთვა ინტერნეტიდან და შესაძლოა გარეთ გააგზავნოს ის, რაც ეკრანზეა"
 }

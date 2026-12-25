@@ -20,7 +20,6 @@
   "Stores your data in a different place": "Máshol tárolja az adatait",
   "Accepts certificates that can't be verified": "Elfogadja a nem ellenőrizhető tanúsítványokat",
   "Sends extra headers with each request": "Minden kéréssel további fejléceket küld",
-  "Can load pictures and fonts from the internet": "Képeket és betűtípusokat tölthet be az internetről",
   "Changes how the app looks": "Megváltoztatja az alkalmazás megjelenését",
   "The address can't be used, so it won't be restored. It may be missing https://.": "A cím nem használható, ezért nem lesz visszaállítva. Lehet, hogy hiányzik a https://.",
   "Check before restoring": "Ellenőrzés visszaállítás előtt",
@@ -62,5 +61,6 @@
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} könyvet nem sikerült teljesen visszaállítani, mert a fájljai sérültek a biztonsági mentésben. Ezek a fájlok nem lettek kiírva.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} könyvet nem sikerült teljesen visszaállítani, mert a fájljai sérültek a biztonsági mentésben. Ezek a fájlok nem lettek kiírva.",
   "Custom styles saved with {{count}} books_one": "{{count}} könyvvel mentett egyéni stílusok",
-  "Custom styles saved with {{count}} books_other": "{{count}} könyvvel mentett egyéni stílusok"
+  "Custom styles saved with {{count}} books_other": "{{count}} könyvvel mentett egyéni stílusok",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Képeket és betűtípusokat tölthet be az internetről, és elküldheti, ami a képernyőn látható"
 }

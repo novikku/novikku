@@ -20,7 +20,6 @@
   "Stores your data in a different place": "데이터를 다른 위치에 저장합니다",
   "Accepts certificates that can't be verified": "확인할 수 없는 인증서를 허용합니다",
   "Sends extra headers with each request": "요청할 때마다 추가 헤더를 보냅니다",
-  "Can load pictures and fonts from the internet": "인터넷에서 이미지와 글꼴을 불러올 수 있습니다",
   "Changes how the app looks": "앱의 모양을 바꿉니다",
   "The address can't be used, so it won't be restored. It may be missing https://.": "이 주소는 사용할 수 없어 복원되지 않습니다. https://가 빠졌을 수 있습니다.",
   "Check before restoring": "복원하기 전에 확인",
@@ -58,5 +57,6 @@
   "Finishing the restore. It can no longer be cancelled.": "복원을 마무리하는 중입니다. 더 이상 취소할 수 없습니다.",
   "This backup is damaged and can't be restored.": "이 백업은 손상되어 복원할 수 없습니다.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "백업의 파일이 손상되어 책 {{count}}권을 완전히 복원하지 못했습니다. 해당 파일은 기록하지 않았습니다.",
-  "Custom styles saved with {{count}} books_other": "책 {{count}}권에 저장된 사용자 스타일"
+  "Custom styles saved with {{count}} books_other": "책 {{count}}권에 저장된 사용자 스타일",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "인터넷에서 그림과 글꼴을 불러올 수 있으며, 화면에 보이는 내용을 외부로 보낼 수 있습니다"
 }

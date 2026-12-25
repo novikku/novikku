@@ -20,7 +20,6 @@
   "Stores your data in a different place": "Зберігає ваші дані в іншому місці",
   "Accepts certificates that can't be verified": "Приймає сертифікати, які неможливо перевірити",
   "Sends extra headers with each request": "Надсилає додаткові заголовки з кожним запитом",
-  "Can load pictures and fonts from the internet": "Може завантажувати зображення та шрифти з інтернету",
   "Changes how the app looks": "Змінює вигляд застосунку",
   "The address can't be used, so it won't be restored. It may be missing https://.": "Адресу не можна використати, тому її не буде відновлено. Можливо, бракує https://.",
   "Check before restoring": "Перевірте перед відновленням",
@@ -70,5 +69,6 @@
   "Custom styles saved with {{count}} books_one": "Власні стилі, збережені з {{count}} книжкою",
   "Custom styles saved with {{count}} books_few": "Власні стилі, збережені з {{count}} книжками",
   "Custom styles saved with {{count}} books_many": "Власні стилі, збережені з {{count}} книжками",
-  "Custom styles saved with {{count}} books_other": "Власні стилі, збережені з {{count}} книжками"
+  "Custom styles saved with {{count}} books_other": "Власні стилі, збережені з {{count}} книжками",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Може завантажувати зображення та шрифти з інтернету й надсилати назовні те, що видно на екрані"
 }

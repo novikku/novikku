@@ -20,7 +20,6 @@
   "Stores your data in a different place": "เก็บข้อมูลของคุณไว้ที่อื่น",
   "Accepts certificates that can't be verified": "ยอมรับใบรับรองที่ตรวจสอบไม่ได้",
   "Sends extra headers with each request": "ส่งส่วนหัวเพิ่มเติมไปกับทุกคำขอ",
-  "Can load pictures and fonts from the internet": "อาจโหลดรูปภาพและแบบอักษรจากอินเทอร์เน็ต",
   "Changes how the app looks": "เปลี่ยนหน้าตาของแอป",
   "The address can't be used, so it won't be restored. It may be missing https://.": "ใช้ที่อยู่นี้ไม่ได้ จึงจะไม่กู้คืน อาจขาด https://",
   "Check before restoring": "ตรวจสอบก่อนกู้คืน",
@@ -58,5 +57,6 @@
   "Finishing the restore. It can no longer be cancelled.": "กำลังกู้คืนขั้นสุดท้าย ยกเลิกไม่ได้แล้ว",
   "This backup is damaged and can't be restored.": "ข้อมูลสำรองนี้เสียหาย จึงกู้คืนไม่ได้",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "กู้คืนหนังสือ {{count}} เล่มได้ไม่ครบ เพราะไฟล์ในข้อมูลสำรองเสียหาย ไฟล์เหล่านั้นไม่ได้ถูกเขียนลงเครื่อง",
-  "Custom styles saved with {{count}} books_other": "สไตล์กำหนดเองที่บันทึกกับหนังสือ {{count}} เล่ม"
+  "Custom styles saved with {{count}} books_other": "สไตล์กำหนดเองที่บันทึกกับหนังสือ {{count}} เล่ม",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "อาจโหลดรูปภาพและแบบอักษรจากอินเทอร์เน็ต และอาจส่งสิ่งที่แสดงบนหน้าจอออกไปได้"
 }

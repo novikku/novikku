@@ -20,7 +20,6 @@
   "Stores your data in a different place": "ඔබේ දත්ත වෙනත් තැනක ගබඩා කරයි",
   "Accepts certificates that can't be verified": "සත්‍යාපනය කළ නොහැකි සහතික පිළිගනී",
   "Sends extra headers with each request": "සෑම ඉල්ලීමක් සමඟම අමතර ශීර්ෂ යවයි",
-  "Can load pictures and fonts from the internet": "අන්තර්ජාලයෙන් පින්තූර සහ අකුරු පූරණය කළ හැක",
   "Changes how the app looks": "යෙදුමේ පෙනුම වෙනස් කරයි",
   "The address can't be used, so it won't be restored. It may be missing https://.": "ලිපිනය භාවිත කළ නොහැකි නිසා එය ප්‍රතිසාධනය නොකෙරේ. https:// අඩු විය හැක.",
   "Check before restoring": "ප්‍රතිසාධනයට පෙර පරීක්ෂා කරන්න",
@@ -62,5 +61,6 @@
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "උපස්ථයේ ගොනු හානි වී ඇති බැවින් පොත් {{count}}ක් සම්පූර්ණයෙන් ප්‍රතිසාධනය කළ නොහැකි විය. එම ගොනු ලියා නැත.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "උපස්ථයේ ගොනු හානි වී ඇති බැවින් පොත් {{count}}ක් සම්පූර්ණයෙන් ප්‍රතිසාධනය කළ නොහැකි විය. එම ගොනු ලියා නැත.",
   "Custom styles saved with {{count}} books_one": "පොත් {{count}}ක් සමඟ සුරැකි අභිරුචි විලාස",
-  "Custom styles saved with {{count}} books_other": "පොත් {{count}}ක් සමඟ සුරැකි අභිරුචි විලාස"
+  "Custom styles saved with {{count}} books_other": "පොත් {{count}}ක් සමඟ සුරැකි අභිරුචි විලාස",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "අන්තර්ජාලයෙන් පින්තූර සහ අකුරු පූරණය කළ හැකි අතර, තිරයේ ඇති දේ පිටතට යැවිය හැකිය"
 }

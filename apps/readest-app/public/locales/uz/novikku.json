@@ -20,7 +20,6 @@
   "Stores your data in a different place": "Ma’lumotlaringizni boshqa joyda saqlaydi",
   "Accepts certificates that can't be verified": "Tekshirib bo‘lmaydigan sertifikatlarni qabul qiladi",
   "Sends extra headers with each request": "Har bir so‘rov bilan qo‘shimcha sarlavhalar yuboradi",
-  "Can load pictures and fonts from the internet": "Internetdan rasm va shriftlarni yuklashi mumkin",
   "Changes how the app looks": "Ilova ko‘rinishini o‘zgartiradi",
   "The address can't be used, so it won't be restored. It may be missing https://.": "Manzildan foydalanib bo‘lmaydi, shuning uchun u tiklanmaydi. https:// tushib qolgan bo‘lishi mumkin.",
   "Check before restoring": "Tiklashdan oldin tekshiring",
@@ -62,5 +61,6 @@
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "Zaxira nusxadagi fayllari shikastlangani uchun {{count}} ta kitob to‘liq tiklanmadi. O‘sha fayllar yozilmadi.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Zaxira nusxadagi fayllari shikastlangani uchun {{count}} ta kitob to‘liq tiklanmadi. O‘sha fayllar yozilmadi.",
   "Custom styles saved with {{count}} books_one": "{{count}} ta kitob bilan saqlangan maxsus uslublar",
-  "Custom styles saved with {{count}} books_other": "{{count}} ta kitob bilan saqlangan maxsus uslublar"
+  "Custom styles saved with {{count}} books_other": "{{count}} ta kitob bilan saqlangan maxsus uslublar",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Internetdan rasm va shriftlarni yuklashi hamda ekrandagi maʼlumotlarni tashqariga yuborishi mumkin"
 }

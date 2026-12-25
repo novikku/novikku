@@ -29,6 +29,7 @@ import {
 } from '@/novikku/restoreConnections';
 import { dropWrongTypes } from '@/novikku/settingsTypes';
 import {
+  bookStyleRule,
   cleanBackupBooks,
   findBookStyles,
   groupByFolder,
@@ -829,6 +830,9 @@ async function restoreLibraryEntries(
     }
   }
 
+  // NVK -->
+  const styles = await bookStyleRule(appService, takeStyles);
+  // NVK <--
   let booksAdded = 0;
   let booksUpdated = 0;
   const revivedBooks: RevivedBook[] = [];
@@ -937,7 +941,7 @@ async function restoreLibraryEntries(
     leftOut,
     problems,
     tick,
-    takeStyles,
+    styles,
   );
   // NVK <--
 
@@ -967,7 +971,7 @@ async function restoreLibraryEntries(
     // Cleaned and merged now, so that nothing can fail once the restore writes,
     // and again as it is written, so that no backup's config is held until then.
     const json = () =>
-      mergedContent(entry, currentConfig, mergeBookConfigs, leftOut, problems, takeStyles);
+      mergedContent(entry, currentConfig, mergeBookConfigs, leftOut, problems, styles);
     await json();
     mergedConfigs.push({ filename: entry.filename, json });
     // NVK <--

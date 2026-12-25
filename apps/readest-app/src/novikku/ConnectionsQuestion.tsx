@@ -129,7 +129,11 @@ const ConnectionsQuestion = ({ changes, answer }: QuestionProps) => {
         </>
       )}
       {(kind === 'appStyle' || kind === 'bookStyle' || kind === 'savedStyles') && (
-        <span className='font-medium'>{_nvk('Can load pictures and fonts from the internet')}</span>
+        <span className='font-medium'>
+          {_nvk(
+            'Can load pictures and fonts from the internet, and could send out what is on screen',
+          )}
+        </span>
       )}
       {(kind === 'appStyle' || appStyle) && (
         <span className='text-base-content/70'>{_nvk('Changes how the app looks')}</span>
