@@ -74,5 +74,6 @@
   "Custom styles saved with {{count}} books_one": "Stiluri personalizate salvate cu {{count}} carte",
   "Custom styles saved with {{count}} books_few": "Stiluri personalizate salvate cu {{count}} cărți",
   "Custom styles saved with {{count}} books_other": "Stiluri personalizate salvate cu {{count}} de cărți",
-  "Can load pictures and fonts from the internet, and could send out what is on screen": "Poate încărca imagini și fonturi de pe internet și ar putea trimite în exterior ceea ce se vede pe ecran"
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Poate încărca imagini și fonturi de pe internet și ar putea trimite în exterior ceea ce se vede pe ecran",
+  "A book's settings on this device could not be read, so nothing was restored.": "Setările unei cărți de pe acest dispozitiv nu au putut fi citite, așa că nu s-a restaurat nimic."
 }

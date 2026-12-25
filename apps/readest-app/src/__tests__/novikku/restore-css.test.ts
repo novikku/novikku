@@ -292,5 +292,5 @@ describe('every setting that reaches a style sheet is named in the check', () =>
       'utils/htmlBook.ts',
       'utils/style.ts',
     ]);
-  });
+  }, 30_000); // It reads all of `src`, which takes long on a loaded machine.
 });

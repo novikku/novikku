@@ -26,6 +26,13 @@ const DAMAGED = _nvk("This backup is damaged and can't be restored.");
 
 export const damagedError = () => new Error(translateNvk(DAMAGED));
 
+const DEVICE_UNREADABLE = _nvk(
+  "A book's settings on this device could not be read, so nothing was restored.",
+);
+
+/** The device's own file is at fault here, not the backup. */
+export const deviceUnreadableError = () => new Error(translateNvk(DEVICE_UNREADABLE));
+
 /** The book folder an entry is in, none for a file at the root. */
 const folderOf = (name: string) => (name.includes('/') ? name.slice(0, name.indexOf('/')) : '');
 

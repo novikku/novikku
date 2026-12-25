@@ -66,5 +66,6 @@
   "The address of this page could not be found": "ไม่พบที่อยู่ของหน้านี้",
   "Novikku opens links from other apps only over https": "Novikku เปิดลิงก์จากแอปอื่นผ่าน https เท่านั้น",
   "Custom styles saved with {{count}} books_other": "สไตล์กำหนดเองที่บันทึกกับหนังสือ {{count}} เล่ม",
-  "Can load pictures and fonts from the internet, and could send out what is on screen": "อาจโหลดรูปภาพและแบบอักษรจากอินเทอร์เน็ต และอาจส่งสิ่งที่แสดงบนหน้าจอออกไปได้"
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "อาจโหลดรูปภาพและแบบอักษรจากอินเทอร์เน็ต และอาจส่งสิ่งที่แสดงบนหน้าจอออกไปได้",
+  "A book's settings on this device could not be read, so nothing was restored.": "ไม่สามารถอ่านการตั้งค่าของหนังสือเล่มหนึ่งบนอุปกรณ์นี้ได้ จึงไม่มีการกู้คืนใด ๆ"
 }

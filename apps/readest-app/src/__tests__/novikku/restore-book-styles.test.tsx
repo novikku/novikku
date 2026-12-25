@@ -381,7 +381,7 @@ it.each([
   };
   const zip = await backupOf({ [configOf(HASH)]: config, [`${HASH}/book.epub`]: 'x' });
   await expect(run(target, zip, true)).rejects.toThrow(
-    "This backup is damaged and can't be restored.",
+    "A book's settings on this device could not be read, so nothing was restored.",
   );
   expect(target.writes).toEqual([]);
 });

@@ -11,7 +11,7 @@ import type { AppService } from '@/types/system';
 import type { Book, BookConfig } from '@/types/book';
 import { makeAbsFilePath } from '@/utils/audiobook';
 import { STRICT_BOOK_HASHES } from './bookHash';
-import { damagedError, RestoreProblems } from './restoreProblems';
+import { damagedError, deviceUnreadableError, RestoreProblems } from './restoreProblems';
 import { cleanRow } from './restoreRows';
 import { checkViewSettings, isPlainColour, isPlainName } from './restoreCss';
 import {
@@ -116,7 +116,7 @@ const readDeviceConfig = async (appService: AppService, path: string): Promise<s
     return (await appService.readFile(path, 'Books', 'text')) as string;
   } catch (error) {
     console.warn(`Could not read the device's ${path}:`, error);
-    throw damagedError();
+    throw deviceUnreadableError();
   }
 };
 

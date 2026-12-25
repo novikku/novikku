@@ -74,5 +74,6 @@
   "Custom styles saved with {{count}} books_one": "סגנונות מותאמים אישית שנשמרו עם ספר אחד ({{count}})",
   "Custom styles saved with {{count}} books_two": "סגנונות מותאמים אישית שנשמרו עם {{count}} ספרים",
   "Custom styles saved with {{count}} books_other": "סגנונות מותאמים אישית שנשמרו עם {{count}} ספרים",
-  "Can load pictures and fonts from the internet, and could send out what is on screen": "יכול לטעון תמונות וגופנים מהאינטרנט, ועלול לשלוח החוצה את מה שמוצג על המסך"
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "יכול לטעון תמונות וגופנים מהאינטרנט, ועלול לשלוח החוצה את מה שמוצג על המסך",
+  "A book's settings on this device could not be read, so nothing was restored.": "לא ניתן היה לקרוא את ההגדרות של ספר במכשיר הזה, ולכן לא שוחזר דבר."
 }

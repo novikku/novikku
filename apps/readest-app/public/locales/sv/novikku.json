@@ -70,5 +70,6 @@
   "Novikku opens links from other apps only over https": "Novikku öppnar länkar från andra appar endast via https",
   "Custom styles saved with {{count}} books_one": "Egna stilar sparade med {{count}} bok",
   "Custom styles saved with {{count}} books_other": "Egna stilar sparade med {{count}} böcker",
-  "Can load pictures and fonts from the internet, and could send out what is on screen": "Kan hämta bilder och typsnitt från internet och skulle kunna skicka ut det som visas på skärmen"
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Kan hämta bilder och typsnitt från internet och skulle kunna skicka ut det som visas på skärmen",
+  "A book's settings on this device could not be read, so nothing was restored.": "Inställningarna för en bok på den här enheten kunde inte läsas, så ingenting återställdes."
 }

@@ -74,5 +74,6 @@
   "Custom styles saved with {{count}} books_one": "Styles personnalisés enregistrés avec {{count}} livre",
   "Custom styles saved with {{count}} books_many": "Styles personnalisés enregistrés avec {{count}} de livres",
   "Custom styles saved with {{count}} books_other": "Styles personnalisés enregistrés avec {{count}} livres",
-  "Can load pictures and fonts from the internet, and could send out what is on screen": "Peut charger des images et des polices depuis Internet, et pourrait envoyer à l’extérieur ce qui est affiché à l’écran"
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Peut charger des images et des polices depuis Internet, et pourrait envoyer à l’extérieur ce qui est affiché à l’écran",
+  "A book's settings on this device could not be read, so nothing was restored.": "Les réglages d’un livre sur cet appareil n’ont pas pu être lus, rien n’a donc été restauré."
 }

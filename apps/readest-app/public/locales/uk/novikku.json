@@ -78,5 +78,6 @@
   "Custom styles saved with {{count}} books_few": "Власні стилі, збережені з {{count}} книжками",
   "Custom styles saved with {{count}} books_many": "Власні стилі, збережені з {{count}} книжками",
   "Custom styles saved with {{count}} books_other": "Власні стилі, збережені з {{count}} книжками",
-  "Can load pictures and fonts from the internet, and could send out what is on screen": "Може завантажувати зображення та шрифти з інтернету й надсилати назовні те, що видно на екрані"
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Може завантажувати зображення та шрифти з інтернету й надсилати назовні те, що видно на екрані",
+  "A book's settings on this device could not be read, so nothing was restored.": "Не вдалося прочитати налаштування однієї з книжок на цьому пристрої, тому нічого не відновлено."
 }

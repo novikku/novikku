@@ -66,5 +66,6 @@
   "The address of this page could not be found": "Alamat halaman ini tidak ditemukan",
   "Novikku opens links from other apps only over https": "Novikku hanya membuka tautan dari aplikasi lain melalui https",
   "Custom styles saved with {{count}} books_other": "Gaya khusus yang disimpan bersama {{count}} buku",
-  "Can load pictures and fonts from the internet, and could send out what is on screen": "Dapat memuat gambar dan font dari internet, serta dapat mengirim keluar apa yang tampil di layar"
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Dapat memuat gambar dan font dari internet, serta dapat mengirim keluar apa yang tampil di layar",
+  "A book's settings on this device could not be read, so nothing was restored.": "Pengaturan sebuah buku di perangkat ini tidak dapat dibaca, sehingga tidak ada yang dipulihkan."
 }

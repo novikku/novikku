@@ -70,5 +70,6 @@
   "Novikku opens links from other apps only over https": "Novikku অন্য অ্যাপের লিঙ্ক শুধু https দিয়ে খোলে",
   "Custom styles saved with {{count}} books_one": "{{count}}টি বইয়ের সঙ্গে সংরক্ষিত কাস্টম স্টাইল",
   "Custom styles saved with {{count}} books_other": "{{count}}টি বইয়ের সঙ্গে সংরক্ষিত কাস্টম স্টাইল",
-  "Can load pictures and fonts from the internet, and could send out what is on screen": "ইন্টারনেট থেকে ছবি ও ফন্ট লোড করতে পারে, এবং স্ক্রিনে যা আছে তা বাইরে পাঠাতে পারে"
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "ইন্টারনেট থেকে ছবি ও ফন্ট লোড করতে পারে, এবং স্ক্রিনে যা আছে তা বাইরে পাঠাতে পারে",
+  "A book's settings on this device could not be read, so nothing was restored.": "এই ডিভাইসে একটি বইয়ের সেটিংস পড়া যায়নি, তাই কিছুই পুনরুদ্ধার করা হয়নি।"
 }

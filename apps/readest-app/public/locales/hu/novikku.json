@@ -70,5 +70,6 @@
   "Novikku opens links from other apps only over https": "A Novikku más alkalmazások hivatkozásait csak https-en nyitja meg",
   "Custom styles saved with {{count}} books_one": "{{count}} könyvvel mentett egyéni stílusok",
   "Custom styles saved with {{count}} books_other": "{{count}} könyvvel mentett egyéni stílusok",
-  "Can load pictures and fonts from the internet, and could send out what is on screen": "Képeket és betűtípusokat tölthet be az internetről, és elküldheti, ami a képernyőn látható"
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Képeket és betűtípusokat tölthet be az internetről, és elküldheti, ami a képernyőn látható",
+  "A book's settings on this device could not be read, so nothing was restored.": "Egy könyv beállításait nem sikerült beolvasni ezen az eszközön, ezért semmi sem lett visszaállítva."
 }

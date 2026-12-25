@@ -70,5 +70,6 @@
   "Novikku opens links from other apps only over https": "Novikku වෙනත් යෙදුම්වල සබැඳි විවෘත කරන්නේ https හරහා පමණි",
   "Custom styles saved with {{count}} books_one": "පොත් {{count}}ක් සමඟ සුරැකි අභිරුචි විලාස",
   "Custom styles saved with {{count}} books_other": "පොත් {{count}}ක් සමඟ සුරැකි අභිරුචි විලාස",
-  "Can load pictures and fonts from the internet, and could send out what is on screen": "අන්තර්ජාලයෙන් පින්තූර සහ අකුරු පූරණය කළ හැකි අතර, තිරයේ ඇති දේ පිටතට යැවිය හැකිය"
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "අන්තර්ජාලයෙන් පින්තූර සහ අකුරු පූරණය කළ හැකි අතර, තිරයේ ඇති දේ පිටතට යැවිය හැකිය",
+  "A book's settings on this device could not be read, so nothing was restored.": "මෙම උපාංගයේ පොතක සැකසුම් කියවිය නොහැකි වූ බැවින් කිසිවක් ප්‍රතිසාධනය නොකළේය."
 }
