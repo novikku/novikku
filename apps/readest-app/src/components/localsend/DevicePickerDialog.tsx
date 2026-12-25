@@ -400,7 +400,10 @@ const DevicePickerDialog: React.FC<DevicePickerDialogProps> = ({ files, onClose 
             </div>
           )}
 
-          {!sendState && (
+          {/* NVK --> */}
+          {/* {!sendState && ( */}
+          {status?.running && !sendState && (
+            /* NVK <-- */
             <p className='text-base-content/50 select-none px-1 text-center text-xs'>
               {_('Keep this screen on so nearby devices can find you.')}
             </p>

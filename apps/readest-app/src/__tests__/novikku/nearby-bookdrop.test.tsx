@@ -57,6 +57,8 @@ vi.mock('@/utils/bridge', async (importOriginal) => ({
 vi.mock('@/services/localsend/service', () => ({
   startLocalSend: mocks.startLocalSend,
   stopLocalSend: mocks.stopLocalSend,
+  announceLocalSend: vi.fn(async () => {}),
+  listLocalSendDevices: vi.fn(async () => []),
 }));
 vi.mock('@/services/localsend/bookFile', () => ({
   resolveBookSendFile: mocks.resolveBookSendFile,
@@ -92,6 +94,7 @@ vi.mock('overlayscrollbars-react', () => ({
 import Bookshelf from '@/app/library/components/Bookshelf';
 import BookshelfItem from '@/app/library/components/BookshelfItem';
 import LocalSendManager from '@/components/localsend/LocalSendManager';
+import DevicePickerDialog from '@/components/localsend/DevicePickerDialog';
 import IntegrationsPanel from '@/components/settings/IntegrationsPanel';
 import { DEFAULT_SYSTEM_SETTINGS } from '@/services/constants';
 import { isLocalSendEnabled } from '@/services/localsend/devicePrefs';
@@ -296,5 +299,20 @@ describe('sending to a nearby device while BookDrop is off', () => {
     expect(await screen.findByText(ASK)).toBeTruthy();
     expect(setSelectMode).not.toHaveBeenCalled();
     expect(useLibraryStore.getState().selectedBooks).toEqual(new Set([book.hash]));
+  });
+});
+
+describe('the device picker', () => {
+  const KEEP_ON = 'Keep this screen on so nearby devices can find you.';
+
+  it('asks to keep the screen on only while BookDrop runs', async () => {
+    await mount(<DevicePickerDialog files={[]} onClose={noop} />);
+    expect(screen.getByText(ASK)).toBeTruthy();
+    expect(screen.queryByText(KEEP_ON)).toBeNull();
+
+    await act(async () => {
+      useLocalSendStore.setState({ status: { running: true, alias: 'Test' } as never });
+    });
+    expect(screen.getByText(KEEP_ON)).toBeTruthy();
   });
 });
