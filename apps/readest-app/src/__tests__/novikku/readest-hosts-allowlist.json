@@ -114,6 +114,12 @@
     "reason": "Recognises the marker Readest and our earlier builds wrote into the user's own Notion pages. Compared, never requested."
   },
   {
+    "file": "src/novikku/obsidianLinks.ts",
+    "found": "web.readest.com/o/book/",
+    "count": 1,
+    "reason": "Recognises the links Readest and earlier builds wrote into the user's own Obsidian notes, to replace them. Compared, never requested."
+  },
+  {
     "file": "src/utils/deeplink.ts",
     "found": "web.readest.com",
     "count": 2,
