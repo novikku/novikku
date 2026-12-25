@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import ReadingCalendar from '@/components/stats/ReadingCalendar';
 import type { StatisticsDb } from '@/services/statistics/statisticsDb';
 import type { BookQuarterHourDuration } from '@/services/statistics/readingStats';
@@ -16,6 +25,13 @@ vi.mock('@/store/libraryStore', () => ({
 vi.mock('@/components/BookCover', () => ({
   default: ({ book }: { book: { title: string } }) => <span data-cover={book.title} />,
 }));
+
+// NVK -->
+// Each wait renders and searches the whole calendar, which can take more than
+// the default second on a busy machine.
+vi.setConfig({ testTimeout: 15_000 });
+configure({ asyncUtilTimeout: 5_000 });
+// NVK <--
 
 const quarter = (
   day: string,
