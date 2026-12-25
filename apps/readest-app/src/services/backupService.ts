@@ -903,7 +903,14 @@ async function restoreLibraryEntries(
 
   const total = configMerges.length + bulkEntries.length + orphanImports.length;
   let done = 0;
-  const tick = (name: string) => onProgress?.(++done, total, name);
+  // NVK -->
+  // const tick = (name: string) => onProgress?.(++done, total, name);
+  // A cancelled run stops at its next step.
+  const tick = (name: string) => {
+    run?.check();
+    onProgress?.(++done, total, name);
+  };
+  // NVK <--
 
   // NVK -->
   // Neither writer is given a book's config: it is written after the rest. Run

@@ -103,6 +103,8 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
     if (!running.current?.cancel()) return;
     running.current = null;
     cancelQuestion();
+    // What was answered belongs to the run that is left.
+    forgetSkipped();
     setStatus('idle');
     setProgress({ current: 0, total: 0 });
   };

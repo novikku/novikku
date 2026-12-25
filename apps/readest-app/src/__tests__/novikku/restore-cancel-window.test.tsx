@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
   /** Set to hold the restore while it reads the archive. */
   gate: null as Promise<void> | null,
   results: [] as Promise<unknown>[],
+  /** The progress callback each restore was given. */
+  progress: [] as ((current: number, total: number, name: string) => void)[],
 }));
 
 vi.mock('@/utils/zip', async () => {
@@ -31,6 +33,7 @@ vi.mock('@/services/backupService', async (importOriginal) => {
     ...actual,
     saveBackupFile: mocks.save,
     restoreFromBackupZip: (...args: Parameters<typeof actual.restoreFromBackupZip>) => {
+      mocks.progress.push(args[2]!);
       const result = actual.restoreFromBackupZip(...args);
       mocks.results.push(result.catch((error) => error));
       return result;
@@ -125,6 +128,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   mocks.results.length = 0;
+  mocks.progress.length = 0;
   mocks.gate = null;
 });
 
@@ -193,6 +197,52 @@ describe('after a cancelled restore', () => {
     await click('Continue Restore');
     await screen.findByText('Restore completed successfully!');
     expect(target.writes.filter((write) => write === 'library')).toHaveLength(1);
+  });
+});
+
+describe('what a run that was left leaves behind', () => {
+  it('shows no skipped connections of a cancelled restore in the next result', async () => {
+    const target = await prepare();
+    const { held, release } = hold(target.mocks, 'exists');
+    await click('Restore from Backup');
+    await screen.findByRole('heading', { name: 'Check before restoring' });
+    // Nothing ticked, so the connection is to be skipped.
+    await click('Continue Restore');
+    await vi.waitFor(() => expect(held).toHaveBeenCalled());
+    await click('Cancel');
+    await release();
+    mocks.selectFiles.mockResolvedValue({
+      files: [{ file: await damagedZip({ 'library.json': files['library.json'] }) }],
+    });
+    await click('Restore from Backup');
+    await screen.findByText('Restore completed successfully!');
+    expect(screen.queryByText(/connections were not restored/)).toBeNull();
+  });
+
+  it('moves no progress bar of a later restore', async () => {
+    await prepare();
+    let release = () => {};
+    mocks.gate = new Promise((resolve) => (release = resolve));
+    await click('Restore from Backup');
+    await click('Cancel');
+    await click('Restore from Backup');
+    await act(async () => mocks.progress[0]!(1, 2, 'a file of the run that was left'));
+    expect(screen.queryByText('a file of the run that was left')).toBeNull();
+    await act(async () => release());
+  });
+
+  it('moves no progress bar of a later backup', async () => {
+    const reports: ((current: number, total: number, name: string) => void)[] = [];
+    mocks.save.mockImplementation((...args: unknown[]) => {
+      reports.push(args[3] as (typeof reports)[number]);
+      return new Promise(() => {});
+    });
+    await prepare();
+    await click('Create Backup');
+    await click('Cancel');
+    await click('Create Backup');
+    await act(async () => reports[0]!(1, 2, 'a file of the run that was left'));
+    expect(screen.queryByText('a file of the run that was left')).toBeNull();
   });
 });
 

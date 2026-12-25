@@ -4,12 +4,18 @@ import {
   createBackupZip,
   createBackupZipToFile,
   restoreFromBackupZip,
+  saveBackupFile,
 } from '@/services/backupService';
 import { approveAll, bookRow, damagedZip, HASH, memoryDevice, OTHER_HASH } from './restoreHarness';
 
 /** P0-20a: a cancelled backup or restore leaves everything as it was. */
 
-const native = vi.hoisted(() => ({ on: false, invoke: vi.fn(async () => {}) }));
+const native = vi.hoisted(() => ({
+  on: false,
+  invoke: vi.fn(async () => {}),
+  save: vi.fn(async () => null),
+}));
+vi.mock('@tauri-apps/plugin-dialog', () => ({ save: native.save }));
 vi.mock('@/services/environment', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/environment')>()),
   isTauriAppPlatform: () => native.on,
@@ -93,6 +99,31 @@ describe('cancelling a restore', () => {
     expect(target.writes).toEqual([]);
   });
 
+  it('stops reading at the config it was checking', async () => {
+    const hashes = Array.from({ length: 30 }, (_, i) => i.toString(16).padStart(32, '0'));
+    const many: Record<string, string> = {
+      'library.json': JSON.stringify(hashes.map((hash) => bookRow(hash))),
+    };
+    for (const hash of hashes) many[`${hash}/config.json`] = '{"location":"a"}';
+    const target = memoryDevice();
+    const run = new RunControl();
+    let steps = 0;
+    await restoreFromBackupZip(
+      target.appService,
+      await damagedZip(many),
+      () => {
+        steps++;
+        run.cancel();
+      },
+      undefined,
+      undefined,
+      run,
+    ).catch(() => {});
+    // A step is counted before its config is read: no other is.
+    expect(steps).toBe(1);
+    expect(target.writes).toEqual([]);
+  });
+
   it('is refused once the first write starts, and the restore finishes', async () => {
     const target = memoryDevice(own);
     const run = new RunControl();
@@ -133,6 +164,54 @@ describe('cancelling a backup', () => {
       } as unknown as import('@/types/system').AppService,
     };
   };
+
+  it('saves nothing when cancelled as the last book is read into memory', async () => {
+    const run = new RunControl();
+    const { appService, readFile } = device(run);
+    let reads = 0;
+    readFile.mockImplementation(async () => {
+      if (++reads === 2) run.cancel();
+      return new ArrayBuffer(1);
+    });
+    const saveFile = vi.fn(async () => true);
+    Object.assign(appService, { saveFile });
+    await expect(saveBackupFile(appService, 'a.zip', {}, undefined, run)).rejects.toThrow(
+      'cancelled',
+    );
+    expect(saveFile).not.toHaveBeenCalled();
+  });
+
+  it('opens no save dialog for a run already left', async () => {
+    native.on = true;
+    const run = new RunControl();
+    run.cancel();
+    const { appService } = device(run);
+    await expect(saveBackupFile(appService, 'a.zip', {}, undefined, run)).rejects.toThrow(
+      'cancelled',
+    );
+    expect(native.save).not.toHaveBeenCalled();
+  });
+
+  it('leaves the staged file of a later run in place on iOS', async () => {
+    native.on = true;
+    const run = new RunControl();
+    const { appService } = device(run);
+    const deleteFile = vi.fn(async () => {});
+    Object.assign(appService, {
+      isIOSApp: true,
+      createDir: async () => {},
+      deleteFile,
+      // Cancelled while the books are listed, after the run has its staged name.
+      readDirectory: async () => {
+        run.cancel();
+        return [];
+      },
+    });
+    await expect(saveBackupFile(appService, 'a.zip', {}, undefined, run)).rejects.toThrow(
+      'cancelled',
+    );
+    expect(deleteFile).not.toHaveBeenCalled();
+  });
 
   it('stops reading books into the archive built in memory', async () => {
     const run = new RunControl();

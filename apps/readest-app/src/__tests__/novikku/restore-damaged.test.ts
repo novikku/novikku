@@ -141,6 +141,12 @@ describe('restoring other damaged files', () => {
     expect(result.problems?.damagedFiles).toEqual(['settings.json', 'statistics.json']);
   });
 
+  it('names a damaged vocabulary file', async () => {
+    const files = backup({ 'vocabulary.json': '{"version":1,"entries":[]}' });
+    const { result } = await restore(files, ['vocabulary.json']);
+    expect(result.problems?.damagedFiles).toEqual(['vocabulary.json']);
+  });
+
   it('writes nothing of a backup whose library list is damaged', async () => {
     const target = memoryDevice();
     const zip = await damagedZip(backup(), ['library.json']);
