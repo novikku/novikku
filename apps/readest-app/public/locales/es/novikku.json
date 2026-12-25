@@ -62,5 +62,6 @@
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} libros no se pudieron restaurar por completo porque sus archivos en la copia son demasiado grandes.",
   "Not restored because they are too large: {{files}}": "No se restauraron porque son demasiado grandes: {{files}}",
   "Finishing the backup. It can no longer be cancelled.": "Terminando la copia de seguridad. Ya no se puede cancelar.",
-  "Finishing the restore. It can no longer be cancelled.": "Terminando la restauración. Ya no se puede cancelar."
+  "Finishing the restore. It can no longer be cancelled.": "Terminando la restauración. Ya no se puede cancelar.",
+  "This backup is damaged and can't be restored.": "Esta copia de seguridad está dañada y no se puede restaurar."
 }

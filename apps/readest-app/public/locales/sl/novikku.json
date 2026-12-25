@@ -65,5 +65,6 @@
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker so datoteke v varnostni kopiji prevelike.",
   "Not restored because they are too large: {{files}}": "Ni obnovljeno, ker je preveliko: {{files}}",
   "Finishing the backup. It can no longer be cancelled.": "Zaključevanje varnostne kopije. Preklic ni več mogoč.",
-  "Finishing the restore. It can no longer be cancelled.": "Zaključevanje obnovitve. Preklic ni več mogoč."
+  "Finishing the restore. It can no longer be cancelled.": "Zaključevanje obnovitve. Preklic ni več mogoč.",
+  "This backup is damaged and can't be restored.": "Ta varnostna kopija je poškodovana in je ni mogoče obnoviti."
 }

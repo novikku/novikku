@@ -29,12 +29,12 @@ import {
 import { dropWrongTypes } from '@/novikku/settingsTypes';
 import {
   cleanBackupBooks,
-  cleanBookConfig,
   isSafeEntryName,
+  mergedContent,
   prepareBookConfigs,
 } from '@/novikku/restoreLibrary';
 import { RestoreProblems, type RestoreProblemSummary } from '@/novikku/restoreProblems';
-import { checkArchiveSize, checkEntryCount, tooLargeError } from '@/novikku/restoreLimits';
+import { checkArchiveSize, listEntries } from '@/novikku/restoreLimits';
 import type { RunControl } from '@/novikku/runControl';
 import type { LeftOut } from '@/novikku/restoreValues';
 
@@ -927,7 +927,10 @@ async function restoreLibraryEntries(
 
   // Merged configs are written only once the book files they describe are
   // on disk, so a failed extraction leaves the current configs untouched.
-  const mergedConfigs: { filename: string; json: string }[] = [];
+  // NVK -->
+  // const mergedConfigs: { filename: string; json: string }[] = [];
+  const mergedConfigs: { filename: string; json: () => Promise<string | undefined> }[] = [];
+  // NVK <--
   for (const entry of configMerges) {
     tick(entry.filename);
     // NVK -->
@@ -944,15 +947,14 @@ async function restoreLibraryEntries(
     }
     // NVK -->
     // const backupConfig: Partial<BookConfig> = JSON.parse(new TextDecoder().decode(data));
-    const backupConfig = cleanBookConfig(
-      JSON.parse(new TextDecoder().decode(data)),
-      currentConfig,
-      entry.filename.slice(0, entry.filename.indexOf('/')),
-      leftOut,
-    );
+    // const mergedConfig = mergeBookConfigs(currentConfig, backupConfig);
+    // mergedConfigs.push({ filename: entry.filename, json: JSON.stringify(mergedConfig) });
+    // Only checked here, before anything is written: it is cleaned and merged as
+    // it is written, so that no backup's config is held until then.
+    JSON.parse(new TextDecoder().decode(data));
+    const json = () => mergedContent(entry, currentConfig, mergeBookConfigs, leftOut, problems);
+    mergedConfigs.push({ filename: entry.filename, json });
     // NVK <--
-    const mergedConfig = mergeBookConfigs(currentConfig, backupConfig);
-    mergedConfigs.push({ filename: entry.filename, json: JSON.stringify(mergedConfig) });
   }
 
   // NVK -->
@@ -983,7 +985,11 @@ async function restoreLibraryEntries(
   done = counted + bulkEntries.length;
   // NVK <--
   for (const { filename, json } of mergedConfigs) {
-    await appService.writeFile(filename, 'Books', json);
+    // NVK -->
+    // await appService.writeFile(filename, 'Books', json);
+    const content = await json();
+    if (content !== undefined) await appService.writeFile(filename, 'Books', content);
+    // NVK <--
   }
   // NVK -->
   await writeBookConfigs();
@@ -1071,10 +1077,9 @@ export async function restoreFromBackupZip(
   const reader = new ZipReader(new BlobReader(zipBlob), { checkSignature: true });
   const problems = new RestoreProblems();
   // NVK <--
-  const entries = await reader.getEntries();
-
   // NVK -->
-  checkEntryCount(entries.length);
+  // const entries = await reader.getEntries();
+  const entries = await listEntries(reader, zipBlob.size);
   // NVK <--
 
   // Validate structure
@@ -1089,15 +1094,17 @@ export async function restoreFromBackupZip(
   // const fileEntries = entries.filter((e) => !e.directory);
   // A refused name is left out here, so neither writer sees it. Offline audio is
   // never part of a backup.
-  // A file over its size limit is left out before anything is read from it.
-  const fileEntries = problems.withinLimits(
+  // So is a name that occurs twice, and a file over its size limit, before
+  // anything is read from them: neither writer is given their names.
+  problems.refuseRepeated(entries.map((e) => e.filename));
+  const fileEntries = problems.usable(
     entries
       .filter((e) => !e.directory)
       .filter((e) => isSafeEntryName(e.filename) && !isAbsOfflineEntry(e.filename)),
   );
   if (!validateBackupStructure(fileEntries.map((e) => e.filename)) && problems.summary()) {
     await reader.close();
-    throw tooLargeError();
+    throw problems.unusableError();
   }
   // NVK <--
 

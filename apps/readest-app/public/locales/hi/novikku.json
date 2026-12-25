@@ -59,5 +59,6 @@
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} पुस्तकें पूरी तरह पुनर्स्थापित नहीं हो सकीं क्योंकि बैकअप में उनकी फ़ाइलें बहुत बड़ी हैं।",
   "Not restored because they are too large: {{files}}": "बहुत बड़ी होने के कारण पुनर्स्थापित नहीं हुईं: {{files}}",
   "Finishing the backup. It can no longer be cancelled.": "बैकअप पूरा किया जा रहा है। अब इसे रद्द नहीं किया जा सकता।",
-  "Finishing the restore. It can no longer be cancelled.": "पुनर्स्थापना पूरी की जा रही है। अब इसे रद्द नहीं किया जा सकता।"
+  "Finishing the restore. It can no longer be cancelled.": "पुनर्स्थापना पूरी की जा रही है। अब इसे रद्द नहीं किया जा सकता।",
+  "This backup is damaged and can't be restored.": "यह बैकअप क्षतिग्रस्त है और इसे पुनर्स्थापित नहीं किया जा सकता।"
 }

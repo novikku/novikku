@@ -65,5 +65,6 @@
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "Не вдалося повністю відновити {{count}} книги: їхні файли в резервній копії завеликі.",
   "Not restored because they are too large: {{files}}": "Не відновлено, бо завеликі: {{files}}",
   "Finishing the backup. It can no longer be cancelled.": "Резервне копіювання завершується. Скасувати його вже не можна.",
-  "Finishing the restore. It can no longer be cancelled.": "Відновлення завершується. Скасувати його вже не можна."
+  "Finishing the restore. It can no longer be cancelled.": "Відновлення завершується. Скасувати його вже не можна.",
+  "This backup is damaged and can't be restored.": "Ця резервна копія пошкоджена, і відновити її неможливо."
 }

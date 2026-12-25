@@ -63,6 +63,12 @@ vi.mock('@zip.js/zip.js', () => ({
     async getEntries() {
       return mocks.entries;
     }
+    // NVK -->
+    // The restore lists the entries one at a time, to count them.
+    async *getEntriesGenerator() {
+      yield* mocks.entries;
+    }
+    // NVK <--
     async close() {}
   },
 }));

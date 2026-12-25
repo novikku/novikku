@@ -62,5 +62,6 @@
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} de cărți nu au putut fi restaurate complet deoarece fișierele lor din copia de rezervă sunt prea mari.",
   "Not restored because they are too large: {{files}}": "Nerestaurate deoarece sunt prea mari: {{files}}",
   "Finishing the backup. It can no longer be cancelled.": "Se finalizează copia de rezervă. Nu mai poate fi anulată.",
-  "Finishing the restore. It can no longer be cancelled.": "Se finalizează restaurarea. Nu mai poate fi anulată."
+  "Finishing the restore. It can no longer be cancelled.": "Se finalizează restaurarea. Nu mai poate fi anulată.",
+  "This backup is damaged and can't be restored.": "Această copie de rezervă este deteriorată și nu poate fi restaurată."
 }

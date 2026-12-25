@@ -59,5 +59,6 @@
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} könyvet nem sikerült teljesen visszaállítani, mert a fájljai túl nagyok a biztonsági mentésben.",
   "Not restored because they are too large: {{files}}": "Nem lettek visszaállítva, mert túl nagyok: {{files}}",
   "Finishing the backup. It can no longer be cancelled.": "A biztonsági mentés befejezése folyamatban. Már nem szakítható meg.",
-  "Finishing the restore. It can no longer be cancelled.": "A visszaállítás befejezése folyamatban. Már nem szakítható meg."
+  "Finishing the restore. It can no longer be cancelled.": "A visszaállítás befejezése folyamatban. Már nem szakítható meg.",
+  "This backup is damaged and can't be restored.": "Ez a biztonsági mentés sérült, ezért nem állítható vissza."
 }

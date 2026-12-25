@@ -59,5 +59,6 @@
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "Không thể khôi phục đầy đủ {{count}} cuốn sách vì tệp của chúng trong bản sao lưu quá lớn.",
   "Not restored because they are too large: {{files}}": "Không được khôi phục vì quá lớn: {{files}}",
   "Finishing the backup. It can no longer be cancelled.": "Đang hoàn tất sao lưu. Không thể hủy nữa.",
-  "Finishing the restore. It can no longer be cancelled.": "Đang hoàn tất khôi phục. Không thể hủy nữa."
+  "Finishing the restore. It can no longer be cancelled.": "Đang hoàn tất khôi phục. Không thể hủy nữa.",
+  "This backup is damaged and can't be restored.": "Bản sao lưu này bị hỏng nên không thể khôi phục."
 }

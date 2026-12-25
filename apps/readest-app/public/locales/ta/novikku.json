@@ -59,5 +59,6 @@
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "காப்புப்பிரதியில் கோப்புகள் மிகப் பெரியவை என்பதால் {{count}} புத்தகங்களை முழுமையாக மீட்டமைக்க முடியவில்லை.",
   "Not restored because they are too large: {{files}}": "மிகப் பெரியவை என்பதால் மீட்டமைக்கப்படவில்லை: {{files}}",
   "Finishing the backup. It can no longer be cancelled.": "காப்புப்பிரதி நிறைவடைகிறது. இனி ரத்துசெய்ய முடியாது.",
-  "Finishing the restore. It can no longer be cancelled.": "மீட்டமைப்பு நிறைவடைகிறது. இனி ரத்துசெய்ய முடியாது."
+  "Finishing the restore. It can no longer be cancelled.": "மீட்டமைப்பு நிறைவடைகிறது. இனி ரத்துசெய்ய முடியாது.",
+  "This backup is damaged and can't be restored.": "இந்தக் காப்புப்பிரதி சேதமடைந்துள்ளது, மீட்டமைக்க முடியாது."
 }

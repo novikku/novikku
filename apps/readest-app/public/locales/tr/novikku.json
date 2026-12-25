@@ -59,5 +59,6 @@
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "Yedekteki dosyaları çok büyük olduğu için {{count}} kitap tam olarak geri yüklenemedi.",
   "Not restored because they are too large: {{files}}": "Çok büyük oldukları için geri yüklenmedi: {{files}}",
   "Finishing the backup. It can no longer be cancelled.": "Yedekleme tamamlanıyor. Artık iptal edilemez.",
-  "Finishing the restore. It can no longer be cancelled.": "Geri yükleme tamamlanıyor. Artık iptal edilemez."
+  "Finishing the restore. It can no longer be cancelled.": "Geri yükleme tamamlanıyor. Artık iptal edilemez.",
+  "This backup is damaged and can't be restored.": "Bu yedek bozuk olduğu için geri yüklenemiyor."
 }

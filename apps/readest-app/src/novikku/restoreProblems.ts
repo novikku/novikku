@@ -7,7 +7,9 @@ import type { FileEntry } from '@zip.js/zip.js';
 import { EXTS } from '@/libs/document';
 import type { Book } from '@/types/book';
 import type { AppService } from '@/types/system';
-import { isOverLimit } from './restoreLimits';
+import { stubNvkTranslation as _nvk } from './i18nStub';
+import { translateNvk } from './i18nNamespace';
+import { isOverLimit, tooLargeError } from './restoreLimits';
 
 export interface RestoreProblemSummary {
   /** Books with a damaged file. */
@@ -19,6 +21,10 @@ export interface RestoreProblemSummary {
   /** Files over their size limit that belong to no book. */
   oversizeFiles: string[];
 }
+
+const DAMAGED = _nvk("This backup is damaged and can't be restored.");
+
+export const damagedError = () => new Error(translateNvk(DAMAGED));
 
 const BOOK_FILE_EXTS = new Set<string>(Object.values(EXTS));
 
@@ -34,13 +40,29 @@ export class RestoreProblems {
   private damaged = new Set<string>();
   private oversize = new Set<string>();
 
-  /** The entries within their size limit; the others are noted, and never read. */
-  withinLimits<T extends { filename: string; uncompressedSize: number }>(entries: T[]): T[] {
-    return entries.filter(({ filename, uncompressedSize }) => {
-      if (!isOverLimit(filename, uncompressedSize)) return true;
-      this.oversize.add(filename);
-      return false;
-    });
+  /**
+   * A name the archive holds twice is refused with every entry that has it: the
+   * two readers would not agree on which one counts.
+   */
+  refuseRepeated(names: string[]): void {
+    const seen = new Set<string>();
+    for (const name of names) {
+      if (seen.has(name)) this.damaged.add(name);
+      seen.add(name);
+    }
+  }
+
+  /** The entries the restore may read: no refused name, and within their size limit. */
+  usable<T extends { filename: string; uncompressedSize: number }>(entries: T[]): T[] {
+    for (const { filename, uncompressedSize } of entries) {
+      if (isOverLimit(filename, uncompressedSize)) this.oversize.add(filename);
+    }
+    return entries.filter(({ filename }) => !this.has(filename));
+  }
+
+  /** Why nothing of a backup can be restored. */
+  unusableError(): Error {
+    return this.damaged.size ? damagedError() : tooLargeError();
   }
 
   /** The bytes of an entry; it is noted as damaged, and the error thrown, when it can't be read. */
