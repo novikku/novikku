@@ -20,7 +20,6 @@
   "Stores your data in a different place": "يخزّن بياناتك في مكان مختلف",
   "Accepts certificates that can't be verified": "يقبل شهادات لا يمكن التحقق منها",
   "Sends extra headers with each request": "يرسل ترويسات إضافية مع كل طلب",
-  "Can load pictures and fonts from the internet": "يمكنه تحميل صور وخطوط من الإنترنت",
   "Changes how the app looks": "يغيّر مظهر التطبيق",
   "The address can't be used, so it won't be restored. It may be missing https://.": "لا يمكن استخدام العنوان، لذا لن تتم استعادته. ربما ينقصه https://.",
   "Check before restoring": "تحقّق قبل الاستعادة",
@@ -81,5 +80,13 @@
   "feeds on a private network": "خلاصات على شبكة خاصة",
   "The address of this page could not be found": "تعذّر العثور على عنوان هذه الصفحة",
   "Novikku opens links from other apps only over https": "لا يفتح Novikku الروابط الواردة من تطبيقات أخرى إلا عبر https",
+  "Custom styles saved with {{count}} books_zero": "أنماط مخصّصة محفوظة مع {{count}} كتاب",
+  "Custom styles saved with {{count}} books_one": "أنماط مخصّصة محفوظة مع كتاب واحد ({{count}})",
+  "Custom styles saved with {{count}} books_two": "أنماط مخصّصة محفوظة مع كتابين ({{count}})",
+  "Custom styles saved with {{count}} books_few": "أنماط مخصّصة محفوظة مع {{count}} كتب",
+  "Custom styles saved with {{count}} books_many": "أنماط مخصّصة محفوظة مع {{count}} كتابًا",
+  "Custom styles saved with {{count}} books_other": "أنماط مخصّصة محفوظة مع {{count}} كتاب",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "يمكنه تحميل الصور والخطوط من الإنترنت، وقد يرسل ما هو معروض على الشاشة",
+  "A book's settings on this device could not be read, so nothing was restored.": "تعذرت قراءة إعدادات أحد الكتب على هذا الجهاز، لذلك لم يُستعَد أي شيء.",
   "Available": "متاح"
 }

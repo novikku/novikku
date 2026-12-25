@@ -20,7 +20,6 @@
   "Stores your data in a different place": "Menyimpan data anda di tempat lain",
   "Accepts certificates that can't be verified": "Menerima sijil yang tidak dapat disahkan",
   "Sends extra headers with each request": "Menghantar pengepala tambahan dengan setiap permintaan",
-  "Can load pictures and fonts from the internet": "Boleh memuatkan gambar dan fon dari internet",
   "Changes how the app looks": "Menukar rupa aplikasi",
   "The address can't be used, so it won't be restored. It may be missing https://.": "Alamat tidak boleh digunakan, jadi ia tidak akan dipulihkan. Mungkin https:// tertinggal.",
   "Check before restoring": "Semak sebelum memulihkan",
@@ -66,5 +65,8 @@
   "feeds on a private network": "suapan pada rangkaian peribadi",
   "The address of this page could not be found": "Alamat halaman ini tidak ditemui",
   "Novikku opens links from other apps only over https": "Novikku hanya membuka pautan daripada aplikasi lain melalui https",
+  "Custom styles saved with {{count}} books_other": "Gaya tersuai yang disimpan bersama {{count}} buku",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Boleh memuatkan gambar dan fon dari internet, dan mungkin menghantar keluar apa yang dipaparkan pada skrin",
+  "A book's settings on this device could not be read, so nothing was restored.": "Tetapan sebuah buku pada peranti ini tidak dapat dibaca, jadi tiada apa-apa dipulihkan.",
   "Available": "Tersedia"
 }

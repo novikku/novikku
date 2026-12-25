@@ -20,7 +20,6 @@
   "Stores your data in a different place": "Sparar dina data på en annan plats",
   "Accepts certificates that can't be verified": "Godtar certifikat som inte kan verifieras",
   "Sends extra headers with each request": "Skickar extra rubriker med varje begäran",
-  "Can load pictures and fonts from the internet": "Kan läsa in bilder och typsnitt från internet",
   "Changes how the app looks": "Ändrar appens utseende",
   "The address can't be used, so it won't be restored. It may be missing https://.": "Adressen kan inte användas och återställs därför inte. https:// kan saknas.",
   "Check before restoring": "Kontrollera före återställning",
@@ -69,5 +68,9 @@
   "feeds on a private network": "flöden i ett privat nätverk",
   "The address of this page could not be found": "Adressen till den här sidan hittades inte",
   "Novikku opens links from other apps only over https": "Novikku öppnar länkar från andra appar endast via https",
+  "Custom styles saved with {{count}} books_one": "Egna stilar sparade med {{count}} bok",
+  "Custom styles saved with {{count}} books_other": "Egna stilar sparade med {{count}} böcker",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Kan hämta bilder och typsnitt från internet och skulle kunna skicka ut det som visas på skärmen",
+  "A book's settings on this device could not be read, so nothing was restored.": "Inställningarna för en bok på den här enheten kunde inte läsas, så ingenting återställdes.",
   "Available": "Tillgänglig"
 }

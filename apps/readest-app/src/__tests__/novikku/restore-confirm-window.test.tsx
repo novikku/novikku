@@ -260,7 +260,11 @@ describe('BackupWindow restoring server connections', () => {
     const books = screen.getByRole('checkbox', { name: /Custom style for books/ });
     expect(app).toHaveProperty('checked', false);
     expect(books).toHaveProperty('checked', false);
-    expect(screen.getAllByText('Can load pictures and fonts from the internet')).toHaveLength(2);
+    expect(
+      screen.getAllByText(
+        'Can load pictures and fonts from the internet, and could send out what is on screen',
+      ),
+    ).toHaveLength(2);
     expect(screen.getAllByText('Changes how the app looks')).toHaveLength(1);
     await press('Continue Restore');
     expect(await done()).toBeTruthy();

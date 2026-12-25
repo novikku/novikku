@@ -20,7 +20,6 @@
   "Stores your data in a different place": "Αποθηκεύει τα δεδομένα σας σε άλλη θέση",
   "Accepts certificates that can't be verified": "Αποδέχεται πιστοποιητικά που δεν μπορούν να επαληθευτούν",
   "Sends extra headers with each request": "Στέλνει επιπλέον κεφαλίδες με κάθε αίτημα",
-  "Can load pictures and fonts from the internet": "Μπορεί να φορτώνει εικόνες και γραμματοσειρές από το διαδίκτυο",
   "Changes how the app looks": "Αλλάζει την εμφάνιση της εφαρμογής",
   "The address can't be used, so it won't be restored. It may be missing https://.": "Η διεύθυνση δεν μπορεί να χρησιμοποιηθεί, οπότε δεν θα επαναφερθεί. Ίσως λείπει το https://.",
   "Check before restoring": "Ελέγξτε πριν από την επαναφορά",
@@ -69,5 +68,9 @@
   "feeds on a private network": "ροές σε ιδιωτικό δίκτυο",
   "The address of this page could not be found": "Δεν βρέθηκε η διεύθυνση αυτής της σελίδας",
   "Novikku opens links from other apps only over https": "Το Novikku ανοίγει συνδέσμους από άλλες εφαρμογές μόνο μέσω https",
+  "Custom styles saved with {{count}} books_one": "Προσαρμοσμένα στυλ αποθηκευμένα με {{count}} βιβλίο",
+  "Custom styles saved with {{count}} books_other": "Προσαρμοσμένα στυλ αποθηκευμένα με {{count}} βιβλία",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Μπορεί να φορτώνει εικόνες και γραμματοσειρές από το διαδίκτυο και να στέλνει έξω ό,τι εμφανίζεται στην οθόνη",
+  "A book's settings on this device could not be read, so nothing was restored.": "Δεν ήταν δυνατή η ανάγνωση των ρυθμίσεων ενός βιβλίου σε αυτήν τη συσκευή, γι’ αυτό δεν έγινε καμία επαναφορά.",
   "Available": "Διαθέσιμο"
 }

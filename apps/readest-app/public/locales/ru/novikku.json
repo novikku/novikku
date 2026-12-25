@@ -20,7 +20,6 @@
   "Stores your data in a different place": "Сохраняет ваши данные в другом месте",
   "Accepts certificates that can't be verified": "Принимает сертификаты, которые невозможно проверить",
   "Sends extra headers with each request": "Отправляет дополнительные заголовки с каждым запросом",
-  "Can load pictures and fonts from the internet": "Может загружать изображения и шрифты из интернета",
   "Changes how the app looks": "Меняет внешний вид приложения",
   "The address can't be used, so it won't be restored. It may be missing https://.": "Адрес нельзя использовать, поэтому он не будет восстановлен. Возможно, не хватает https://.",
   "Check before restoring": "Проверьте перед восстановлением",
@@ -75,5 +74,11 @@
   "feeds on a private network": "ленты в частной сети",
   "The address of this page could not be found": "Не удалось найти адрес этой страницы",
   "Novikku opens links from other apps only over https": "Novikku открывает ссылки из других приложений только по https",
+  "Custom styles saved with {{count}} books_one": "Свои стили, сохранённые с {{count}} книгой",
+  "Custom styles saved with {{count}} books_few": "Свои стили, сохранённые с {{count}} книгами",
+  "Custom styles saved with {{count}} books_many": "Свои стили, сохранённые с {{count}} книгами",
+  "Custom styles saved with {{count}} books_other": "Свои стили, сохранённые с {{count}} книгами",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Может загружать изображения и шрифты из интернета и передавать наружу то, что видно на экране",
+  "A book's settings on this device could not be read, so nothing was restored.": "Не удалось прочитать настройки одной из книг на этом устройстве, поэтому ничего не восстановлено.",
   "Available": "Доступно"
 }

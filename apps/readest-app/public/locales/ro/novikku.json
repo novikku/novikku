@@ -20,7 +20,6 @@
   "Stores your data in a different place": "Vă stochează datele în alt loc",
   "Accepts certificates that can't be verified": "Acceptă certificate care nu pot fi verificate",
   "Sends extra headers with each request": "Trimite antete suplimentare cu fiecare cerere",
-  "Can load pictures and fonts from the internet": "Poate încărca imagini și fonturi de pe internet",
   "Changes how the app looks": "Schimbă aspectul aplicației",
   "The address can't be used, so it won't be restored. It may be missing https://.": "Adresa nu poate fi folosită, așa că nu va fi restaurată. Poate lipsește https://.",
   "Check before restoring": "Verificați înainte de restaurare",
@@ -72,5 +71,10 @@
   "feeds on a private network": "fluxuri dintr-o rețea privată",
   "The address of this page could not be found": "Adresa acestei pagini nu a fost găsită",
   "Novikku opens links from other apps only over https": "Novikku deschide linkurile din alte aplicații numai prin https",
+  "Custom styles saved with {{count}} books_one": "Stiluri personalizate salvate cu {{count}} carte",
+  "Custom styles saved with {{count}} books_few": "Stiluri personalizate salvate cu {{count}} cărți",
+  "Custom styles saved with {{count}} books_other": "Stiluri personalizate salvate cu {{count}} de cărți",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Poate încărca imagini și fonturi de pe internet și ar putea trimite în exterior ceea ce se vede pe ecran",
+  "A book's settings on this device could not be read, so nothing was restored.": "Setările unei cărți de pe acest dispozitiv nu au putut fi citite, așa că nu s-a restaurat nimic.",
   "Available": "Disponibil"
 }

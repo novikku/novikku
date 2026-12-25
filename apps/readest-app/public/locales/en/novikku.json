@@ -4,5 +4,7 @@
   "{{count}} books could not be fully restored because their files in the backup are too large._one": "{{count}} book could not be fully restored because its files in the backup are too large.",
   "{{count}} books could not be fully restored because their files in the backup are too large._other": "{{count}} books could not be fully restored because their files in the backup are too large.",
   "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} book could not be fully restored: some of its files in the backup are damaged, and those files were not written.",
-  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written."
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written.",
+  "Custom styles saved with {{count}} books_one": "Custom styles saved with {{count}} book",
+  "Custom styles saved with {{count}} books_other": "Custom styles saved with {{count}} books"
 }

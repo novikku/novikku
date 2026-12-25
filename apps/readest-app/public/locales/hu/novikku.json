@@ -20,7 +20,6 @@
   "Stores your data in a different place": "Máshol tárolja az adatait",
   "Accepts certificates that can't be verified": "Elfogadja a nem ellenőrizhető tanúsítványokat",
   "Sends extra headers with each request": "Minden kéréssel további fejléceket küld",
-  "Can load pictures and fonts from the internet": "Képeket és betűtípusokat tölthet be az internetről",
   "Changes how the app looks": "Megváltoztatja az alkalmazás megjelenését",
   "The address can't be used, so it won't be restored. It may be missing https://.": "A cím nem használható, ezért nem lesz visszaállítva. Lehet, hogy hiányzik a https://.",
   "Check before restoring": "Ellenőrzés visszaállítás előtt",
@@ -69,5 +68,9 @@
   "feeds on a private network": "magánhálózati hírcsatornák",
   "The address of this page could not be found": "Az oldal címe nem található",
   "Novikku opens links from other apps only over https": "A Novikku más alkalmazások hivatkozásait csak https-en nyitja meg",
+  "Custom styles saved with {{count}} books_one": "{{count}} könyvvel mentett egyéni stílusok",
+  "Custom styles saved with {{count}} books_other": "{{count}} könyvvel mentett egyéni stílusok",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Képeket és betűtípusokat tölthet be az internetről, és elküldheti, ami a képernyőn látható",
+  "A book's settings on this device could not be read, so nothing was restored.": "Egy könyv beállításait nem sikerült beolvasni ezen az eszközön, ezért semmi sem lett visszaállítva.",
   "Available": "Elérhető"
 }

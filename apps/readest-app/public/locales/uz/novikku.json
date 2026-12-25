@@ -20,7 +20,6 @@
   "Stores your data in a different place": "Ma’lumotlaringizni boshqa joyda saqlaydi",
   "Accepts certificates that can't be verified": "Tekshirib bo‘lmaydigan sertifikatlarni qabul qiladi",
   "Sends extra headers with each request": "Har bir so‘rov bilan qo‘shimcha sarlavhalar yuboradi",
-  "Can load pictures and fonts from the internet": "Internetdan rasm va shriftlarni yuklashi mumkin",
   "Changes how the app looks": "Ilova ko‘rinishini o‘zgartiradi",
   "The address can't be used, so it won't be restored. It may be missing https://.": "Manzildan foydalanib bo‘lmaydi, shuning uchun u tiklanmaydi. https:// tushib qolgan bo‘lishi mumkin.",
   "Check before restoring": "Tiklashdan oldin tekshiring",
@@ -69,5 +68,9 @@
   "feeds on a private network": "xususiy tarmoqdagi tasmalar",
   "The address of this page could not be found": "Bu sahifaning manzili topilmadi",
   "Novikku opens links from other apps only over https": "Novikku boshqa ilovalardan kelgan havolalarni faqat https orqali ochadi",
+  "Custom styles saved with {{count}} books_one": "{{count}} ta kitob bilan saqlangan maxsus uslublar",
+  "Custom styles saved with {{count}} books_other": "{{count}} ta kitob bilan saqlangan maxsus uslublar",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Internetdan rasm va shriftlarni yuklashi hamda ekrandagi maʼlumotlarni tashqariga yuborishi mumkin",
+  "A book's settings on this device could not be read, so nothing was restored.": "Ushbu qurilmadagi kitob sozlamalarini oʻqib boʻlmadi, shu sababli hech narsa tiklanmadi.",
   "Available": "Mavjud"
 }

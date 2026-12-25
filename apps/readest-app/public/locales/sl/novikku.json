@@ -20,7 +20,6 @@
   "Stores your data in a different place": "Shrani vaše podatke na drugo mesto",
   "Accepts certificates that can't be verified": "Sprejema potrdila, ki jih ni mogoče preveriti",
   "Sends extra headers with each request": "Z vsako zahtevo pošlje dodatne glave",
-  "Can load pictures and fonts from the internet": "Lahko naloži slike in pisave z interneta",
   "Changes how the app looks": "Spremeni videz aplikacije",
   "The address can't be used, so it won't be restored. It may be missing https://.": "Naslova ni mogoče uporabiti, zato ne bo obnovljen. Morda manjka https://.",
   "Check before restoring": "Preverite pred obnovitvijo",
@@ -75,5 +74,11 @@
   "feeds on a private network": "viri v zasebnem omrežju",
   "The address of this page could not be found": "Naslova te strani ni bilo mogoče najti",
   "Novikku opens links from other apps only over https": "Novikku povezave iz drugih aplikacij odpira samo prek https",
+  "Custom styles saved with {{count}} books_one": "Slogi po meri, shranjeni s {{count}} knjigo",
+  "Custom styles saved with {{count}} books_two": "Slogi po meri, shranjeni z {{count}} knjigama",
+  "Custom styles saved with {{count}} books_few": "Slogi po meri, shranjeni s {{count}} knjigami",
+  "Custom styles saved with {{count}} books_other": "Slogi po meri, shranjeni s {{count}} knjigami",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Lahko nalaga slike in pisave iz interneta in bi lahko pošiljal navzven, kar je na zaslonu",
+  "A book's settings on this device could not be read, so nothing was restored.": "Nastavitev ene od knjig v tej napravi ni bilo mogoče prebrati, zato ni bilo nič obnovljeno.",
   "Available": "Na voljo"
 }

@@ -20,7 +20,6 @@
   "Stores your data in a different place": "Verilerinizi farklı bir yerde saklar",
   "Accepts certificates that can't be verified": "Doğrulanamayan sertifikaları kabul eder",
   "Sends extra headers with each request": "Her istekle ek üstbilgiler gönderir",
-  "Can load pictures and fonts from the internet": "İnternetten resim ve yazı tipi yükleyebilir",
   "Changes how the app looks": "Uygulamanın görünümünü değiştirir",
   "The address can't be used, so it won't be restored. It may be missing https://.": "Adres kullanılamadığı için geri yüklenmeyecek. https:// eksik olabilir.",
   "Check before restoring": "Geri yüklemeden önce kontrol edin",
@@ -69,5 +68,9 @@
   "feeds on a private network": "özel ağdaki akışlar",
   "The address of this page could not be found": "Bu sayfanın adresi bulunamadı",
   "Novikku opens links from other apps only over https": "Novikku diğer uygulamalardan gelen bağlantıları yalnızca https ile açar",
+  "Custom styles saved with {{count}} books_one": "{{count}} kitapla kaydedilen özel stiller",
+  "Custom styles saved with {{count}} books_other": "{{count}} kitapla kaydedilen özel stiller",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "İnternetten resim ve yazı tipi yükleyebilir ve ekrandakileri dışarıya gönderebilir",
+  "A book's settings on this device could not be read, so nothing was restored.": "Bu cihazdaki bir kitabın ayarları okunamadığı için hiçbir şey geri yüklenmedi.",
   "Available": "Kullanılabilir"
 }

@@ -20,7 +20,6 @@
   "Stores your data in a different place": "ඔබේ දත්ත වෙනත් තැනක ගබඩා කරයි",
   "Accepts certificates that can't be verified": "සත්‍යාපනය කළ නොහැකි සහතික පිළිගනී",
   "Sends extra headers with each request": "සෑම ඉල්ලීමක් සමඟම අමතර ශීර්ෂ යවයි",
-  "Can load pictures and fonts from the internet": "අන්තර්ජාලයෙන් පින්තූර සහ අකුරු පූරණය කළ හැක",
   "Changes how the app looks": "යෙදුමේ පෙනුම වෙනස් කරයි",
   "The address can't be used, so it won't be restored. It may be missing https://.": "ලිපිනය භාවිත කළ නොහැකි නිසා එය ප්‍රතිසාධනය නොකෙරේ. https:// අඩු විය හැක.",
   "Check before restoring": "ප්‍රතිසාධනයට පෙර පරීක්ෂා කරන්න",
@@ -69,5 +68,9 @@
   "feeds on a private network": "පුද්ගලික ජාලයක සංග්‍රහ",
   "The address of this page could not be found": "මෙම පිටුවේ ලිපිනය සොයාගත නොහැකි විය",
   "Novikku opens links from other apps only over https": "Novikku වෙනත් යෙදුම්වල සබැඳි විවෘත කරන්නේ https හරහා පමණි",
+  "Custom styles saved with {{count}} books_one": "පොත් {{count}}ක් සමඟ සුරැකි අභිරුචි විලාස",
+  "Custom styles saved with {{count}} books_other": "පොත් {{count}}ක් සමඟ සුරැකි අභිරුචි විලාස",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "අන්තර්ජාලයෙන් පින්තූර සහ අකුරු පූරණය කළ හැකි අතර, තිරයේ ඇති දේ පිටතට යැවිය හැකිය",
+  "A book's settings on this device could not be read, so nothing was restored.": "මෙම උපාංගයේ පොතක සැකසුම් කියවිය නොහැකි වූ බැවින් කිසිවක් ප්‍රතිසාධනය නොකළේය.",
   "Available": "ලබා ගත හැකි"
 }

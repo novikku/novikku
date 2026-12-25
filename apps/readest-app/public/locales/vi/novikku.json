@@ -20,7 +20,6 @@
   "Stores your data in a different place": "Lưu dữ liệu của bạn ở nơi khác",
   "Accepts certificates that can't be verified": "Chấp nhận chứng chỉ không thể xác minh",
   "Sends extra headers with each request": "Gửi thêm tiêu đề trong mỗi yêu cầu",
-  "Can load pictures and fonts from the internet": "Có thể tải hình ảnh và phông chữ từ internet",
   "Changes how the app looks": "Thay đổi giao diện ứng dụng",
   "The address can't be used, so it won't be restored. It may be missing https://.": "Không dùng được địa chỉ này nên sẽ không được khôi phục. Có thể thiếu https://.",
   "Check before restoring": "Kiểm tra trước khi khôi phục",
@@ -69,5 +68,9 @@
   "feeds on a private network": "nguồn cấp trong mạng riêng",
   "The address of this page could not be found": "Không tìm thấy địa chỉ của trang này",
   "Novikku opens links from other apps only over https": "Novikku chỉ mở liên kết từ ứng dụng khác qua https",
+  "Custom styles saved with {{count}} books_one": "Kiểu tùy chỉnh lưu cùng {{count}} cuốn sách",
+  "Custom styles saved with {{count}} books_other": "Kiểu tùy chỉnh lưu cùng {{count}} cuốn sách",
+  "Can load pictures and fonts from the internet, and could send out what is on screen": "Có thể tải hình ảnh và phông chữ từ internet, và có thể gửi ra ngoài những gì đang hiển thị trên màn hình",
+  "A book's settings on this device could not be read, so nothing was restored.": "Không đọc được cài đặt của một cuốn sách trên thiết bị này nên không có gì được khôi phục.",
   "Available": "Khả dụng"
 }

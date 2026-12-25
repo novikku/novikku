@@ -56,7 +56,8 @@ const ConnectionsQuestion = ({ changes, answer }: QuestionProps) => {
   // Nothing is ticked to begin with: a server is only restored on purpose.
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
 
-  const nameOf = (kind: ConnectionKind) => {
+  const nameOf = (kind: ConnectionKind, count?: number) => {
+    if (kind === 'savedStyles') return _nvk('Custom styles saved with {{count}} books', { count });
     if (kind === 'opds') return _nvk('OPDS catalog');
     if (kind === 'translator') return _nvk('Translation service');
     if (kind === 'tts') return _nvk('Speech service');
@@ -86,9 +87,11 @@ const ConnectionsQuestion = ({ changes, answer }: QuestionProps) => {
     otherPlace,
     unverifiedCert,
     extraHeaders,
+    count,
+    appStyle,
   }: ConnectionChange) => (
     <span className='flex min-w-0 flex-col gap-1 text-sm'>
-      <span className='font-medium'>{nameOf(kind)}</span>
+      <span className='font-medium'>{nameOf(kind, count)}</span>
       {server && !server.problem && (
         // The whole host, never cut short: its end says whose server it is.
         <span dir='ltr' className='break-all font-mono rtl:text-right'>
@@ -125,10 +128,14 @@ const ConnectionsQuestion = ({ changes, answer }: QuestionProps) => {
           )}
         </>
       )}
-      {(kind === 'appStyle' || kind === 'bookStyle') && (
-        <span className='font-medium'>{_nvk('Can load pictures and fonts from the internet')}</span>
+      {(kind === 'appStyle' || kind === 'bookStyle' || kind === 'savedStyles') && (
+        <span className='font-medium'>
+          {_nvk(
+            'Can load pictures and fonts from the internet, and could send out what is on screen',
+          )}
+        </span>
       )}
-      {kind === 'appStyle' && (
+      {(kind === 'appStyle' || appStyle) && (
         <span className='text-base-content/70'>{_nvk('Changes how the app looks')}</span>
       )}
       {server?.scheme === 'http' && (
@@ -262,7 +269,10 @@ export function useConnectionsQuestion(isOpen: boolean) {
         changes,
         answer: (approved) => {
           if (approved) {
-            const left = changes.filter((c) => c.blocked || !approved.has(c.id));
+            // Styles saved with books are named with what else was left out.
+            const left = changes.filter(
+              (c) => c.kind !== 'savedStyles' && (c.blocked || !approved.has(c.id)),
+            );
             const styles = left.filter((c) => c.kind === 'appStyle' || c.kind === 'bookStyle');
             setSkipped({ connections: left.length - styles.length, styles: styles.length });
           }
