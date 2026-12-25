@@ -60,6 +60,10 @@ const entry = (md5: string, title: string, seconds: number): BookStats => ({
 const fakeDb = (books: BookStats[]) => {
   let left = books;
   sync.deleteBookStats.mockImplementation(async (_db, _client, gone: { bookMd5: string }[]) => {
+    // NVK -->
+    // A deletion that a timed-out test left waiting can land later: it is for that test's books.
+    if (_db !== fake) return;
+    // NVK <--
     left = left.filter((b) => !gone.some((g) => g.bookMd5 === b.md5));
   });
   const fake = {
@@ -120,7 +124,12 @@ describe('Statistics by Book', () => {
     expect(await screen.findByText('Dune')).toBeTruthy();
     // the totals on the main page are read again
     expect(fake.getReadingTotals.mock.calls.length).toBeGreaterThan(1);
-  });
+    // NVK -->
+    // The first test took 19 s on a loaded machine, against the file's 15 s (2 s alone).
+    // Each of its waits keeps the 5 s limit.
+    // });
+  }, 60_000);
+  // NVK <--
 
   it('deletes several selected books at once (#7812)', async () => {
     const fake = fakeDb([
