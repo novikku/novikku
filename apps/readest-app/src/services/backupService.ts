@@ -29,10 +29,14 @@ import {
 import { dropWrongTypes } from '@/novikku/settingsTypes';
 import {
   cleanBackupBooks,
-  cleanBookConfig,
+  groupByFolder,
   isSafeEntryName,
+  mergedContent,
   prepareBookConfigs,
 } from '@/novikku/restoreLibrary';
+import { RestoreProblems, type RestoreProblemSummary } from '@/novikku/restoreProblems';
+import { checkArchiveSize, listEntries } from '@/novikku/restoreLimits';
+import type { RunControl } from '@/novikku/runControl';
 import type { LeftOut } from '@/novikku/restoreValues';
 
 /** Book file extensions for identifying book files in backup directories. */
@@ -271,6 +275,11 @@ export function sanitizeSettingsForBackup(
   for (const path of BACKUP_SETTINGS_BLACKLIST) {
     deletePath(clone, path);
   }
+  // NVK -->
+  // Nothing restores the app lock, so its hash and salt never leave the device.
+  delete clone.pinCodeHash;
+  delete clone.pinCodeSalt;
+  // NVK <--
   if (!options.includeCredentials) {
     for (const path of BACKUP_SETTINGS_CREDENTIAL_FIELDS) {
       deletePath(clone, path);
@@ -604,6 +613,9 @@ export async function addBackupEntriesToZip(
   appService: AppService,
   options: BackupOptions,
   onProgress?: ProgressCallback,
+  // NVK -->
+  run?: RunControl,
+  // NVK <--
 ): Promise<void> {
   const { Uint8ArrayReader } = await import('@zip.js/zip.js');
   const { texts, files } = await collectBackupEntries(appService, options);
@@ -615,6 +627,9 @@ export async function addBackupEntriesToZip(
   const total = files.length;
   for (let i = 0; i < files.length; i++) {
     const { file, entryName } = files[i]!;
+    // NVK -->
+    run?.check();
+    // NVK <--
     onProgress?.(i + 1, total, file.path);
     try {
       const content = await appService.readFile(file.path, 'Books', 'binary');
@@ -659,13 +674,19 @@ export async function createBackupZip(
   appService: AppService,
   options: BackupOptions = {},
   onProgress?: ProgressCallback,
+  // NVK -->
+  run?: RunControl,
+  // NVK <--
 ): Promise<ArrayBuffer> {
   await configureZip(ZIP_WRITE_CONFIG);
   const { BlobWriter, ZipWriter } = await import('@zip.js/zip.js');
 
   const blobWriter = new BlobWriter('application/zip');
   const writer = new ZipWriter(blobWriter);
-  await addBackupEntriesToZip(writer, appService, options, onProgress);
+  // NVK -->
+  // await addBackupEntriesToZip(writer, appService, options, onProgress);
+  await addBackupEntriesToZip(writer, appService, options, onProgress, run);
+  // NVK <--
   await writer.close();
   const blob = await blobWriter.getData();
   return await blob.arrayBuffer();
@@ -681,12 +702,19 @@ export async function createBackupZipToFile(
   filePath: string,
   options: BackupOptions = {},
   onProgress?: ProgressCallback,
+  // NVK -->
+  run?: RunControl,
+  // NVK <--
 ): Promise<void> {
   const { texts, files } = await collectBackupEntries(appService, options);
   const srcDir = await appService.resolveFilePath('', 'Books');
   // A file entry's name is also its path under srcDir (forward slashes; the
   // writer joins them, so host separators never reach it).
   const entries = [...texts, ...files.map(({ entryName }) => ({ name: entryName }))];
+  // NVK -->
+  // The native writer truncates the chosen file as it opens it.
+  run?.startWriting();
+  // NVK <--
   try {
     // The writer reports every entry; the dialog's contract counts book files
     // only and echoes their on-disk path (same as the zip.js writer below).
@@ -726,7 +754,10 @@ export async function createBackupZipToFile(
   const writePromise = writeFile(filePath, readable).catch(failBoth);
   const zipPromise = (async () => {
     const writer = new ZipWriter(writable);
-    await addBackupEntriesToZip(writer, appService, options, onProgress);
+    // NVK -->
+    // await addBackupEntriesToZip(writer, appService, options, onProgress);
+    await addBackupEntriesToZip(writer, appService, options, onProgress, run);
+    // NVK <--
     await writer.close();
   })().catch(failBoth);
   // Wait for both: the caller may delete the file as soon as this returns.
@@ -757,10 +788,15 @@ async function restoreLibraryEntries(
   onProgress?: ProgressCallback,
   // NVK -->
   leftOut: Set<LeftOut> = new Set(),
+  problems = new RestoreProblems(),
+  run?: RunControl,
   // NVK <--
 ): Promise<{ booksAdded: number; booksUpdated: number }> {
-  const { Uint8ArrayWriter } = await import('@zip.js/zip.js');
-  const libraryData = await libraryEntry.getData!(new Uint8ArrayWriter());
+  // NVK -->
+  // const { Uint8ArrayWriter } = await import('@zip.js/zip.js');
+  // const libraryData = await libraryEntry.getData!(new Uint8ArrayWriter());
+  const libraryData = await problems.readOrThrow(libraryEntry);
+  // NVK <--
   // NVK -->
   // const backupBooks: Book[] = JSON.parse(new TextDecoder().decode(libraryData));
   const listedBooks: Book[] = JSON.parse(new TextDecoder().decode(libraryData));
@@ -798,13 +834,26 @@ async function restoreLibraryEntries(
   const configMerges: FileEntry[] = [];
   const bulkEntries: FileEntry[] = [];
   const orphanImports: FileEntry[] = [];
+  // NVK -->
+  // Folders are made once everything is planned; each row as it was, null for a new book.
+  const folders = new Set<string>();
+  const before = new Map<string, Book | null>();
+  const filesOf = groupByFolder(fileEntries);
+  // NVK <--
 
   for (const backupBook of backupBooks) {
     const existingBook = currentBooksMap.get(backupBook.hash);
     const bookDir = backupBook.hash;
 
     // Get all file entries for this book's directory
-    const bookFileEntries = fileEntries.filter((e) => e.filename.startsWith(`${bookDir}/`));
+    // NVK -->
+    // const bookFileEntries = fileEntries.filter((e) => e.filename.startsWith(`${bookDir}/`));
+    const bookFileEntries = filesOf(bookDir);
+    // NVK <--
+
+    // NVK -->
+    if (!before.has(bookDir)) before.set(bookDir, existingBook ? { ...existingBook } : null);
+    // NVK <--
 
     if (existingBook) {
       // Update: override book file and cover, merge config
@@ -824,9 +873,12 @@ async function restoreLibraryEntries(
       booksUpdated++;
     } else {
       // Add new book: extract all files
-      if (!(await appService.exists(bookDir, 'Books'))) {
-        await appService.createDir(bookDir, 'Books');
-      }
+      // NVK -->
+      // if (!(await appService.exists(bookDir, 'Books'))) {
+      //   await appService.createDir(bookDir, 'Books');
+      // }
+      folders.add(bookDir);
+      // NVK <--
       bulkEntries.push(...bookFileEntries);
       currentBooks.push(backupBook);
       currentBooksMap.set(backupBook.hash, backupBook);
@@ -838,7 +890,10 @@ async function restoreLibraryEntries(
   for (const hash of orphanHashes) {
     const existingBook = currentBooksMap.get(hash);
     if (existingBook && !existingBook.deletedAt) continue;
-    const orphanEntries = fileEntries.filter((e) => e.filename.startsWith(`${hash}/`));
+    // NVK -->
+    // const orphanEntries = fileEntries.filter((e) => e.filename.startsWith(`${hash}/`));
+    const orphanEntries = filesOf(hash);
+    // NVK <--
     // Find the book file by extension, right under the hash dir: a recording
     // paired with the book is in a folder below it.
     const bookEntry = orphanEntries.find((e) => {
@@ -847,28 +902,52 @@ async function restoreLibraryEntries(
       return BOOK_EXTS.has(ext);
     });
     if (!bookEntry) continue;
-    if (!(await appService.exists(hash, 'Books'))) {
-      await appService.createDir(hash, 'Books');
-    }
+    // NVK -->
+    // if (!(await appService.exists(hash, 'Books'))) {
+    //   await appService.createDir(hash, 'Books');
+    // }
+    folders.add(hash);
+    // NVK <--
     bulkEntries.push(...orphanEntries);
     orphanImports.push(bookEntry);
   }
 
-  // NVK -->
-  // Neither writer is given a book's config: it is written after the rest.
-  const writeBookConfigs = await prepareBookConfigs(appService, bulkEntries, configMerges, leftOut);
-  // NVK <--
-
   const total = configMerges.length + bulkEntries.length + orphanImports.length;
   let done = 0;
-  const tick = (name: string) => onProgress?.(++done, total, name);
+  // NVK -->
+  // const tick = (name: string) => onProgress?.(++done, total, name);
+  // A cancelled run stops at its next step.
+  const tick = (name: string) => {
+    run?.check();
+    onProgress?.(++done, total, name);
+  };
+  // NVK <--
+
+  // NVK -->
+  // Neither writer is given a book's config: it is written after the rest. Run
+  // after the total is taken, so each new config it checks counts as a step.
+  const writeBookConfigs = await prepareBookConfigs(
+    appService,
+    bulkEntries,
+    configMerges,
+    leftOut,
+    problems,
+    tick,
+  );
+  // NVK <--
 
   // Merged configs are written only once the book files they describe are
   // on disk, so a failed extraction leaves the current configs untouched.
-  const mergedConfigs: { filename: string; json: string }[] = [];
+  // NVK -->
+  // const mergedConfigs: { filename: string; json: string }[] = [];
+  const mergedConfigs: { filename: string; json: () => Promise<string | undefined> }[] = [];
+  // NVK <--
   for (const entry of configMerges) {
     tick(entry.filename);
-    const data = await entry.getData!(new Uint8ArrayWriter());
+    // NVK -->
+    // const data = await entry.getData!(new Uint8ArrayWriter());
+    if (!(await problems.read(entry))) continue;
+    // NVK <--
     let currentConfig: Partial<BookConfig> = {};
     try {
       const str = (await appService.readFile(entry.filename, 'Books', 'text')) as string;
@@ -878,29 +957,49 @@ async function restoreLibraryEntries(
     }
     // NVK -->
     // const backupConfig: Partial<BookConfig> = JSON.parse(new TextDecoder().decode(data));
-    const backupConfig = cleanBookConfig(
-      JSON.parse(new TextDecoder().decode(data)),
-      currentConfig,
-      entry.filename.slice(0, entry.filename.indexOf('/')),
-      leftOut,
-    );
+    // const mergedConfig = mergeBookConfigs(currentConfig, backupConfig);
+    // mergedConfigs.push({ filename: entry.filename, json: JSON.stringify(mergedConfig) });
+    // Cleaned and merged now, so that nothing can fail once the restore writes,
+    // and again as it is written, so that no backup's config is held until then.
+    const json = () => mergedContent(entry, currentConfig, mergeBookConfigs, leftOut, problems);
+    await json();
+    mergedConfigs.push({ filename: entry.filename, json });
     // NVK <--
-    const mergedConfig = mergeBookConfigs(currentConfig, backupConfig);
-    mergedConfigs.push({ filename: entry.filename, json: JSON.stringify(mergedConfig) });
   }
 
-  await extractEntries(appService, bulkEntries, source, (current, _bulkTotal, name) => {
-    onProgress?.(configMerges.length + current, total, name);
-    // NVK -->
-    // });
-  }).catch(async (error) => {
+  // NVK -->
+  // Everything above only reads. From here the restore writes, and is not cancelled.
+  run?.startWriting();
+  for (const folder of folders) {
+    if (!(await appService.exists(folder, 'Books'))) await appService.createDir(folder, 'Books');
+  }
+  const counted = done;
+  // await extractEntries(appService, bulkEntries, source, (current, _bulkTotal, name) => {
+  //   onProgress?.(configMerges.length + current, total, name);
+  // });
+  await extractEntries(
+    appService,
+    bulkEntries,
+    source,
+    (current, _bulkTotal, name) => {
+      onProgress?.(counted + current, total, name);
+    },
+    problems,
+  ).catch(async (error) => {
     await writeBookConfigs(false);
     throw error;
   });
   // NVK <--
-  done = configMerges.length + bulkEntries.length;
+  // NVK -->
+  // done = configMerges.length + bulkEntries.length;
+  done = counted + bulkEntries.length;
+  // NVK <--
   for (const { filename, json } of mergedConfigs) {
-    await appService.writeFile(filename, 'Books', json);
+    // NVK -->
+    // await appService.writeFile(filename, 'Books', json);
+    const content = await json();
+    if (content !== undefined) await appService.writeFile(filename, 'Books', content);
+    // NVK <--
   }
   // NVK -->
   await writeBookConfigs();
@@ -908,6 +1007,9 @@ async function restoreLibraryEntries(
 
   for (const bookEntry of orphanImports) {
     tick(bookEntry.filename);
+    // NVK -->
+    if (problems.has(bookEntry.filename)) continue;
+    // NVK <--
     try {
       const filePath = await appService.resolveFilePath(bookEntry.filename, 'Books');
       const imported = await appService.importBook(filePath, currentBooks, { overwrite: true });
@@ -922,7 +1024,14 @@ async function restoreLibraryEntries(
 
   // Make revived books out-rank the cloud's deletion tombstone in the
   // next sync, without disturbing the library's "Updated" sort order.
-  reviveRestoredBooks(revivedBooks);
+  // NVK -->
+  // reviveRestoredBooks(revivedBooks);
+  // A book whose file is damaged and not on the device is not restored after all.
+  const unsettled = await problems.settleBooks(appService, currentBooks, before);
+  booksAdded -= unsettled.notAdded;
+  booksUpdated -= unsettled.notUpdated;
+  reviveRestoredBooks(revivedBooks.filter(({ book }) => !unsettled.takenBack.has(book.hash)));
+  // NVK <--
 
   // Save merged library
   await appService.saveLibraryBooks(currentBooks);
@@ -948,6 +1057,8 @@ export async function restoreFromBackupZip(
   // NVK -->
   // Asks about the server connections in the backup; without it none are restored.
   confirmConnections?: ConfirmConnections,
+  // Cancels the restore up to its first write.
+  run?: RunControl,
   // NVK <--
 ): Promise<{
   booksAdded: number;
@@ -959,13 +1070,27 @@ export async function restoreFromBackupZip(
   cancelled?: boolean;
   /** What the backup had that was not restored. */
   leftOut?: LeftOut[];
+  /** Files of the backup that could not be restored. */
+  problems?: RestoreProblemSummary;
   // NVK <--
 }> {
   await configureZip();
-  const { BlobReader, ZipReader, Uint8ArrayWriter } = await import('@zip.js/zip.js');
+  // NVK -->
+  // const { BlobReader, ZipReader, Uint8ArrayWriter } = await import('@zip.js/zip.js');
+  const { BlobReader, ZipReader } = await import('@zip.js/zip.js');
+  // NVK <--
 
-  const reader = new ZipReader(new BlobReader(zipBlob));
-  const entries = await reader.getEntries();
+  // NVK -->
+  // const reader = new ZipReader(new BlobReader(zipBlob));
+  // Every entry read is checked against the archive's checksum.
+  checkArchiveSize(zipBlob.size);
+  const reader = new ZipReader(new BlobReader(zipBlob), { checkSignature: true });
+  const problems = new RestoreProblems();
+  // NVK <--
+  // NVK -->
+  // const entries = await reader.getEntries();
+  const entries = await listEntries(reader, zipBlob.size);
+  // NVK <--
 
   // Validate structure
   const entryNames = entries.map((e) => e.filename);
@@ -979,9 +1104,18 @@ export async function restoreFromBackupZip(
   // const fileEntries = entries.filter((e) => !e.directory);
   // A refused name is left out here, so neither writer sees it. Offline audio is
   // never part of a backup.
-  const fileEntries = entries
-    .filter((e) => !e.directory)
-    .filter((e) => isSafeEntryName(e.filename) && !isAbsOfflineEntry(e.filename));
+  // So is a name that occurs twice, and a file over its size limit, before
+  // anything is read from them: neither writer is given their names.
+  problems.refuseRepeated(entries);
+  const fileEntries = problems.usable(
+    entries
+      .filter((e) => !e.directory)
+      .filter((e) => isSafeEntryName(e.filename) && !isAbsOfflineEntry(e.filename)),
+  );
+  if (!validateBackupStructure(fileEntries.map((e) => e.filename)) && problems.summary()) {
+    await reader.close();
+    throw problems.unusableError();
+  }
   // NVK <--
 
   // NVK -->
@@ -1021,6 +1155,8 @@ export async function restoreFromBackupZip(
       onProgress,
       // NVK -->
       leftOut,
+      problems,
+      run,
       // NVK <--
     ));
   }
@@ -1031,11 +1167,15 @@ export async function restoreFromBackupZip(
   const settingsEntry = fileEntries.find((e) => e.filename === SETTINGS_BACKUP_FILENAME);
   if (settingsEntry) {
     try {
-      const data = await settingsEntry.getData!(new Uint8ArrayWriter());
+      // NVK -->
+      // const data = await settingsEntry.getData!(new Uint8ArrayWriter());
+      const data = await problems.readOrThrow(settingsEntry);
+      // NVK <--
       const backupSettings: Partial<SystemSettings> = JSON.parse(new TextDecoder().decode(data));
       const currentSettings = await appService.loadSettings();
       // NVK -->
       // await appService.saveSettings(mergeRestoredSettings(currentSettings, backupSettings));
+      run?.startWriting();
       const restored = mergeRestoredSettings(currentSettings, backupSettings);
       await appService.saveSettings(
         keepDeviceConnections(currentSettings, restored, approved, leftOut),
@@ -1057,7 +1197,10 @@ export async function restoreFromBackupZip(
   const statsEntry = fileEntries.find((e) => e.filename === STATISTICS_BACKUP_FILENAME);
   if (statsEntry) {
     try {
-      const data = await statsEntry.getData!(new Uint8ArrayWriter());
+      // NVK -->
+      // const data = await statsEntry.getData!(new Uint8ArrayWriter());
+      const data = await problems.readOrThrow(statsEntry);
+      // NVK <--
       const { books, events }: { books: StatBook[]; events: PageStatEvent[] } = JSON.parse(
         new TextDecoder().decode(data),
       );
@@ -1073,7 +1216,10 @@ export async function restoreFromBackupZip(
   const vocabularyEntry = fileEntries.find((e) => e.filename === VOCABULARY_FILENAME);
   if (vocabularyEntry) {
     try {
-      const data = await vocabularyEntry.getData!(new Uint8ArrayWriter());
+      // NVK -->
+      // const data = await vocabularyEntry.getData!(new Uint8ArrayWriter());
+      const data = await problems.readOrThrow(vocabularyEntry);
+      // NVK <--
       const backup = parseVocabularyFile(new TextDecoder().decode(data));
       // Let pending saves finish first, so none lands over the restored list.
       await useVocabularyStore.getState().flush();
@@ -1102,6 +1248,7 @@ export async function restoreFromBackupZip(
     libraryRestored: !!libraryEntry,
     settingsRestored,
     ...(leftOut.size && { leftOut: [...leftOut] }),
+    ...(problems.summary() && { problems: problems.summary() }),
   };
   // NVK <--
 }
@@ -1116,6 +1263,9 @@ async function extractEntries(
   entries: FileEntry[],
   source: string | undefined,
   onProgress?: ProgressCallback,
+  // NVK -->
+  problems = new RestoreProblems(),
+  // NVK <--
 ): Promise<void> {
   if (isTauriAppPlatform() && source) {
     try {
@@ -1134,11 +1284,18 @@ async function extractEntries(
       );
     }
   }
-  const { Uint8ArrayWriter } = await import('@zip.js/zip.js');
+  // NVK -->
+  // const { Uint8ArrayWriter } = await import('@zip.js/zip.js');
+  // NVK <--
   for (let i = 0; i < entries.length; i++) {
     const entry = entries[i]!;
     onProgress?.(i + 1, entries.length, entry.filename);
-    const data = await entry.getData!(new Uint8ArrayWriter());
+    // NVK -->
+    // const data = await entry.getData!(new Uint8ArrayWriter());
+    // The native extractor checks the checksum itself; a damaged file is not written here either.
+    const data = await problems.read(entry);
+    if (!data) continue;
+    // NVK <--
     await appService.writeFile(entry.filename, 'Books', data.buffer as ArrayBuffer);
   }
 }
@@ -1153,16 +1310,25 @@ export async function saveBackupFile(
   filename: string,
   options: BackupOptions = {},
   onProgress?: ProgressCallback,
+  // NVK -->
+  run?: RunControl,
+  // NVK <--
 ): Promise<boolean> {
   if (isTauriAppPlatform() && appService.isIOSApp) {
     // The iOS save picker only exports a file: the URL it returns is not
     // writable afterwards (EPERM, #6375). Write the zip inside the sandbox
     // and let the share sheet's "Save to Files" copy it out.
     const stagedName = `shared/${filename}`;
+    // NVK -->
+    run?.check();
+    // NVK <--
     await appService.createDir('shared', 'Temp', true);
     const stagedPath = await appService.resolveFilePath(stagedName, 'Temp');
     try {
-      await createBackupZipToFile(appService, stagedPath, options, onProgress);
+      // NVK -->
+      // await createBackupZipToFile(appService, stagedPath, options, onProgress);
+      await createBackupZipToFile(appService, stagedPath, options, onProgress, run);
+      // NVK <--
       const { shareFile } = await import('@choochmeque/tauri-plugin-sharekit-api');
       await shareFile(stagedPath, { mimeType: 'application/zip' });
       return true;
@@ -1170,22 +1336,36 @@ export async function saveBackupFile(
       if (error === 'Share cancelled') return false;
       throw error;
     } finally {
-      await appService.deleteFile(stagedName, 'Temp').catch(() => {});
+      // NVK -->
+      // await appService.deleteFile(stagedName, 'Temp').catch(() => {});
+      // A cancelled run staged nothing, and a run started since may use the name.
+      if (!run?.cancelled) await appService.deleteFile(stagedName, 'Temp').catch(() => {});
+      // NVK <--
     }
   } else if (isTauriAppPlatform()) {
     // Tauri: stream directly to the chosen file path
     const { save: saveDialog } = await import('@tauri-apps/plugin-dialog');
     const ext = filename.split('.').pop() || 'zip';
+    // NVK -->
+    run?.check();
+    // NVK <--
     const filePath = await saveDialog({
       defaultPath: filename,
       filters: [{ name: ext.toUpperCase(), extensions: [ext] }],
     });
     if (!filePath) return false;
-    await createBackupZipToFile(appService, filePath, options, onProgress);
+    // NVK -->
+    // await createBackupZipToFile(appService, filePath, options, onProgress);
+    await createBackupZipToFile(appService, filePath, options, onProgress, run);
+    // NVK <--
     return true;
   } else {
     // Web: build zip in memory then save
-    const zipData = await createBackupZip(appService, options, onProgress);
+    // NVK -->
+    // const zipData = await createBackupZip(appService, options, onProgress);
+    const zipData = await createBackupZip(appService, options, onProgress, run);
+    run?.startWriting();
+    // NVK <--
     let filePath: string | undefined;
     return appService.saveFile(filename, zipData, { filePath, mimeType: 'application/zip' });
   }

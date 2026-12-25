@@ -63,6 +63,12 @@ vi.mock('@zip.js/zip.js', () => ({
     async getEntries() {
       return mocks.entries;
     }
+    // NVK -->
+    // The restore lists the entries one at a time, to count them.
+    async *getEntriesGenerator() {
+      yield* mocks.entries;
+    }
+    // NVK <--
     async close() {}
   },
 }));
@@ -365,12 +371,14 @@ describe('restoreFromBackupZip on Tauri', () => {
     //   [5, 6, `${ORPHAN_HASH}/book.pdf`],
     //   [6, 6, `${ORPHAN_HASH}/book.pdf`],
     // ]);
+    // The new book's config is counted where it is checked, before the rest.
     expect(progress).toEqual([
-      [1, 5, `${LIVE_HASH}/config.json`],
-      [2, 5, `${LIVE_HASH}/book.epub`],
-      [3, 5, `${NEW_HASH}/book.epub`],
-      [4, 5, `${ORPHAN_HASH}/book.pdf`],
-      [5, 5, `${ORPHAN_HASH}/book.pdf`],
+      [1, 6, `${NEW_HASH}/config.json`],
+      [2, 6, `${LIVE_HASH}/config.json`],
+      [3, 6, `${LIVE_HASH}/book.epub`],
+      [4, 6, `${NEW_HASH}/book.epub`],
+      [5, 6, `${ORPHAN_HASH}/book.pdf`],
+      [6, 6, `${ORPHAN_HASH}/book.pdf`],
     ]);
     // NVK <--
   });

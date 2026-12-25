@@ -1,5 +1,6 @@
 /** The fields of a restored library row (P0-16). */
 import { isStrangePrivateFeed } from './restoreFeeds';
+import { cutRowTexts } from './restoreText';
 import { isObject, type LeftOut, type Loose, putBack } from './restoreValues';
 
 type Check = (value: unknown) => boolean;
@@ -221,5 +222,5 @@ export function cleanRow(book: Loose, own: Loose | undefined, leftOut: Set<LeftO
     if (own && metadata['feedUrl'] !== mine?.['feedUrl']) putBack(metadata, mine, 'feedUrl');
     row['metadata'] = metadata;
   }
-  return row;
+  return cutRowTexts(row);
 }

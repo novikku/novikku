@@ -272,7 +272,7 @@ export function useConnectionsQuestion(isOpen: boolean) {
     });
   return {
     confirmConnections,
-    isAsking: () => pending.current !== null,
+    cancelQuestion: () => pending.current?.(null),
     /** Whether the window has stayed open since this render, as at a click. */
     stillOpen: () => openedAt === closings.current,
     connectionsQuestion: question && <ConnectionsQuestion {...question} />,
