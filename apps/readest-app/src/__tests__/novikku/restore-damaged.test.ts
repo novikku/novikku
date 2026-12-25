@@ -214,3 +214,20 @@ describe('a path the native extractor refuses as forbidden', () => {
     expect(target.files[book]).toBeUndefined();
   });
 });
+
+/** Parses, but is nested too deeply to be cleaned. */
+const deep = `{"viewSettings":{"a":${'['.repeat(20_000)}${']'.repeat(20_000)}}}`;
+
+describe('a config that cannot be cleaned', () => {
+  it.each([
+    ['new', {}],
+    ['known', { books: [bookRow(HASH)], files: { [book]: 'the good book' } }],
+  ])('stops the restore of a %s book before anything is written', async (_label, own) => {
+    const target = memoryDevice(own);
+    const zip = await damagedZip(backup({ [config]: deep }));
+    await expect(restoreFromBackupZip(target.appService, zip)).rejects.toThrow(
+      "This backup is damaged and can't be restored.",
+    );
+    expect(target.writes).toEqual([]);
+  });
+});

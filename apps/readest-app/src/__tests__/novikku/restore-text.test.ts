@@ -53,6 +53,12 @@ describe('the text of a restored library row', () => {
     expect(row.tags![1]).toBe('short');
   });
 
+  it('is cut between characters, never through one', async () => {
+    const row = await restoredRow({ title: `${long(9_999)}\u{1F600} and more` });
+    expect(row.title).toBe(long(9_999));
+    expect(() => encodeURIComponent(row.title)).not.toThrow();
+  });
+
   it('keeps a long description and cover picture of an honest book', async () => {
     const metadata = {
       description: long(50_000),
@@ -90,6 +96,17 @@ describe('the text of restored settings', () => {
   it('is kept when long but within the limit', async () => {
     const restored = await restoreSettings(device(), { libraryGroupBy: long(100_000) });
     expect(restored.libraryGroupBy).toHaveLength(100_000);
+  });
+});
+
+describe('the text of a book’s own view settings', () => {
+  it('is left out where it is beyond any setting', async () => {
+    const rule = { id: 'one', pattern: 'teh', isRegex: false };
+    const viewSettings = { proofreadRules: [{ ...rule, replacement: long(1_100_000) }] };
+    const { config } = await restoreLibrary([bookRow(HASH)], {
+      [`${HASH}/config.json`]: JSON.stringify({ viewSettings }),
+    });
+    expect(config().viewSettings.proofreadRules).toEqual([rule]);
   });
 });
 

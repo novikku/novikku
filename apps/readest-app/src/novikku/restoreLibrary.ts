@@ -10,7 +10,7 @@ import type { AppService } from '@/types/system';
 import type { Book, BookConfig } from '@/types/book';
 import { makeAbsFilePath } from '@/utils/audiobook';
 import { STRICT_BOOK_HASHES } from './bookHash';
-import type { RestoreProblems } from './restoreProblems';
+import { damagedError, type RestoreProblems } from './restoreProblems';
 import { cleanRow } from './restoreRows';
 import { checkViewSettings, isPlainColour, isPlainName } from './restoreCss';
 import {
@@ -204,6 +204,27 @@ const parse = (data: Uint8Array | string): unknown => {
   }
 };
 
+/** Far deeper than any config the app writes. */
+const MAX_DEPTH = 100;
+
+const isTooDeep = (value: unknown, left = MAX_DEPTH): boolean =>
+  typeof value === 'object' &&
+  value !== null &&
+  (!left || Object.values(value).some((item) => isTooDeep(item, left - 1)));
+
+/**
+ * Runs `clean` over a parsed config. One that is nested too deeply, or that the
+ * cleaning fails on, makes the backup a damaged one.
+ */
+const cleaned = <T>(config: unknown, clean: () => T): T => {
+  try {
+    if (!isTooDeep(config)) return clean();
+  } catch (error) {
+    console.warn('Could not clean a config of the backup:', error);
+  }
+  throw damagedError();
+};
+
 /**
  * A backup's config as it is written over `before`, the device's: checked, or
  * `before` itself when it can't be read.
@@ -219,8 +240,10 @@ async function restoredContent(
   const restored = data && parse(data);
   if (restored === undefined) return before;
   const own = (before && parse(before)) || {};
-  const clean = cleanBookConfig(restored, own as Partial<BookConfig>, hash, leftOut);
-  return same(clean, restored) ? (data!.slice().buffer as ArrayBuffer) : JSON.stringify(clean);
+  return cleaned(restored, () => {
+    const clean = cleanBookConfig(restored, own as Partial<BookConfig>, hash, leftOut);
+    return same(clean, restored) ? (data!.slice().buffer as ArrayBuffer) : JSON.stringify(clean);
+  });
 }
 
 /**
@@ -237,8 +260,11 @@ export async function mergedContent(
   const data = await problems.read(entry);
   if (!data) return undefined;
   const hash = entry.filename.slice(0, entry.filename.indexOf('/'));
-  const backup = cleanBookConfig(JSON.parse(new TextDecoder().decode(data)), own, hash, leftOut);
-  return JSON.stringify(merge(own, backup));
+  const restored = parse(data);
+  if (restored === undefined) throw damagedError();
+  return cleaned(restored, () =>
+    JSON.stringify(merge(own, cleanBookConfig(restored, own, hash, leftOut))),
+  );
 }
 
 /**
@@ -305,11 +331,11 @@ export async function prepareBookConfigs(
     let content = async (): Promise<string | ArrayBuffer | null> => before;
     const entry = configs.get(hash);
     if (entry) {
-      // Checked now, and read again as it is written: one config is held at a time.
       onCheck?.(entry.filename);
-      if (await problems.read(entry)) {
-        content = () => restoredContent(entry, before, hash, leftOut, problems);
-      }
+      // Cleaned now by what will write it, so that nothing can fail once the
+      // restore writes, and again as it is written: one config is held at a time.
+      content = () => restoredContent(entry, before, hash, leftOut, problems);
+      await content();
     }
     writes.push({ path, content });
   }

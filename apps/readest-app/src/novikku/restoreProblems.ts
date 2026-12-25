@@ -35,13 +35,20 @@ export class RestoreProblems {
 
   /**
    * A name the archive holds twice is refused with every entry that has it: the
-   * two readers would not agree on which one counts.
+   * two readers would not agree on which one counts. The native one looks a name
+   * up by its bytes, which the page may read as two different names.
    */
-  refuseRepeated(names: string[]): void {
-    const seen = new Set<string>();
-    for (const name of names) {
-      if (seen.has(name)) this.damaged.add(name);
-      seen.add(name);
+  refuseRepeated(entries: { filename: string; rawFilename?: Uint8Array }[]): void {
+    const names = new Set<string>();
+    const ofBytes = new Map<string, string>();
+    for (const { filename, rawFilename } of entries) {
+      if (names.has(filename)) this.damaged.add(filename);
+      names.add(filename);
+      if (!rawFilename) continue;
+      const bytes = String(rawFilename);
+      const first = ofBytes.get(bytes);
+      if (first === undefined) ofBytes.set(bytes, filename);
+      else this.damaged.add(first).add(filename);
     }
   }
 

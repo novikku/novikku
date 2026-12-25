@@ -16,7 +16,8 @@ const cut = (value: unknown, key: string): unknown => {
   if (typeof value === 'string') {
     if (/^data:image\//i.test(value)) return value.length > PICTURE ? undefined : value;
     const limit = key === 'description' ? DESCRIPTION : ROW_TEXT;
-    return value.length > limit ? value.slice(0, limit) : value;
+    // A cut through a pair of surrogates leaves half, which can't be encoded.
+    return value.length > limit ? value.slice(0, limit).replace(/[\uD800-\uDBFF]$/, '') : value;
   }
   if (Array.isArray(value)) return value.map((item) => cut(item, key));
   if (!isObject(value)) return value;

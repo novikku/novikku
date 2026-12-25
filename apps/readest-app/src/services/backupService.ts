@@ -946,8 +946,7 @@ async function restoreLibraryEntries(
     tick(entry.filename);
     // NVK -->
     // const data = await entry.getData!(new Uint8ArrayWriter());
-    const data = await problems.read(entry);
-    if (!data) continue;
+    if (!(await problems.read(entry))) continue;
     // NVK <--
     let currentConfig: Partial<BookConfig> = {};
     try {
@@ -960,10 +959,10 @@ async function restoreLibraryEntries(
     // const backupConfig: Partial<BookConfig> = JSON.parse(new TextDecoder().decode(data));
     // const mergedConfig = mergeBookConfigs(currentConfig, backupConfig);
     // mergedConfigs.push({ filename: entry.filename, json: JSON.stringify(mergedConfig) });
-    // Only checked here, before anything is written: it is cleaned and merged as
-    // it is written, so that no backup's config is held until then.
-    JSON.parse(new TextDecoder().decode(data));
+    // Cleaned and merged now, so that nothing can fail once the restore writes,
+    // and again as it is written, so that no backup's config is held until then.
     const json = () => mergedContent(entry, currentConfig, mergeBookConfigs, leftOut, problems);
+    await json();
     mergedConfigs.push({ filename: entry.filename, json });
     // NVK <--
   }
@@ -1107,7 +1106,7 @@ export async function restoreFromBackupZip(
   // never part of a backup.
   // So is a name that occurs twice, and a file over its size limit, before
   // anything is read from them: neither writer is given their names.
-  problems.refuseRepeated(entries.map((e) => e.filename));
+  problems.refuseRepeated(entries);
   const fileEntries = problems.usable(
     entries
       .filter((e) => !e.directory)

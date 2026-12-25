@@ -80,6 +80,36 @@ describe('a name that is in the archive twice', () => {
   });
 });
 
+describe('two entries with the same bytes for a name', () => {
+  /**
+   * The second is not marked as UTF-8, so the page reads another name from it.
+   * The native extractor looks entries up by their bytes.
+   */
+  const sameBytes = async () => {
+    const { BlobWriter, TextReader, ZipWriter } = await import('@zip.js/zip.js');
+    const blobWriter = new BlobWriter('application/zip');
+    const writer = new ZipWriter(blobWriter);
+    const add = (name: string, text: string, useUnicodeFileNames = true) =>
+      writer.add(name, new TextReader(text), { level: 0, useUnicodeFileNames });
+    await add('library.json', JSON.stringify([bookRow(HASH), bookRow(OTHER_HASH)]));
+    await add(`${HASH}/Bóok.epub`, 'the first book');
+    await add(`${HASH}/Cóok.epub`, 'another', false);
+    await add(other, 'the second book');
+    await writer.close();
+    const bytes = new Uint8Array(await (await blobWriter.getData()).arrayBuffer());
+    const raw = new TextDecoder('latin1').decode(bytes);
+    const patched = raw.replaceAll(`${HASH}/C`, `${HASH}/B`);
+    return new Blob([Uint8Array.from(patched, (c) => c.charCodeAt(0))]);
+  };
+
+  it('are both refused, and given to neither reader', async () => {
+    native.on = true;
+    const { result } = await restore(await sameBytes(), '/picked/backup.zip');
+    expect(passedToNative()).toEqual([other]);
+    expect(result.problems?.damagedBooks).toBe(1);
+  });
+});
+
 describe('the sizes an archive declares in all', () => {
   const tight = { totalFactor: 1, totalSlackBytes: 0 };
 
