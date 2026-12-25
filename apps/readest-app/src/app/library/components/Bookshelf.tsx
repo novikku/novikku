@@ -85,6 +85,7 @@ import { isTauriAppPlatform } from '@/services/environment';
 // import { isLocalSendEnabled } from '@/services/localsend/devicePrefs';
 import { isSendNearbyOffered } from '@/novikku/nearbyBookDrop';
 // NVK <--
+import { isLocalSendEnabled } from '@/services/localsend/devicePrefs';
 import { splitLibraryOpenIds } from '@/utils/audiobook';
 
 import { useSpatialNavigation } from '../hooks/useSpatialNavigation';
@@ -771,6 +772,13 @@ const Bookshelf: React.FC<BookshelfProps> = ({
       .map((id) => filteredBooks.find((book) => book.hash === id))
       .filter((book): book is Book => !!book);
     if (books.length === 0) return;
+    // NVK -->
+    // Off: the picker asks to turn it on, and the selection stays for the next try.
+    if (!isLocalSendEnabled()) {
+      eventDispatcher.dispatch('localsend-send-books', { books });
+      return;
+    }
+    // NVK <--
     setShowSelectModeActions(false);
     handleSetSelectMode(false);
 
