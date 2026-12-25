@@ -50,8 +50,6 @@
   "From the release list of {{date}}": "Theo danh sách phát hành ngày {{date}}",
   "Open the download page": "Mở trang tải xuống",
   "Restore finished with problems": "Khôi phục xong nhưng có lỗi",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "Không thể khôi phục đầy đủ {{count}} cuốn sách vì tệp của chúng trong bản sao lưu bị hỏng. Tệp đã có trên thiết bị này không bị thay thế.",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "Không thể khôi phục đầy đủ {{count}} cuốn sách vì tệp của chúng trong bản sao lưu bị hỏng. Tệp đã có trên thiết bị này không bị thay thế.",
   "Not restored because they are damaged in the backup: {{files}}": "Không được khôi phục vì bị hỏng trong bản sao lưu: {{files}}",
   "This backup file is too large to restore.": "Tệp sao lưu này quá lớn để khôi phục.",
   "This backup file holds too many files to restore.": "Tệp sao lưu này chứa quá nhiều tệp để khôi phục.",
@@ -60,5 +58,7 @@
   "Not restored because they are too large: {{files}}": "Không được khôi phục vì quá lớn: {{files}}",
   "Finishing the backup. It can no longer be cancelled.": "Đang hoàn tất sao lưu. Không thể hủy nữa.",
   "Finishing the restore. It can no longer be cancelled.": "Đang hoàn tất khôi phục. Không thể hủy nữa.",
-  "This backup is damaged and can't be restored.": "Bản sao lưu này bị hỏng nên không thể khôi phục."
+  "This backup is damaged and can't be restored.": "Bản sao lưu này bị hỏng nên không thể khôi phục.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "Không thể khôi phục đầy đủ {{count}} cuốn sách vì tệp của chúng trong bản sao lưu bị hỏng. Những tệp đó không được ghi.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "Không thể khôi phục đầy đủ {{count}} cuốn sách vì tệp của chúng trong bản sao lưu bị hỏng. Những tệp đó không được ghi."
 }

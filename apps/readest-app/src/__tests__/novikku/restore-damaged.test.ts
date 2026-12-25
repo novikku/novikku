@@ -141,6 +141,35 @@ describe('restoring other damaged files', () => {
     expect(result.problems?.damagedFiles).toEqual(['settings.json', 'statistics.json']);
   });
 
+  it('keeps a new good book when another file in its folder is damaged', async () => {
+    const extra = `${HASH}/notes.txt`;
+    const { files, books, result } = await restore(backup({ [extra]: 'some notes' }), [extra]);
+    expect(books()).toHaveLength(2);
+    expect(files[book]).toBe('the first book');
+    expect(result).toMatchObject({ booksAdded: 2 });
+    expect(result.problems?.damagedBooks).toBe(1);
+  });
+
+  it('counts a known book whose cover alone is damaged as updated', async () => {
+    const cover = `${HASH}/cover.png`;
+    const { result } = await restore(backup({ [cover]: 'picture' }), [cover], {
+      books: [bookRow(HASH), bookRow(OTHER_HASH)],
+    });
+    expect(result.booksUpdated).toBe(2);
+    expect(result.problems?.damagedBooks).toBe(1);
+  });
+
+  it.each([
+    ['library list', 'library.json', backup()],
+    ['settings alone', 'settings.json', { 'settings.json': '{"keepLogin":true}' }],
+  ])('says the backup is damaged for a damaged %s', async (_label, name, files) => {
+    const target = memoryDevice();
+    await expect(
+      restoreFromBackupZip(target.appService, await damagedZip(files, [name])),
+    ).rejects.toThrow("This backup is damaged and can't be restored.");
+    expect(target.writes).toEqual([]);
+  });
+
   it('names a damaged vocabulary file', async () => {
     const files = backup({ 'vocabulary.json': '{"version":1,"entries":[]}' });
     const { result } = await restore(files, ['vocabulary.json']);

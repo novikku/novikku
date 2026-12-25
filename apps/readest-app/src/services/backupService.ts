@@ -792,8 +792,11 @@ async function restoreLibraryEntries(
   run?: RunControl,
   // NVK <--
 ): Promise<{ booksAdded: number; booksUpdated: number }> {
-  const { Uint8ArrayWriter } = await import('@zip.js/zip.js');
-  const libraryData = await libraryEntry.getData!(new Uint8ArrayWriter());
+  // NVK -->
+  // const { Uint8ArrayWriter } = await import('@zip.js/zip.js');
+  // const libraryData = await libraryEntry.getData!(new Uint8ArrayWriter());
+  const libraryData = await problems.readOrThrow(libraryEntry);
+  // NVK <--
   // NVK -->
   // const backupBooks: Book[] = JSON.parse(new TextDecoder().decode(libraryData));
   const listedBooks: Book[] = JSON.parse(new TextDecoder().decode(libraryData));

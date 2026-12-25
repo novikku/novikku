@@ -54,12 +54,6 @@
   "From the release list of {{date}}": "من قائمة الإصدارات بتاريخ {{date}}",
   "Open the download page": "فتح صفحة التنزيل",
   "Restore finished with problems": "انتهت الاستعادة مع وجود مشكلات",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._zero": "لم تتعذر استعادة أي كتاب بالكامل ({{count}}) لأن ملفاتها في النسخة الاحتياطية تالفة. لم تُستبدل الملفات الموجودة على هذا الجهاز.",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "تعذرت استعادة كتاب واحد ({{count}}) بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. لم تُستبدل الملفات الموجودة على هذا الجهاز.",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._two": "تعذرت استعادة كتابين ({{count}}) بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. لم تُستبدل الملفات الموجودة على هذا الجهاز.",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._few": "تعذرت استعادة {{count}} كتب بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. لم تُستبدل الملفات الموجودة على هذا الجهاز.",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._many": "تعذرت استعادة {{count}} كتابًا بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. لم تُستبدل الملفات الموجودة على هذا الجهاز.",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "تعذرت استعادة {{count}} كتاب بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. لم تُستبدل الملفات الموجودة على هذا الجهاز.",
   "Not restored because they are damaged in the backup: {{files}}": "لم تتم استعادتها لأنها تالفة في النسخة الاحتياطية: {{files}}",
   "This backup file is too large to restore.": "ملف النسخة الاحتياطية هذا أكبر من أن يُستعاد.",
   "This backup file holds too many files to restore.": "يحتوي ملف النسخة الاحتياطية هذا على ملفات أكثر مما يمكن استعادته.",
@@ -72,5 +66,11 @@
   "Not restored because they are too large: {{files}}": "لم تتم استعادتها لأنها كبيرة جدًا: {{files}}",
   "Finishing the backup. It can no longer be cancelled.": "جارٍ إنهاء النسخ الاحتياطي. لم يعد بالإمكان إلغاؤه.",
   "Finishing the restore. It can no longer be cancelled.": "جارٍ إنهاء الاستعادة. لم يعد بالإمكان إلغاؤها.",
-  "This backup is damaged and can't be restored.": "هذه النسخة الاحتياطية تالفة ولا يمكن استعادتها."
+  "This backup is damaged and can't be restored.": "هذه النسخة الاحتياطية تالفة ولا يمكن استعادتها.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._zero": "لم تتعذر استعادة أي كتاب بالكامل ({{count}}) لأن ملفاتها في النسخة الاحتياطية تالفة. ولم تُكتب تلك الملفات.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "تعذرت استعادة كتاب واحد ({{count}}) بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. ولم تُكتب تلك الملفات.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._two": "تعذرت استعادة كتابين ({{count}}) بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. ولم تُكتب تلك الملفات.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._few": "تعذرت استعادة {{count}} كتب بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. ولم تُكتب تلك الملفات.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._many": "تعذرت استعادة {{count}} كتابًا بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. ولم تُكتب تلك الملفات.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "تعذرت استعادة {{count}} كتاب بالكامل لأن ملفاتها في النسخة الاحتياطية تالفة. ولم تُكتب تلك الملفات."
 }

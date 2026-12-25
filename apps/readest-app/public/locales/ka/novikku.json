@@ -50,8 +50,6 @@
   "From the release list of {{date}}": "{{date}}-ის გამოშვებების სიიდან",
   "Open the download page": "ჩამოტვირთვის გვერდის გახსნა",
   "Restore finished with problems": "აღდგენა პრობლემებით დასრულდა",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "{{count}} წიგნი სრულად ვერ აღდგა, რადგან სარეზერვო ასლში მათი ფაილები დაზიანებულია. ამ მოწყობილობაზე არსებული ფაილები არ შეცვლილა.",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} წიგნი სრულად ვერ აღდგა, რადგან სარეზერვო ასლში მათი ფაილები დაზიანებულია. ამ მოწყობილობაზე არსებული ფაილები არ შეცვლილა.",
   "Not restored because they are damaged in the backup: {{files}}": "არ აღდგა, რადგან სარეზერვო ასლში დაზიანებულია: {{files}}",
   "This backup file is too large to restore.": "ეს სარეზერვო ფაილი აღსადგენად ძალიან დიდია.",
   "This backup file holds too many files to restore.": "ეს სარეზერვო ფაილი აღსადგენად ძალიან ბევრ ფაილს შეიცავს.",
@@ -60,5 +58,7 @@
   "Not restored because they are too large: {{files}}": "არ აღდგა, რადგან ძალიან დიდია: {{files}}",
   "Finishing the backup. It can no longer be cancelled.": "სარეზერვო ასლის შექმნა სრულდება. მისი გაუქმება აღარ შეიძლება.",
   "Finishing the restore. It can no longer be cancelled.": "აღდგენა სრულდება. მისი გაუქმება აღარ შეიძლება.",
-  "This backup is damaged and can't be restored.": "ეს სარეზერვო ასლი დაზიანებულია და ვერ აღდგება."
+  "This backup is damaged and can't be restored.": "ეს სარეზერვო ასლი დაზიანებულია და ვერ აღდგება.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} წიგნი სრულად ვერ აღდგა, რადგან სარეზერვო ასლში მათი ფაილები დაზიანებულია. ეს ფაილები არ ჩაწერილა.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} წიგნი სრულად ვერ აღდგა, რადგან სარეზერვო ასლში მათი ფაილები დაზიანებულია. ეს ფაილები არ ჩაწერილა."
 }

@@ -51,9 +51,6 @@
   "From the release list of {{date}}": "D'après la liste des versions du {{date}}",
   "Open the download page": "Ouvrir la page de téléchargement",
   "Restore finished with problems": "Restauration terminée avec des problèmes",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "{{count}} livre n’a pas pu être entièrement restauré car ses fichiers dans la sauvegarde sont endommagés. Les fichiers de cet appareil n’ont pas été remplacés.",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._many": "{{count}} livres n’ont pas pu être entièrement restaurés car leurs fichiers dans la sauvegarde sont endommagés. Les fichiers de cet appareil n’ont pas été remplacés.",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} livres n’ont pas pu être entièrement restaurés car leurs fichiers dans la sauvegarde sont endommagés. Les fichiers de cet appareil n’ont pas été remplacés.",
   "Not restored because they are damaged in the backup: {{files}}": "Non restaurés car endommagés dans la sauvegarde : {{files}}",
   "This backup file is too large to restore.": "Ce fichier de sauvegarde est trop volumineux pour être restauré.",
   "This backup file holds too many files to restore.": "Ce fichier de sauvegarde contient trop de fichiers pour être restauré.",
@@ -63,5 +60,8 @@
   "Not restored because they are too large: {{files}}": "Non restaurés car trop volumineux : {{files}}",
   "Finishing the backup. It can no longer be cancelled.": "Fin de la sauvegarde. Elle ne peut plus être annulée.",
   "Finishing the restore. It can no longer be cancelled.": "Fin de la restauration. Elle ne peut plus être annulée.",
-  "This backup is damaged and can't be restored.": "Cette sauvegarde est endommagée et ne peut pas être restaurée."
+  "This backup is damaged and can't be restored.": "Cette sauvegarde est endommagée et ne peut pas être restaurée.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} livre n’a pas pu être entièrement restauré car ses fichiers dans la sauvegarde sont endommagés. Ces fichiers n’ont pas été écrits.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._many": "{{count}} livres n’ont pas pu être entièrement restaurés car leurs fichiers dans la sauvegarde sont endommagés. Ces fichiers n’ont pas été écrits.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} livres n’ont pas pu être entièrement restaurés car leurs fichiers dans la sauvegarde sont endommagés. Ces fichiers n’ont pas été écrits."
 }

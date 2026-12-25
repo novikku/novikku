@@ -505,8 +505,24 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
                 </span>
               </div>
               {/* NVK <-- */}
-              <div className='bg-success/10 border-success/20 rounded-lg border p-3'>
-                <p className='text-success/80 text-sm'>
+              {/* NVK --> */}
+              {/* <div className='bg-success/10 border-success/20 rounded-lg border p-3'>
+                <p className='text-success/80 text-sm'> */}
+              <div
+                className={clsx(
+                  'rounded-lg border p-3',
+                  result.problems
+                    ? 'bg-warning/10 border-warning/20 eink-bordered'
+                    : 'bg-success/10 border-success/20',
+                )}
+              >
+                <p
+                  className={clsx(
+                    'text-sm',
+                    result.problems ? 'text-base-content/80' : 'text-success/80',
+                  )}
+                >
+                  {/* NVK <-- */}
                   {result.type === 'backup'
                     ? _('Your backup has been saved to the selected location.')
                     : [

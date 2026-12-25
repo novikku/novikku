@@ -51,9 +51,6 @@
   "From the release list of {{date}}": "Dall'elenco delle versioni del {{date}}",
   "Open the download page": "Apri la pagina di download",
   "Restore finished with problems": "Ripristino terminato con problemi",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "{{count}} libro non è stato ripristinato del tutto perché i suoi file nel backup sono danneggiati. I file su questo dispositivo non sono stati sostituiti.",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._many": "{{count}} libri non sono stati ripristinati del tutto perché i loro file nel backup sono danneggiati. I file su questo dispositivo non sono stati sostituiti.",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} libri non sono stati ripristinati del tutto perché i loro file nel backup sono danneggiati. I file su questo dispositivo non sono stati sostituiti.",
   "Not restored because they are damaged in the backup: {{files}}": "Non ripristinati perché danneggiati nel backup: {{files}}",
   "This backup file is too large to restore.": "Questo file di backup è troppo grande per essere ripristinato.",
   "This backup file holds too many files to restore.": "Questo file di backup contiene troppi file per essere ripristinato.",
@@ -63,5 +60,8 @@
   "Not restored because they are too large: {{files}}": "Non ripristinati perché troppo grandi: {{files}}",
   "Finishing the backup. It can no longer be cancelled.": "Completamento del backup. Non può più essere annullato.",
   "Finishing the restore. It can no longer be cancelled.": "Completamento del ripristino. Non può più essere annullato.",
-  "This backup is damaged and can't be restored.": "Questo backup è danneggiato e non può essere ripristinato."
+  "This backup is damaged and can't be restored.": "Questo backup è danneggiato e non può essere ripristinato.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} libro non è stato ripristinato del tutto perché i suoi file nel backup sono danneggiati. Quei file non sono stati scritti.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._many": "{{count}} libri non sono stati ripristinati del tutto perché i loro file nel backup sono danneggiati. Quei file non sono stati scritti.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} libri non sono stati ripristinati del tutto perché i loro file nel backup sono danneggiati. Quei file non sono stati scritti."
 }

@@ -49,7 +49,6 @@
   "From the release list of {{date}}": "จากรายการรุ่นของวันที่ {{date}}",
   "Open the download page": "เปิดหน้าดาวน์โหลด",
   "Restore finished with problems": "กู้คืนเสร็จแล้วแต่มีปัญหา",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "กู้คืนหนังสือ {{count}} เล่มได้ไม่ครบ เพราะไฟล์ในข้อมูลสำรองเสียหาย ไฟล์ที่อยู่ในอุปกรณ์นี้ไม่ถูกแทนที่",
   "Not restored because they are damaged in the backup: {{files}}": "ไม่ได้กู้คืนเพราะเสียหายในข้อมูลสำรอง: {{files}}",
   "This backup file is too large to restore.": "ไฟล์สำรองนี้ใหญ่เกินกว่าจะกู้คืนได้",
   "This backup file holds too many files to restore.": "ไฟล์สำรองนี้มีจำนวนไฟล์มากเกินกว่าจะกู้คืนได้",
@@ -57,5 +56,6 @@
   "Not restored because they are too large: {{files}}": "ไม่ได้กู้คืนเพราะมีขนาดใหญ่เกินไป: {{files}}",
   "Finishing the backup. It can no longer be cancelled.": "กำลังสำรองข้อมูลขั้นสุดท้าย ยกเลิกไม่ได้แล้ว",
   "Finishing the restore. It can no longer be cancelled.": "กำลังกู้คืนขั้นสุดท้าย ยกเลิกไม่ได้แล้ว",
-  "This backup is damaged and can't be restored.": "ข้อมูลสำรองนี้เสียหาย จึงกู้คืนไม่ได้"
+  "This backup is damaged and can't be restored.": "ข้อมูลสำรองนี้เสียหาย จึงกู้คืนไม่ได้",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "กู้คืนหนังสือ {{count}} เล่มได้ไม่ครบ เพราะไฟล์ในข้อมูลสำรองเสียหาย ไฟล์เหล่านั้นไม่ได้ถูกเขียนลงเครื่อง"
 }

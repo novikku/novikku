@@ -68,10 +68,17 @@ describe('the result of a restore', () => {
   it('says how many books could not be restored, and why', async () => {
     await restore(await damagedZip(files, [`${HASH}/Book.epub`]));
     expect(await screen.findByText('Restore finished with problems')).toBeTruthy();
-    expect(
-      screen.getByText(/^1 books could not be fully restored because .* damaged\./),
-    ).toBeTruthy();
+    const notice = screen.getByText(/^1 books could not be fully restored: .* were not written\.$/);
+    const box = notice.closest('.rounded-lg')!;
+    expect(box.classList).toContain('bg-warning/10');
+    expect(box.classList).toContain('eink-bordered');
+    expect(box.classList).not.toContain('bg-success/10');
     expect(screen.queryByText('Restore completed successfully!')).toBeNull();
+  });
+
+  it('says a backup with a damaged library list is damaged', async () => {
+    await restore(await damagedZip(files, ['library.json']));
+    expect(await screen.findByText(/This backup is damaged and can't be restored\./)).toBeTruthy();
   });
 
   it('is a success for a good backup', async () => {

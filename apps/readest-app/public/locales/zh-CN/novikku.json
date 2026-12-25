@@ -49,7 +49,6 @@
   "From the release list of {{date}}": "来自 {{date}} 的版本列表",
   "Open the download page": "打开下载页面",
   "Restore finished with problems": "恢复已完成，但存在问题",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "有 {{count}} 本书的备份文件已损坏，未能完整恢复。本设备上已有的文件未被替换。",
   "Not restored because they are damaged in the backup: {{files}}": "以下文件在备份中已损坏，未恢复：{{files}}",
   "This backup file is too large to restore.": "此备份文件过大，无法恢复。",
   "This backup file holds too many files to restore.": "此备份文件包含的文件过多，无法恢复。",
@@ -57,5 +56,6 @@
   "Not restored because they are too large: {{files}}": "以下文件过大，未恢复：{{files}}",
   "Finishing the backup. It can no longer be cancelled.": "正在完成备份，已无法取消。",
   "Finishing the restore. It can no longer be cancelled.": "正在完成恢复，已无法取消。",
-  "This backup is damaged and can't be restored.": "此备份已损坏，无法恢复。"
+  "This backup is damaged and can't be restored.": "此备份已损坏，无法恢复。",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "有 {{count}} 本书的备份文件已损坏，未能完整恢复。这些文件未写入。"
 }

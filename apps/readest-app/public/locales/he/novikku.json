@@ -51,9 +51,6 @@
   "From the release list of {{date}}": "מתוך רשימת הגרסאות מ-{{date}}",
   "Open the download page": "פתיחת דף ההורדה",
   "Restore finished with problems": "השחזור הסתיים עם בעיות",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "ספר אחד ({{count}}) לא שוחזר במלואו כי קבציו בגיבוי פגומים. קבצים שכבר במכשיר לא הוחלפו.",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._two": "{{count}} ספרים לא שוחזרו במלואם כי קבציהם בגיבוי פגומים. קבצים שכבר במכשיר לא הוחלפו.",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} ספרים לא שוחזרו במלואם כי קבציהם בגיבוי פגומים. קבצים שכבר במכשיר לא הוחלפו.",
   "Not restored because they are damaged in the backup: {{files}}": "לא שוחזרו כי הם פגומים בגיבוי: {{files}}",
   "This backup file is too large to restore.": "קובץ הגיבוי הזה גדול מדי לשחזור.",
   "This backup file holds too many files to restore.": "קובץ הגיבוי הזה מכיל יותר מדי קבצים לשחזור.",
@@ -63,5 +60,8 @@
   "Not restored because they are too large: {{files}}": "לא שוחזרו כי הם גדולים מדי: {{files}}",
   "Finishing the backup. It can no longer be cancelled.": "מסיים את הגיבוי. כבר לא ניתן לבטל אותו.",
   "Finishing the restore. It can no longer be cancelled.": "מסיים את השחזור. כבר לא ניתן לבטל אותו.",
-  "This backup is damaged and can't be restored.": "הגיבוי הזה פגום ולא ניתן לשחזר אותו."
+  "This backup is damaged and can't be restored.": "הגיבוי הזה פגום ולא ניתן לשחזר אותו.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "ספר אחד ({{count}}) לא שוחזר במלואו כי קבציו בגיבוי פגומים. הקבצים האלה לא נכתבו.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._two": "{{count}} ספרים לא שוחזרו במלואם כי קבציהם בגיבוי פגומים. הקבצים האלה לא נכתבו.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} ספרים לא שוחזרו במלואם כי קבציהם בגיבוי פגומים. הקבצים האלה לא נכתבו."
 }

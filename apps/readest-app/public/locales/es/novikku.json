@@ -51,9 +51,6 @@
   "From the release list of {{date}}": "De la lista de versiones del {{date}}",
   "Open the download page": "Abrir la página de descarga",
   "Restore finished with problems": "La restauración terminó con problemas",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._one": "{{count}} libro no se pudo restaurar por completo porque sus archivos en la copia están dañados. No se reemplazaron los archivos de este dispositivo.",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._many": "{{count}} libros no se pudieron restaurar por completo porque sus archivos en la copia están dañados. No se reemplazaron los archivos de este dispositivo.",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "{{count}} libros no se pudieron restaurar por completo porque sus archivos en la copia están dañados. No se reemplazaron los archivos de este dispositivo.",
   "Not restored because they are damaged in the backup: {{files}}": "No se restauraron porque están dañados en la copia: {{files}}",
   "This backup file is too large to restore.": "Este archivo de copia de seguridad es demasiado grande para restaurarlo.",
   "This backup file holds too many files to restore.": "Este archivo de copia de seguridad contiene demasiados archivos para restaurarlo.",
@@ -63,5 +60,8 @@
   "Not restored because they are too large: {{files}}": "No se restauraron porque son demasiado grandes: {{files}}",
   "Finishing the backup. It can no longer be cancelled.": "Terminando la copia de seguridad. Ya no se puede cancelar.",
   "Finishing the restore. It can no longer be cancelled.": "Terminando la restauración. Ya no se puede cancelar.",
-  "This backup is damaged and can't be restored.": "Esta copia de seguridad está dañada y no se puede restaurar."
+  "This backup is damaged and can't be restored.": "Esta copia de seguridad está dañada y no se puede restaurar.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._one": "{{count}} libro no se pudo restaurar por completo porque sus archivos en la copia están dañados. Esos archivos no se han escrito.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._many": "{{count}} libros no se pudieron restaurar por completo porque sus archivos en la copia están dañados. Esos archivos no se han escrito.",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "{{count}} libros no se pudieron restaurar por completo porque sus archivos en la copia están dañados. Esos archivos no se han escrito."
 }

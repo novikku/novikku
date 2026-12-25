@@ -49,7 +49,6 @@
   "From the release list of {{date}}": "{{date}} のリリース一覧より",
   "Open the download page": "ダウンロードページを開く",
   "Restore finished with problems": "問題がある状態で復元が終了しました",
-  "{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced._other": "バックアップ内のファイルが破損しているため、{{count}}冊の本を完全には復元できませんでした。この端末にあるファイルは置き換えられていません。",
   "Not restored because they are damaged in the backup: {{files}}": "バックアップ内で破損しているため復元されませんでした：{{files}}",
   "This backup file is too large to restore.": "このバックアップファイルは大きすぎて復元できません。",
   "This backup file holds too many files to restore.": "このバックアップファイルはファイル数が多すぎて復元できません。",
@@ -57,5 +56,6 @@
   "Not restored because they are too large: {{files}}": "サイズが大きすぎるため復元されませんでした：{{files}}",
   "Finishing the backup. It can no longer be cancelled.": "バックアップを仕上げています。もうキャンセルできません。",
   "Finishing the restore. It can no longer be cancelled.": "復元を仕上げています。もうキャンセルできません。",
-  "This backup is damaged and can't be restored.": "このバックアップは破損しているため復元できません。"
+  "This backup is damaged and can't be restored.": "このバックアップは破損しているため復元できません。",
+  "{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written._other": "バックアップ内のファイルが破損しているため、{{count}}冊の本を完全には復元できませんでした。破損したファイルは書き込まれていません。"
 }

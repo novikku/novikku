@@ -10,7 +10,7 @@ export const RestoreProblemsNotice = ({ problems }: { problems: RestoreProblemSu
       {!!damagedBooks && (
         <span className='block'>
           {_nvk(
-            '{{count}} books could not be fully restored because their files in the backup are damaged. Files already on this device were not replaced.',
+            '{{count}} books could not be fully restored: some of their files in the backup are damaged, and those files were not written.',
             { count: damagedBooks },
           )}
         </span>

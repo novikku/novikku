@@ -4,9 +4,9 @@
  * belongs to does not count as restored.
  */
 import type { FileEntry } from '@zip.js/zip.js';
-import { EXTS } from '@/libs/document';
 import type { Book } from '@/types/book';
 import type { AppService } from '@/types/system';
+import { getLocalBookFilename } from '@/utils/book';
 import { stubNvkTranslation as _nvk } from './i18nStub';
 import { translateNvk } from './i18nNamespace';
 import { isOverLimit, tooLargeError } from './restoreLimits';
@@ -26,15 +26,8 @@ const DAMAGED = _nvk("This backup is damaged and can't be restored.");
 
 export const damagedError = () => new Error(translateNvk(DAMAGED));
 
-const BOOK_FILE_EXTS = new Set<string>(Object.values(EXTS));
-
 /** The book folder an entry is in, none for a file at the root. */
 const folderOf = (name: string) => (name.includes('/') ? name.slice(0, name.indexOf('/')) : '');
-
-const isBookFile = (name: string) => {
-  const parts = name.split('/');
-  return parts.length === 2 && BOOK_FILE_EXTS.has(parts[1]!.split('.').pop()!.toLowerCase());
-};
 
 export class RestoreProblems {
   private damaged = new Set<string>();
@@ -65,7 +58,7 @@ export class RestoreProblems {
     return this.damaged.size ? damagedError() : tooLargeError();
   }
 
-  /** The bytes of an entry; it is noted as damaged, and the error thrown, when it can't be read. */
+  /** The bytes of an entry; when it can't be read it is noted, and the backup said to be damaged. */
   async readOrThrow(entry: FileEntry): Promise<Uint8Array> {
     const { Uint8ArrayWriter } = await import('@zip.js/zip.js');
     try {
@@ -74,7 +67,7 @@ export class RestoreProblems {
     } catch (error) {
       console.warn(`Damaged in the backup: ${entry.filename}`, error);
       this.damaged.add(entry.filename);
-      throw error;
+      throw damagedError();
     }
   }
 
@@ -89,11 +82,12 @@ export class RestoreProblems {
   }
 
   /**
-   * Takes back what the restore planned for a book whose book file it could not
+   * Takes back what the restore planned for a book whose own file it could not
    * write and the device does not have: no row for a new book, the device's row
    * for a known one. `before` holds each listed book's row as it was, null for a
-   * new one. Returns the books to count less. Nothing on disk is removed: a
-   * folder without a row shows nowhere, and may hold what the device had.
+   * new one. Returns the books to count less: a known one only when its own file
+   * was not restored. Nothing on disk is removed: a folder without a row shows
+   * nowhere, and may hold what the device had.
    */
   async settleBooks(
     appService: AppService,
@@ -103,19 +97,21 @@ export class RestoreProblems {
     let notAdded = 0;
     let notUpdated = 0;
     const takenBack = new Set<string>();
-    const failed = [...this.damaged, ...this.oversize].filter(folderOf);
-    for (const hash of new Set(failed.map(folderOf))) {
-      let lost = false;
-      for (const name of failed) {
-        if (folderOf(name) !== hash || !isBookFile(name)) continue;
-        lost ||= !(await appService.exists(name, 'Books'));
-      }
+    const failed = [...this.damaged, ...this.oversize];
+    for (const hash of new Set(failed.map(folderOf).filter(Boolean))) {
       const row = before.get(hash);
-      if (row) notUpdated++;
-      if (!lost) continue;
       const at = library.findIndex((book) => book.hash === hash);
+      // A folder the list leaves out has no row to take back.
+      if (row === undefined || at < 0) continue;
+      const own = [row, library[at]!]
+        .filter((book) => !!book)
+        .map((book) => getLocalBookFilename(book))
+        .find((name) => this.has(name));
+      if (!own) continue;
+      if (row) notUpdated++;
+      if (await appService.exists(own, 'Books')) continue;
       if (row) library[at] = row;
-      else if (row === null) {
+      else {
         library.splice(at, 1);
         notAdded++;
       }
