@@ -217,6 +217,8 @@ export async function prepareBookConfigs(
   merged: { filename: string }[],
   leftOut: Set<LeftOut>,
   problems: RestoreProblems,
+  /** Called as each config is checked. */
+  onCheck?: (name: string) => void,
 ): Promise<(complete?: boolean) => Promise<void>> {
   const configs = new Map<string, FileEntry>();
   const hashes = new Set<string>();
@@ -244,6 +246,7 @@ export async function prepareBookConfigs(
     }
     let content: string | ArrayBuffer | null = before;
     const entry = configs.get(hash);
+    if (entry) onCheck?.(entry.filename);
     const data = entry && (await problems.read(entry));
     if (data) {
       const restored = parse(data);

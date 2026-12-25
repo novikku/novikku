@@ -876,20 +876,22 @@ async function restoreLibraryEntries(
     orphanImports.push(bookEntry);
   }
 
+  const total = configMerges.length + bulkEntries.length + orphanImports.length;
+  let done = 0;
+  const tick = (name: string) => onProgress?.(++done, total, name);
+
   // NVK -->
-  // Neither writer is given a book's config: it is written after the rest.
+  // Neither writer is given a book's config: it is written after the rest. Run
+  // after the total is taken, so each new config it checks counts as a step.
   const writeBookConfigs = await prepareBookConfigs(
     appService,
     bulkEntries,
     configMerges,
     leftOut,
     problems,
+    tick,
   );
   // NVK <--
-
-  const total = configMerges.length + bulkEntries.length + orphanImports.length;
-  let done = 0;
-  const tick = (name: string) => onProgress?.(++done, total, name);
 
   // Merged configs are written only once the book files they describe are
   // on disk, so a failed extraction leaves the current configs untouched.
@@ -928,6 +930,7 @@ async function restoreLibraryEntries(
     await appService.createDir(folder, 'Books');
     madeFolders.add(folder);
   }
+  const counted = done;
   // await extractEntries(appService, bulkEntries, source, (current, _bulkTotal, name) => {
   //   onProgress?.(configMerges.length + current, total, name);
   // });
@@ -936,7 +939,7 @@ async function restoreLibraryEntries(
     bulkEntries,
     source,
     (current, _bulkTotal, name) => {
-      onProgress?.(configMerges.length + current, total, name);
+      onProgress?.(counted + current, total, name);
     },
     problems,
   ).catch(async (error) => {
@@ -944,7 +947,10 @@ async function restoreLibraryEntries(
     throw error;
   });
   // NVK <--
-  done = configMerges.length + bulkEntries.length;
+  // NVK -->
+  // done = configMerges.length + bulkEntries.length;
+  done = counted + bulkEntries.length;
+  // NVK <--
   for (const { filename, json } of mergedConfigs) {
     await appService.writeFile(filename, 'Books', json);
   }
