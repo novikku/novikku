@@ -4,3 +4,10 @@ export const assertSameOrigin = (address: string, server: string): void => {
     throw new Error('The server named an address outside itself');
   }
 };
+
+/** The address of a path that `server` named, which must be on it. */
+export const onServer = (server: string, path: string): string => {
+  const address = `${server}${path}`;
+  assertSameOrigin(address, server);
+  return address;
+};
