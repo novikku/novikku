@@ -271,6 +271,11 @@ export function sanitizeSettingsForBackup(
   for (const path of BACKUP_SETTINGS_BLACKLIST) {
     deletePath(clone, path);
   }
+  // NVK -->
+  // Nothing restores the app lock, so its hash and salt never leave the device.
+  delete clone.pinCodeHash;
+  delete clone.pinCodeSalt;
+  // NVK <--
   if (!options.includeCredentials) {
     for (const path of BACKUP_SETTINGS_CREDENTIAL_FIELDS) {
       deletePath(clone, path);
