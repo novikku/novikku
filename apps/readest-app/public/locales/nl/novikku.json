@@ -48,5 +48,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "De versie die je gebruikt is ingetrokken en er is nog geen andere.",
   "This is an urgent update.": "Dit is een dringende update.",
   "From the release list of {{date}}": "Uit de versielijst van {{date}}",
-  "Open the download page": "Downloadpagina openen"
+  "Open the download page": "Downloadpagina openen",
+  "Save this page to your library?": "Deze pagina in je bibliotheek opslaan?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "Een andere app of een webpagina heeft deze link gestuurd. Novikku opent hem om de pagina op te slaan.",
+  "Save page": "Pagina opslaan",
+  "Novikku does not open addresses on a private network": "Novikku opent geen adressen op een privénetwerk",
+  "Open image": "Afbeelding openen"
 }

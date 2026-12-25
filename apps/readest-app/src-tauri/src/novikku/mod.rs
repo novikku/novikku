@@ -16,6 +16,7 @@ mod platform;
 #[allow(dead_code)]
 mod portable_flag;
 pub mod program_folder;
+pub mod public_address;
 #[cfg(nvk_updater)]
 pub mod release_index;
 #[cfg(nvk_updater)]

@@ -47,5 +47,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "Versi yang Anda gunakan telah ditarik, dan belum ada versi lain.",
   "This is an urgent update.": "Ini adalah pembaruan mendesak.",
   "From the release list of {{date}}": "Dari daftar rilis {{date}}",
-  "Open the download page": "Buka halaman unduhan"
+  "Open the download page": "Buka halaman unduhan",
+  "Save this page to your library?": "Simpan halaman ini ke pustaka Anda?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "Aplikasi lain atau halaman web mengirim tautan ini. Novikku akan membukanya untuk menyimpan halaman.",
+  "Save page": "Simpan halaman",
+  "Novikku does not open addresses on a private network": "Novikku tidak membuka alamat di jaringan pribadi",
+  "Open image": "Buka gambar"
 }

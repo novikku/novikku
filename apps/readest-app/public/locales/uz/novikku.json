@@ -48,5 +48,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "Siz foydalanayotgan versiya qaytarib olingan, boshqasi esa hali yo‘q.",
   "This is an urgent update.": "Bu shoshilinch yangilanish.",
   "From the release list of {{date}}": "{{date}} sanali relizlar ro‘yxatidan",
-  "Open the download page": "Yuklab olish sahifasini ochish"
+  "Open the download page": "Yuklab olish sahifasini ochish",
+  "Save this page to your library?": "Bu sahifa kutubxonangizga saqlansinmi?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "Bu havolani boshqa ilova yoki veb-sahifa yubordi. Novikku sahifani saqlash uchun uni ochadi.",
+  "Save page": "Sahifani saqlash",
+  "Novikku does not open addresses on a private network": "Novikku xususiy tarmoqdagi manzillarni ochmaydi",
+  "Open image": "Rasmni ochish"
 }

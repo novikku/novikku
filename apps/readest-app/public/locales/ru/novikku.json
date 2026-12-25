@@ -50,5 +50,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "Версия, которой вы пользуетесь, отозвана, а другой пока нет.",
   "This is an urgent update.": "Это срочное обновление.",
   "From the release list of {{date}}": "Из списка выпусков от {{date}}",
-  "Open the download page": "Открыть страницу загрузки"
+  "Open the download page": "Открыть страницу загрузки",
+  "Save this page to your library?": "Сохранить эту страницу в библиотеку?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "Эту ссылку отправило другое приложение или веб-страница. Novikku откроет её, чтобы сохранить страницу.",
+  "Save page": "Сохранить страницу",
+  "Novikku does not open addresses on a private network": "Novikku не открывает адреса в частной сети",
+  "Open image": "Открыть изображение"
 }

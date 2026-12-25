@@ -48,5 +48,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "Phiên bản bạn đang dùng đã bị thu hồi và chưa có phiên bản khác.",
   "This is an urgent update.": "Đây là bản cập nhật khẩn cấp.",
   "From the release list of {{date}}": "Theo danh sách phát hành ngày {{date}}",
-  "Open the download page": "Mở trang tải xuống"
+  "Open the download page": "Mở trang tải xuống",
+  "Save this page to your library?": "Lưu trang này vào thư viện của bạn?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "Một ứng dụng khác hoặc một trang web đã gửi liên kết này. Novikku sẽ mở liên kết để lưu trang.",
+  "Save page": "Lưu trang",
+  "Novikku does not open addresses on a private network": "Novikku không mở địa chỉ trong mạng riêng",
+  "Open image": "Mở hình ảnh"
 }

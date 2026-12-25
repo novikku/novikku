@@ -52,5 +52,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "تم سحب الإصدار الذي تستخدمه، ولا يوجد إصدار آخر بعد.",
   "This is an urgent update.": "هذا تحديث عاجل.",
   "From the release list of {{date}}": "من قائمة الإصدارات بتاريخ {{date}}",
-  "Open the download page": "فتح صفحة التنزيل"
+  "Open the download page": "فتح صفحة التنزيل",
+  "Save this page to your library?": "هل تريد حفظ هذه الصفحة في مكتبتك؟",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "أرسل تطبيق آخر أو صفحة ويب هذا الرابط. سيفتحه Novikku لحفظ الصفحة.",
+  "Save page": "حفظ الصفحة",
+  "Novikku does not open addresses on a private network": "لا يفتح Novikku العناوين الموجودة على شبكة خاصة",
+  "Open image": "فتح الصورة"
 }

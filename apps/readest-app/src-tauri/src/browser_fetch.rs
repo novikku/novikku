@@ -19,7 +19,10 @@ pub struct BrowserResource {
 }
 
 // Accept only HTTP(S), also on every redirect. No credentials embedded in URLs.
-fn resource_url(value: &str) -> Result<Url, String> {
+// NVK -->
+// fn resource_url(value: &str) -> Result<Url, String> {
+pub(crate) fn resource_url(value: &str) -> Result<Url, String> {
+    // NVK <--
     let url = Url::parse(value).map_err(|_| "Invalid URL")?;
     if !matches!(url.scheme(), "http" | "https")
         || url.host_str().is_none()
@@ -212,6 +215,11 @@ pub async fn fetch_web_browser_resource<R: tauri::Runtime>(
     }
     let client = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
+        // NVK -->
+        .dns_resolver(std::sync::Arc::new(
+            crate::novikku::public_address::PublicResolver,
+        ))
+        // NVK <--
         .build()
         .map_err(|e| e.to_string())?;
     fetch_resource(&client, target, request_headers, move |url, updated| {

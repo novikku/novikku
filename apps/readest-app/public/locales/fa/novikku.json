@@ -48,5 +48,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "نسخه‌ای که استفاده می‌کنید پس گرفته شده و هنوز نسخهٔ دیگری نیست.",
   "This is an urgent update.": "این یک به‌روزرسانی فوری است.",
   "From the release list of {{date}}": "از فهرست نسخه‌های {{date}}",
-  "Open the download page": "باز کردن صفحهٔ دانلود"
+  "Open the download page": "باز کردن صفحهٔ دانلود",
+  "Save this page to your library?": "این صفحه در کتابخانهٔ شما ذخیره شود؟",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "برنامه‌ای دیگر یا یک صفحهٔ وب این پیوند را فرستاده است. Novikku آن را باز می‌کند تا صفحه را ذخیره کند.",
+  "Save page": "ذخیرهٔ صفحه",
+  "Novikku does not open addresses on a private network": "Novikku نشانی‌های شبکهٔ خصوصی را باز نمی‌کند",
+  "Open image": "باز کردن تصویر"
 }

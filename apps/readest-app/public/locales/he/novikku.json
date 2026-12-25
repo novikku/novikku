@@ -49,5 +49,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "הגרסה שבשימוש נמשכה, ועדיין אין גרסה אחרת.",
   "This is an urgent update.": "זהו עדכון דחוף.",
   "From the release list of {{date}}": "מתוך רשימת הגרסאות מ-{{date}}",
-  "Open the download page": "פתיחת דף ההורדה"
+  "Open the download page": "פתיחת דף ההורדה",
+  "Save this page to your library?": "לשמור את הדף הזה בספרייה שלך?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "אפליקציה אחרת או דף אינטרנט שלחו את הקישור הזה. Novikku יפתח אותו כדי לשמור את הדף.",
+  "Save page": "שמירת הדף",
+  "Novikku does not open addresses on a private network": "Novikku אינו פותח כתובות ברשת פרטית",
+  "Open image": "פתיחת התמונה"
 }

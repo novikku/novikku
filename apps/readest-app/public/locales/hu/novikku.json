@@ -48,5 +48,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "Az Ön által használt verziót visszavonták, és még nincs másik.",
   "This is an urgent update.": "Ez egy sürgős frissítés.",
   "From the release list of {{date}}": "A(z) {{date}} dátumú kiadáslistából",
-  "Open the download page": "Letöltési oldal megnyitása"
+  "Open the download page": "Letöltési oldal megnyitása",
+  "Save this page to your library?": "Menti ezt az oldalt a könyvtárába?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "Egy másik alkalmazás vagy weboldal küldte ezt a hivatkozást. A Novikku megnyitja, hogy mentse az oldalt.",
+  "Save page": "Oldal mentése",
+  "Novikku does not open addresses on a private network": "A Novikku nem nyit meg magánhálózati címeket",
+  "Open image": "Kép megnyitása"
 }

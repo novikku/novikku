@@ -47,5 +47,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "お使いのバージョンは公開が取り消されましたが、代わりのバージョンはまだありません。",
   "This is an urgent update.": "これは緊急のアップデートです。",
   "From the release list of {{date}}": "{{date}} のリリース一覧より",
-  "Open the download page": "ダウンロードページを開く"
+  "Open the download page": "ダウンロードページを開く",
+  "Save this page to your library?": "このページをライブラリに保存しますか？",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "別のアプリまたはウェブページからこのリンクが送られました。ページを保存するために Novikku がリンクを開きます。",
+  "Save page": "ページを保存",
+  "Novikku does not open addresses on a private network": "Novikku はプライベートネットワークのアドレスを開きません",
+  "Open image": "画像を開く"
 }

@@ -44,6 +44,9 @@ enum ClipUrlError: Error {
   case invalidUrl
   case loadFailed(String)
   case timedOut
+  // NVK -->
+  case privateAddress
+  // NVK <--
   // User closed the interactive sign-in capture. Shared cancel vocabulary
   // with `ClipUrlController.kt` — the JS side matches this string to stay
   // quiet on user-initiated cancels.
@@ -54,6 +57,9 @@ enum ClipUrlError: Error {
     case .invalidUrl: return "Invalid URL"
     case .loadFailed(let detail): return "Could not fetch this page: \(detail)"
     case .timedOut: return "Page took too long to load"
+    // NVK -->
+    case .privateAddress: return NvkPublicAddress.refused
+    // NVK <--
     case .cancelled: return "Capture cancelled"
     }
   }
@@ -97,6 +103,9 @@ final class ClipUrlController: UIViewController, WKNavigationDelegate {
   private var completed = false
   private var contentWaitEnded = false
   private var timeoutWorkItem: DispatchWorkItem?
+  // NVK -->
+  private let addresses = NvkPublicAddress()
+  // NVK <--
 
   init(args: ClipUrlArgs, completion: @escaping (Result<String, ClipUrlError>) -> Void) {
     self.args = args
@@ -348,6 +357,21 @@ final class ClipUrlController: UIViewController, WKNavigationDelegate {
       deadline: .now() + ClipUrlController.hardTimeoutSeconds, execute: work)
   }
 
+  // NVK -->
+  // Asked before each navigation of the page or a frame of it, redirects included.
+  func webView(
+    _ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+    decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+  ) {
+    addresses.check(navigationAction.request.url) { [weak self] allowed in
+      if !allowed && navigationAction.targetFrame?.isMainFrame != false {
+        self?.finish(.failure(.privateAddress))
+      }
+      decisionHandler(allowed ? .allow : .cancel)
+    }
+  }
+
+  // NVK <--
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
     // Interactive capture is user-driven: the page keeps navigating
     // (login redirects) until Capture is tapped.

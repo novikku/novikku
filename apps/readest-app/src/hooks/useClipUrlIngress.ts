@@ -18,6 +18,12 @@ import {
 } from '@/utils/deeplink';
 import { parseShareDeepLink } from '@/utils/share';
 import { useTranslation } from './useTranslation';
+import {
+  clipError,
+  confirmOutsideClip,
+  isPrivateLink,
+  privateLinkError,
+} from '@/novikku/outsideClips';
 import { isReadestLink } from '@/novikku/readestHosts';
 import type { Book } from '@/types/book';
 
@@ -153,9 +159,22 @@ export function useClipUrlIngress() {
         showShareError(undefined);
         return;
       }
+      // A page the share sheet already captured is not loaded again.
+      if (!options.htmlFile && isPrivateLink(url)) {
+        showShareError(privateLinkError());
+        return;
+      }
       // NVK <--
       if (inflight.current.has(url)) return;
       inflight.current.add(url);
+      // NVK -->
+      // Every link here came from outside the app: nothing is loaded before the
+      // user says so.
+      if (!(await confirmOutsideClip(url))) {
+        inflight.current.delete(url);
+        return;
+      }
+      // NVK <--
 
       eventDispatcher.dispatch('toast', {
         type: 'info',
@@ -181,7 +200,10 @@ export function useClipUrlIngress() {
       } catch (err) {
         // The user closed the interactive sign-in capture — their call,
         // not an error worth toasting about.
-        if (!isClipCancelled(err)) showShareError(err);
+        // NVK -->
+        // if (!isClipCancelled(err)) showShareError(err);
+        if (!isClipCancelled(err)) showShareError(clipError(err));
+        // NVK <--
       } finally {
         inflight.current.delete(url);
       }

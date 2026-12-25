@@ -47,5 +47,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "รุ่นที่คุณใช้อยู่ถูกถอนแล้ว และยังไม่มีรุ่นอื่น",
   "This is an urgent update.": "นี่คือการอัปเดตเร่งด่วน",
   "From the release list of {{date}}": "จากรายการรุ่นของวันที่ {{date}}",
-  "Open the download page": "เปิดหน้าดาวน์โหลด"
+  "Open the download page": "เปิดหน้าดาวน์โหลด",
+  "Save this page to your library?": "บันทึกหน้านี้ลงในคลังของคุณหรือไม่",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "แอปอื่นหรือหน้าเว็บส่งลิงก์นี้มา Novikku จะเปิดลิงก์เพื่อบันทึกหน้า",
+  "Save page": "บันทึกหน้า",
+  "Novikku does not open addresses on a private network": "Novikku ไม่เปิดที่อยู่ในเครือข่ายส่วนตัว",
+  "Open image": "เปิดรูปภาพ"
 }

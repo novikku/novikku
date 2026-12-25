@@ -47,5 +47,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "사용 중인 버전이 철회되었지만 아직 다른 버전이 없습니다.",
   "This is an urgent update.": "긴급 업데이트입니다.",
   "From the release list of {{date}}": "{{date}} 릴리스 목록 기준",
-  "Open the download page": "다운로드 페이지 열기"
+  "Open the download page": "다운로드 페이지 열기",
+  "Save this page to your library?": "이 페이지를 라이브러리에 저장할까요?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "다른 앱이나 웹 페이지에서 이 링크를 보냈습니다. Novikku가 페이지를 저장하기 위해 링크를 엽니다.",
+  "Save page": "페이지 저장",
+  "Novikku does not open addresses on a private network": "Novikku는 사설 네트워크의 주소를 열지 않습니다",
+  "Open image": "이미지 열기"
 }

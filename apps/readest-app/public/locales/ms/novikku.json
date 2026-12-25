@@ -47,5 +47,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "Versi yang anda gunakan telah ditarik balik, dan belum ada versi lain.",
   "This is an urgent update.": "Ini ialah kemas kini segera.",
   "From the release list of {{date}}": "Daripada senarai keluaran {{date}}",
-  "Open the download page": "Buka halaman muat turun"
+  "Open the download page": "Buka halaman muat turun",
+  "Save this page to your library?": "Simpan halaman ini ke pustaka anda?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "Aplikasi lain atau halaman web menghantar pautan ini. Novikku akan membukanya untuk menyimpan halaman.",
+  "Save page": "Simpan halaman",
+  "Novikku does not open addresses on a private network": "Novikku tidak membuka alamat pada rangkaian peribadi",
+  "Open image": "Buka imej"
 }

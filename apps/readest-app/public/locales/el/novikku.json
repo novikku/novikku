@@ -48,5 +48,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "Η έκδοση που χρησιμοποιείτε αποσύρθηκε και δεν υπάρχει ακόμη άλλη.",
   "This is an urgent update.": "Αυτή είναι μια επείγουσα ενημέρωση.",
   "From the release list of {{date}}": "Από τη λίστα εκδόσεων της {{date}}",
-  "Open the download page": "Άνοιγμα της σελίδας λήψης"
+  "Open the download page": "Άνοιγμα της σελίδας λήψης",
+  "Save this page to your library?": "Αποθήκευση αυτής της σελίδας στη βιβλιοθήκη σας;",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "Μια άλλη εφαρμογή ή μια ιστοσελίδα έστειλε αυτόν τον σύνδεσμο. Το Novikku θα τον ανοίξει για να αποθηκεύσει τη σελίδα.",
+  "Save page": "Αποθήκευση σελίδας",
+  "Novikku does not open addresses on a private network": "Το Novikku δεν ανοίγει διευθύνσεις σε ιδιωτικό δίκτυο",
+  "Open image": "Άνοιγμα εικόνας"
 }

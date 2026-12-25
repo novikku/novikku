@@ -497,6 +497,9 @@ pub async fn clip_url<R: tauri::Runtime>(
     if parsed.scheme() != "http" && parsed.scheme() != "https" {
         return Err("URL must use http or https".into());
     }
+    // NVK -->
+    crate::novikku::public_address::check(&parsed).await?;
+    // NVK <--
 
     let options = options.unwrap_or_default();
 
@@ -618,6 +621,27 @@ pub async fn clip_url<R: tauri::Runtime>(
         ))
         .initialization_script(&init_script);
 
+    // NVK -->
+    // Every redirect and later navigation, in the page or in a frame of it. The page
+    // itself is refused only until it has started to show.
+    let guard = crate::novikku::public_address::NavigationGuard::new(format!(
+        "http://127.0.0.1:{port}/clip/{token}"
+    ));
+    let shown = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let refused = std::sync::Arc::new(tokio::sync::Notify::new());
+    let win_builder = {
+        let (shown, refused) = (shown.clone(), refused.clone());
+        win_builder.on_navigation(move |url| {
+            let allowed = guard.allows(url);
+            if !allowed && !shown.load(std::sync::atomic::Ordering::Relaxed) {
+                refused.notify_one();
+            }
+            allowed
+        })
+    }
+    .on_page_load(move |_, _| shown.store(true, std::sync::atomic::Ordering::Relaxed));
+    // NVK <--
+
     // Tint the window's native background to the caller's theme `bg` so
     // the brief flash before the loading overlay attaches (and any sliver
     // around the WKWebView during resize/inset adjustments) matches the
@@ -689,6 +713,12 @@ pub async fn clip_url<R: tauri::Runtime>(
     let result = tokio::select! {
         result = tokio::time::timeout(Duration::from_secs(30), capture) => result,
         _ = cancel_rx => return Err("Capture cancelled".into()),
+        // NVK -->
+        _ = refused.notified() => {
+            let _ = webview.close();
+            return Err(crate::novikku::public_address::REFUSED.into());
+        }
+        // NVK <--
     };
 
     // Always close the clip window after capture (or timeout) — the
@@ -722,6 +752,12 @@ pub async fn clip_url(
     options: Option<ClipOptions>,
 ) -> Result<String, String> {
     use tauri_plugin_native_bridge::{ClipUrlRequest, NativeBridgeExt};
+
+    // NVK -->
+    // The controllers check each redirect (`NvkPublicAddress`).
+    let parsed = tauri::Url::parse(&url).map_err(|_| "Invalid URL")?;
+    crate::novikku::public_address::check(&parsed).await?;
+    // NVK <--
 
     let options = options.unwrap_or_default();
     let request = ClipUrlRequest {

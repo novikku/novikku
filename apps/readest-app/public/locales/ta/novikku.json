@@ -48,5 +48,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "நீங்கள் பயன்படுத்தும் பதிப்பு திரும்பப் பெறப்பட்டது, வேறு பதிப்பு இன்னும் இல்லை.",
   "This is an urgent update.": "இது ஒரு அவசரப் புதுப்பிப்பு.",
   "From the release list of {{date}}": "{{date}} வெளியீட்டுப் பட்டியலிலிருந்து",
-  "Open the download page": "பதிவிறக்கப் பக்கத்தைத் திற"
+  "Open the download page": "பதிவிறக்கப் பக்கத்தைத் திற",
+  "Save this page to your library?": "இந்தப் பக்கத்தை உங்கள் நூலகத்தில் சேமிக்கவா?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "வேறொரு செயலி அல்லது வலைப்பக்கம் இந்த இணைப்பை அனுப்பியது. பக்கத்தைச் சேமிக்க Novikku இதைத் திறக்கும்.",
+  "Save page": "பக்கத்தைச் சேமி",
+  "Novikku does not open addresses on a private network": "தனிப்பட்ட பிணைய முகவரிகளை Novikku திறக்காது",
+  "Open image": "படத்தைத் திற"
 }

@@ -48,5 +48,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "আপনার ব্যবহৃত সংস্করণটি প্রত্যাহার করা হয়েছে, এবং এখনও অন্য কোনো সংস্করণ নেই।",
   "This is an urgent update.": "এটি একটি জরুরি আপডেট।",
   "From the release list of {{date}}": "{{date}}-এর রিলিজ তালিকা থেকে",
-  "Open the download page": "ডাউনলোড পৃষ্ঠা খুলুন"
+  "Open the download page": "ডাউনলোড পৃষ্ঠা খুলুন",
+  "Save this page to your library?": "এই পৃষ্ঠাটি আপনার লাইব্রেরিতে সংরক্ষণ করবেন?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "অন্য কোনো অ্যাপ বা ওয়েব পৃষ্ঠা এই লিঙ্কটি পাঠিয়েছে। পৃষ্ঠাটি সংরক্ষণ করতে Novikku এটি খুলবে।",
+  "Save page": "পৃষ্ঠা সংরক্ষণ করুন",
+  "Novikku does not open addresses on a private network": "Novikku ব্যক্তিগত নেটওয়ার্কের ঠিকানা খোলে না",
+  "Open image": "ছবি খুলুন"
 }

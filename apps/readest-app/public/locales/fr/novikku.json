@@ -49,5 +49,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "La version que vous utilisez a été retirée, et il n'y en a pas encore d'autre.",
   "This is an urgent update.": "Cette mise à jour est urgente.",
   "From the release list of {{date}}": "D'après la liste des versions du {{date}}",
-  "Open the download page": "Ouvrir la page de téléchargement"
+  "Open the download page": "Ouvrir la page de téléchargement",
+  "Save this page to your library?": "Enregistrer cette page dans votre bibliothèque ?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "Une autre application ou une page web a envoyé ce lien. Novikku va l’ouvrir pour enregistrer la page.",
+  "Save page": "Enregistrer la page",
+  "Novikku does not open addresses on a private network": "Novikku n’ouvre pas les adresses d’un réseau privé",
+  "Open image": "Ouvrir l’image"
 }

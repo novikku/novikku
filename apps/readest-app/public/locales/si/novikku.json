@@ -48,5 +48,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "ඔබ භාවිත කරන අනුවාදය ඉවත් කර ගෙන ඇති අතර තවම වෙනත් අනුවාදයක් නැත.",
   "This is an urgent update.": "මෙය හදිසි යාවත්කාලීනයකි.",
   "From the release list of {{date}}": "{{date}} නිකුතු ලැයිස්තුවෙන්",
-  "Open the download page": "බාගැනීම් පිටුව විවෘත කරන්න"
+  "Open the download page": "බාගැනීම් පිටුව විවෘත කරන්න",
+  "Save this page to your library?": "මෙම පිටුව ඔබේ පුස්තකාලයට සුරකින්නද?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "වෙනත් යෙදුමක් හෝ වෙබ් පිටුවක් මෙම සබැඳිය එවා ඇත. පිටුව සුරැකීමට Novikku එය විවෘත කරයි.",
+  "Save page": "පිටුව සුරකින්න",
+  "Novikku does not open addresses on a private network": "Novikku පුද්ගලික ජාලයක ලිපින විවෘත නොකරයි",
+  "Open image": "රූපය විවෘත කරන්න"
 }

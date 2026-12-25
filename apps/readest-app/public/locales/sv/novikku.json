@@ -48,5 +48,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "Versionen du använder har dragits tillbaka och det finns ingen annan ännu.",
   "This is an urgent update.": "Det här är en brådskande uppdatering.",
   "From the release list of {{date}}": "Från versionslistan från {{date}}",
-  "Open the download page": "Öppna nedladdningssidan"
+  "Open the download page": "Öppna nedladdningssidan",
+  "Save this page to your library?": "Spara den här sidan i ditt bibliotek?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "En annan app eller en webbsida skickade den här länken. Novikku öppnar den för att spara sidan.",
+  "Save page": "Spara sida",
+  "Novikku does not open addresses on a private network": "Novikku öppnar inte adresser i ett privat nätverk",
+  "Open image": "Öppna bild"
 }

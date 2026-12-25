@@ -49,5 +49,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "Versiunea pe care o folosești a fost retrasă și nu există încă alta.",
   "This is an urgent update.": "Aceasta este o actualizare urgentă.",
   "From the release list of {{date}}": "Din lista de versiuni din {{date}}",
-  "Open the download page": "Deschide pagina de descărcare"
+  "Open the download page": "Deschide pagina de descărcare",
+  "Save this page to your library?": "Salvați această pagină în biblioteca dvs.?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "O altă aplicație sau o pagină web a trimis acest link. Novikku îl va deschide pentru a salva pagina.",
+  "Save page": "Salvează pagina",
+  "Novikku does not open addresses on a private network": "Novikku nu deschide adrese dintr-o rețea privată",
+  "Open image": "Deschide imaginea"
 }

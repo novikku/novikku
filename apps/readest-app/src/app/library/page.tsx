@@ -156,6 +156,7 @@ import NowPlayingBar from './components/NowPlayingBar';
 import { convertToEpubWithWorker } from '@/services/send/conversion/conversionWorker';
 import type { WebBrowserPage } from '@/services/webBrowser/webBrowser';
 import ClipSignInAlert from '@/components/ClipSignInAlert';
+import OutsideClipQuestion from '@/novikku/OutsideClipQuestion';
 import useShortcuts from '@/hooks/useShortcuts';
 import { useReplicaPull } from '@/hooks/useReplicaPull';
 import { useCustomFonts } from '@/hooks/useCustomFonts';
@@ -2451,6 +2452,9 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
         onImport={handleImportPastedText}
       />
       <ClipSignInAlert />
+      {/* NVK --> */}
+      <OutsideClipQuestion />
+      {/* NVK <-- */}
       <Toast />
     </div>
   );

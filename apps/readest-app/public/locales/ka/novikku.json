@@ -48,5 +48,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "თქვენ მიერ გამოყენებული ვერსია გაუქმებულია და სხვა ჯერ არ არის.",
   "This is an urgent update.": "ეს სასწრაფო განახლებაა.",
   "From the release list of {{date}}": "{{date}}-ის გამოშვებების სიიდან",
-  "Open the download page": "ჩამოტვირთვის გვერდის გახსნა"
+  "Open the download page": "ჩამოტვირთვის გვერდის გახსნა",
+  "Save this page to your library?": "შევინახოთ ეს გვერდი თქვენს ბიბლიოთეკაში?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "ეს ბმული სხვა აპმა ან ვებგვერდმა გამოგზავნა. Novikku გახსნის მას გვერდის შესანახად.",
+  "Save page": "გვერდის შენახვა",
+  "Novikku does not open addresses on a private network": "Novikku არ ხსნის მისამართებს კერძო ქსელში",
+  "Open image": "სურათის გახსნა"
 }

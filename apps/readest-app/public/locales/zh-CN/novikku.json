@@ -47,5 +47,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "您使用的版本已被撤回，目前还没有其他版本。",
   "This is an urgent update.": "这是紧急更新。",
   "From the release list of {{date}}": "来自 {{date}} 的版本列表",
-  "Open the download page": "打开下载页面"
+  "Open the download page": "打开下载页面",
+  "Save this page to your library?": "将此页面保存到您的书库？",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "其他应用或网页发送了此链接。Novikku 将打开它以保存页面。",
+  "Save page": "保存页面",
+  "Novikku does not open addresses on a private network": "Novikku 不会打开专用网络中的地址",
+  "Open image": "打开图片"
 }

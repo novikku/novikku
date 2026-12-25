@@ -47,5 +47,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "您使用的版本已被撤回，目前還沒有其他版本。",
   "This is an urgent update.": "這是緊急更新。",
   "From the release list of {{date}}": "來自 {{date}} 的版本清單",
-  "Open the download page": "開啟下載頁面"
+  "Open the download page": "開啟下載頁面",
+  "Save this page to your library?": "要將此頁面儲存到您的書庫嗎？",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "其他應用程式或網頁傳送了此連結。Novikku 將開啟它以儲存頁面。",
+  "Save page": "儲存頁面",
+  "Novikku does not open addresses on a private network": "Novikku 不會開啟私人網路中的位址",
+  "Open image": "開啟圖片"
 }

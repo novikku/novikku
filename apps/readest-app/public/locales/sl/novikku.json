@@ -50,5 +50,10 @@
   "The version you are using was withdrawn, and there is no other yet.": "Različica, ki jo uporabljate, je bila umaknjena, druge pa še ni.",
   "This is an urgent update.": "To je nujna posodobitev.",
   "From the release list of {{date}}": "S seznama izdaj z dne {{date}}",
-  "Open the download page": "Odpri stran za prenos"
+  "Open the download page": "Odpri stran za prenos",
+  "Save this page to your library?": "Želite to stran shraniti v knjižnico?",
+  "Another app or a web page sent this link. Novikku will open it to save the page.": "To povezavo je poslala druga aplikacija ali spletna stran. Novikku jo bo odprl, da shrani stran.",
+  "Save page": "Shrani stran",
+  "Novikku does not open addresses on a private network": "Novikku ne odpira naslovov v zasebnem omrežju",
+  "Open image": "Odpri sliko"
 }
