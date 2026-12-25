@@ -68,6 +68,60 @@ describe.each([
     expect(box.textContent).toBe('Open image (Cat)');
   });
 
+  it.each([
+    ['https://example.com/a?b=1&c=2', 'https://example.com/a?b=1&c=2'],
+    ['ht\ntps://example.com/', 'https://example.com/'],
+    ['h\tttps://example.com/', 'https://example.com/'],
+    [' HTTPS:\\\\example.com\\a', 'https://example.com/a'],
+  ])('opens the link %j outside the app', (href, address) => {
+    const box = show(sanitize('<a>x</a>'));
+    const source = document.createElement('a');
+    source.setAttribute('href', href);
+    source.textContent = 'x';
+    box.innerHTML = sanitize(source.outerHTML);
+    const link = box.querySelector('a')!;
+    expect(link.getAttribute('href')).toBe(address);
+    expect(link.target).toBe('_blank');
+  });
+
+  it.each([
+    '//example.com/',
+    '/\\example.com/',
+    '\\\\example.com/',
+    '/library?url=https://example.com/a.epub',
+    'library?url=http://192.168.1.1/a.epub',
+    '?url=https://example.com/a.epub',
+    'novikku://clip?url=https://example.com/',
+    'file:///etc/hosts',
+    'blob:https://example.com/1',
+    'java\tscript:alert(1)',
+    '',
+  ])('takes the address %j out of a link', (href) => {
+    const source = document.createElement('a');
+    source.setAttribute('href', href);
+    source.textContent = 'x';
+    const link = show(sanitize(source.outerHTML)).querySelector('a')!;
+    expect(link.hasAttribute('href')).toBe(false);
+    expect(link.textContent).toBe('x');
+  });
+
+  it.each(['mailto:me@example.com', 'tel:+1234', '#note-1'])('keeps the link %s', (href) => {
+    const link = show(sanitize(`<a href="${href}">x</a>`)).querySelector('a')!;
+    expect(link.getAttribute('href')).toBe(href);
+  });
+
+  it('has no links but those', () => {
+    const box = show(
+      sanitize(
+        `<img src="${PIXEL}" usemap="#m"><map name="m"><area shape="rect" coords="0,0,9,9" href="https://example.com/"></map>` +
+          '<math href="https://example.com/"><mi href="https://example.com/" xlink:href="https://example.com/">x</mi><mtext href="/library?url=x">y</mtext></math>',
+      ),
+    );
+    expect(
+      [...box.querySelectorAll('*')].filter((node) => /href/.test(node.getAttributeNames().join())),
+    ).toEqual([]);
+  });
+
   it('opens a link outside the app', () => {
     const link = show(sanitize('<a href="https://example.com/">x</a>')).querySelector('a')!;
     expect([link.target, link.rel]).toEqual(['_blank', 'noopener noreferrer']);

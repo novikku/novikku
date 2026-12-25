@@ -1,6 +1,7 @@
 import DOMPurify from 'dompurify';
 import { translateNvk } from './i18nNamespace';
 import { stubNvkTranslation as _nvk } from './i18nStub';
+import { parseUrl } from './parseUrl';
 
 const OPEN_IMAGE = _nvk('Open image');
 
@@ -26,6 +27,27 @@ const linkTo = (img: Element): Node => {
   return link;
 };
 
+/**
+ * A link opens in the browser, never in place of the app, and never a page of the app
+ * itself. DOMPurify comes by the links made here as well.
+ */
+const keepWebLink = (node: Element) => {
+  node.removeAttribute('xlink:href');
+  const href = node.getAttribute('href');
+  if (href === null) return;
+  // Read without a base, so an address that needs one is none.
+  const url = node instanceof HTMLAnchorElement ? parseUrl(href) : null;
+  if (url && /^https?:$/.test(url.protocol)) {
+    // As it was read: a tab or a newline in it is gone.
+    node.setAttribute('href', url.href);
+    node.setAttribute('target', '_blank');
+    node.setAttribute('rel', 'noopener noreferrer');
+    return;
+  }
+  const stays = node instanceof HTMLAnchorElement && href.startsWith('#');
+  if (!stays && !/^(?:mailto|tel):$/.test(url?.protocol ?? '')) node.removeAttribute('href');
+};
+
 const LOADS = ['srcset', 'poster', 'background'];
 // What Markdown and its formulas write. The app's own classes could place text anywhere.
 const OWN_CLASS = /^(?:katex|language-)/;
@@ -48,12 +70,7 @@ const restrict = (node: Element) => {
     node.removeAttribute('width');
   }
 
-  // Opens in the browser, not in place of the app. DOMPurify comes by the links made
-  // here as well.
-  if (tag === 'a' && /^https?:/i.test(node.getAttribute('href') ?? '')) {
-    node.setAttribute('target', '_blank');
-    node.setAttribute('rel', 'noopener noreferrer');
-  }
+  keepWebLink(node);
 
   const src = node.getAttribute('src') ?? '';
   if (tag === 'img') {
