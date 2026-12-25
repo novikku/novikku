@@ -162,6 +162,19 @@ describe.each([
     ['linking to another book', block('a1', oldLink(base, 'a1').replace('/book/h1/', '/book/h2/'))],
     ['linking to another place', block('a1', oldLink(base, 'a1').replace('1%3A5', '1%3A9'))],
     ['linking to another site', block('a1', oldLink('https://example.com', 'a1'))],
+    ['with a parameter added to the link', block('a1', `${oldLink(base, 'a1')}&utm=mine`)],
+    ['with a second cfi in the link', block('a1', `${oldLink(base, 'a1')}&cfi=mine`)],
+    ['with an anchor added to the link', block('a1', `${oldLink(base, 'a1')}#my-anchor`)],
+    [
+      'with a detour in the link path',
+      block('a1', oldLink(base, 'a1').replace('/book/h1/', '/book/zz/../h1/')),
+    ],
+    ['with the link encoding rewritten', block('a1', oldLink(base, 'a1').replace(/%3A/g, '%3a'))],
+    // The sync never wrote the flat form into a vault: the user did.
+    [
+      'with a flat link',
+      block('a1', oldLink(base, 'a1').replace('book/h1/annotation', 'annotation/h1')),
+    ],
   ])('one %s is left alone', async (_, old) => {
     // The block beside it is adoptable, so the sync does run over this note.
     const { appService, files, vaultFiles } = vaultWith(old, block('b1', oldLink(base, 'b1')));
