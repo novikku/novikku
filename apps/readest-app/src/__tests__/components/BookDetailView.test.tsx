@@ -481,7 +481,11 @@ describe('BookDetailView untrusted description', () => {
     });
     const description = container.querySelector('.prose')!;
     expect(description.querySelector('strong')?.textContent).toBe('Book summary');
-    expect(description.querySelector('img')?.hasAttribute('onerror')).toBe(false);
+    // NVK -->
+    // expect(description.querySelector('img')?.hasAttribute('onerror')).toBe(false);
+    // Only a picture inside the text is shown (`novikku/outside-html.test.ts`).
+    expect(description.querySelector('img')).toBeNull();
+    // NVK <--
     expect(description.querySelector('a')?.hasAttribute('href')).toBe(false);
     expect(description.querySelector('iframe')).toBeNull();
   });
