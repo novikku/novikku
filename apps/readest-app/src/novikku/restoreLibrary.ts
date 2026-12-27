@@ -318,9 +318,14 @@ const cleaned = <T>(config: unknown, clean: () => T): T => {
   throw damagedError();
 };
 
+type MergeConfigs = (
+  current: Partial<BookConfig>,
+  backup: Partial<BookConfig>,
+) => Partial<BookConfig>;
+
 /**
- * A backup's config as it is written over `before`, the device's: checked, or
- * `before` itself when it can't be read.
+ * A backup's config as it is written over `before`, the device's: checked, and
+ * merged with `before` when there is one, or `before` itself when it can't be read.
  */
 async function restoredContent(
   entry: FileEntry,
@@ -329,17 +334,29 @@ async function restoredContent(
   leftOut: Set<LeftOut>,
   problems: RestoreProblems,
   styles: BookStyleRule,
+  merge?: MergeConfigs,
 ): Promise<string | ArrayBuffer | null> {
   const data = await problems.read(entry);
   const restored = data && parse(data);
   if (restored === undefined) return before;
-  const own = (before && parse(before)) || {};
+  const device = before === null ? undefined : parse(before);
+  const own: Partial<BookConfig> = isObject(device) ? device : {};
   return cleaned(restored, () => {
-    const before = own as Partial<BookConfig>;
-    const clean = cleanBookConfig(restored, before, hash, leftOut, styles);
+    const clean = cleanBookConfig(restored, own, hash, leftOut, styles);
+    if (merge && isObject(device)) return mergedJson(clean, own, merge, styles);
     return same(clean, restored) ? (data!.slice().buffer as ArrayBuffer) : JSON.stringify(clean);
   });
 }
+
+const mergedJson = (
+  clean: Partial<BookConfig>,
+  own: Partial<BookConfig>,
+  merge: MergeConfigs,
+  styles: BookStyleRule,
+) => {
+  const merged = merge(own, clean);
+  return JSON.stringify(styles.take ? withTickedStyles(merged, clean, own) : merged);
+};
 
 /**
  * A known book's config, read again and merged with `own` as it is written, so
@@ -348,7 +365,7 @@ async function restoredContent(
 export async function mergedContent(
   entry: FileEntry,
   own: Partial<BookConfig>,
-  merge: (current: Partial<BookConfig>, backup: Partial<BookConfig>) => Partial<BookConfig>,
+  merge: MergeConfigs,
   leftOut: Set<LeftOut>,
   problems: RestoreProblems,
   styles: BookStyleRule = NONE_TICKED,
@@ -360,8 +377,7 @@ export async function mergedContent(
   if (restored === undefined) throw damagedError();
   return cleaned(restored, () => {
     const clean = cleanBookConfig(restored, own, hash, leftOut, styles);
-    const merged = merge(own, clean);
-    return JSON.stringify(styles.take ? withTickedStyles(merged, clean, own) : merged);
+    return mergedJson(clean, own, merge, styles);
   });
 }
 
@@ -467,8 +483,8 @@ export function groupByFolder(entries: FileEntry[]): (folder: string) => FileEnt
 /**
  * Takes every book's config out of the entries to be extracted, and returns
  * what writes it once all the other files are in place: the checked config of
- * the backup, else the one the device had, else none. The config on disk is
- * always one the page wrote.
+ * the backup, merged with the one the device had, else the device's, else none.
+ * The config on disk is always one the page wrote.
  */
 export async function prepareBookConfigs(
   appService: AppService,
@@ -480,6 +496,8 @@ export async function prepareBookConfigs(
   /** Called as each config is checked. */
   onCheck?: (name: string) => void,
   styles: BookStyleRule = NONE_TICKED,
+  /** For a config on disk whose book is not in the library. */
+  merge?: MergeConfigs,
 ): Promise<(complete?: boolean) => Promise<void>> {
   const configs = new Map<string, FileEntry>();
   const hashes = new Set<string>();
@@ -512,7 +530,7 @@ export async function prepareBookConfigs(
       onCheck?.(entry.filename);
       // Cleaned now by what will write it, so that nothing can fail once the
       // restore writes, and again as it is written: one config is held at a time.
-      content = () => restoredContent(entry, before, hash, leftOut, problems, styles);
+      content = () => restoredContent(entry, before, hash, leftOut, problems, styles, merge);
       await content();
     }
     writes.push({ path, content });

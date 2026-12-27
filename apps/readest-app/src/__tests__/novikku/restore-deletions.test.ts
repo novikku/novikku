@@ -238,3 +238,32 @@ it('finds an entry that the device has under another id by its content', async (
   });
   expect(saved.opdsCatalogs).toEqual([mine]);
 });
+
+describe('a config on disk for a book that is not in the library', () => {
+  const path = `${HASH}/config.json`;
+  const note = (id: string) => ({ id, type: 'annotation', cfi: 'c', note: id, updatedAt: 5 });
+  const configOf = (page: number, id: string) =>
+    JSON.stringify({ progress: [page, 10], location: id, updatedAt: 5, booknotes: [note(id)] });
+
+  it.each([
+    ['earlier', 2, 'mine'],
+    ['later', 9, 'theirs'],
+  ])('is merged with a backup that is at an %s position', async (_label, page, location) => {
+    const { config } = await restoreLibrary(
+      [bookRow(HASH)],
+      { [path]: configOf(page, 'theirs') },
+      { files: { [path]: configOf(5, 'mine') } },
+    );
+    expect(config()).toMatchObject({ progress: [Math.max(page, 5), 10], location });
+    expect(config().booknotes).toEqual([note('mine'), note('theirs')]);
+  });
+
+  it('is replaced when it can’t be parsed', async () => {
+    const { config } = await restoreLibrary(
+      [bookRow(HASH)],
+      { [path]: configOf(2, 'theirs') },
+      { files: { [path]: '{' } },
+    );
+    expect(config()).toMatchObject({ location: 'theirs' });
+  });
+});

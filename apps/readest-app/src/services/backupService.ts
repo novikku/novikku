@@ -953,6 +953,7 @@ async function restoreLibraryEntries(
     problems,
     tick,
     styles,
+    mergeBookConfigs,
   );
   // NVK <--
 
