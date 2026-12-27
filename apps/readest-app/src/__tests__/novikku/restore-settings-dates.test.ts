@@ -87,3 +87,32 @@ describe('the bookshelves of a backup', () => {
     expect(repairSettings(structuredClone(own), device()).bookshelves).toEqual(own.bookshelves);
   });
 });
+
+describe('the fonts of a backup', () => {
+  const font = (id: string, over: Loose = {}) => ({
+    id,
+    name: id,
+    path: `${id}/a.ttf`,
+    bundleDir: id,
+    contentId: `content-${id}`,
+    downloadedAt: NOW - 9,
+    ...over,
+  });
+  const restore = async (own: Loose[], backup: Loose[]) =>
+    (await restoreSettings(device({ customFonts: own }), { customFonts: backup })).customFonts;
+
+  it('have no date later than the restore', async () => {
+    const late = { addedAt: FUTURE, downloadedAt: FUTURE };
+    expect(await restore([], [font('a', late), font('b')])).toEqual([
+      font('a', { addedAt: NOW, downloadedAt: NOW }),
+      font('b'),
+    ]);
+  });
+
+  it('delete no font of the device, and record no deletion of another', async () => {
+    const own = [font('a'), font('b', { deletedAt: 7 })];
+    const gone = { deletedAt: NOW - 1 };
+    const backup = [font('a', gone), font('b', gone), font('c', gone)];
+    expect(await restore(own, backup)).toEqual(own);
+  });
+});
