@@ -1,0 +1,89 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HlcGenerator, hlcPack } from '@/libs/crdt';
+import { applyBookshelfDraft, readBookshelves } from '@/services/bookshelves/state';
+import { repairSettings } from '@/novikku/settingsTypes';
+import type { BookshelfDefinition, BookshelfReplicaRow } from '@/types/bookshelf';
+import type { SystemSettings } from '@/types/settings';
+import { device, type Loose, restoreSettings } from './restoreHarness';
+
+/** P0-25: the dates and stamps that a backup's settings may bring. */
+
+const NOW = Date.UTC(2026, 11, 27);
+const FUTURE = NOW + 1000;
+
+beforeEach(() => void vi.useFakeTimers({ now: NOW, toFake: ['Date'] }));
+afterEach(() => void vi.useRealTimers());
+
+const ID = 'c0a8012e-7d3b-4c55-9f7a-1f2e3d4c5b6a';
+const stamp = (ms: number, counter = 0) => hlcPack(ms, counter, 'x');
+const LARGEST = `${'f'.repeat(13)}-${'f'.repeat(8)}-x` as ReturnType<typeof stamp>;
+
+/** A shelf named `name`, with every stamp `t`. */
+const shelf = (name: string, t: string, over: Loose = {}) => {
+  const [standard] = readBookshelves(device());
+  const definition: BookshelfDefinition = { ...standard!, id: ID, name };
+  return {
+    user_id: '',
+    kind: 'bookshelf',
+    replica_id: ID,
+    fields_jsonb: { definition: { v: definition, t, s: 'x' } },
+    updated_at_ts: t,
+    deleted_at_ts: null,
+    reincarnation: null,
+    manifest_jsonb: null,
+    schema_version: 1,
+    ...over,
+  } as unknown as BookshelfReplicaRow;
+};
+const settingsWith = (row: BookshelfReplicaRow) => ({ bookshelves: { rows: { [ID]: row } } });
+const nameOf = (settings: SystemSettings) =>
+  readBookshelves(settings).find((each) => each.id === ID)?.name;
+
+const PAST = stamp(NOW - 5000);
+const mine = () => device(settingsWith(shelf('Mine', PAST)));
+
+describe('the bookshelves of a backup', () => {
+  const late = shelf('Theirs', stamp(FUTURE));
+  const envelope = (t: string) => ({
+    definition: { ...shelf('Theirs', PAST).fields_jsonb['definition']!, t },
+  });
+
+  it.each([
+    ['every stamp', late],
+    ['the largest stamp there is', shelf('Theirs', LARGEST)],
+    ['the stamp of the row', shelf('Theirs', PAST, { updated_at_ts: stamp(FUTURE) })],
+    ['the stamp of its deletion', shelf('Theirs', PAST, { deleted_at_ts: stamp(FUTURE) })],
+    ['the stamp of a field', shelf('Theirs', PAST, { fields_jsonb: envelope(stamp(FUTURE)) })],
+  ])('do not replace the device’s when %s is later than the restore', async (_label, row) => {
+    const saved = await restoreSettings(mine(), settingsWith(row));
+    expect(saved.bookshelves!.rows[ID]).toEqual(mine().bookshelves!.rows[ID]);
+  });
+
+  it('leave a shelf that can still be edited', async () => {
+    const saved = await restoreSettings(mine(), settingsWith(shelf('Theirs', LARGEST)));
+    const clock = new HlcGenerator('mine');
+    for (const row of Object.values(saved.bookshelves!.rows)) clock.observe(row.updated_at_ts);
+    const base = readBookshelves(saved);
+    const draft = base.map((each) => (each.id === ID ? { ...each, name: 'Edited' } : each));
+    const next = () => clock.next();
+    const edited = applyBookshelfDraft(saved.bookshelves!, base, draft, {
+      userId: '',
+      deviceId: 'mine',
+      next,
+    });
+    expect(nameOf({ ...saved, bookshelves: edited.state })).toBe('Edited');
+  });
+
+  it.each([
+    ['a moment ago', stamp(NOW - 1)],
+    ['at the time of the restore', stamp(NOW, 7)],
+  ])('are merged when stamped %s', async (_label, t) => {
+    expect(nameOf(await restoreSettings(mine(), settingsWith(shelf('Theirs', t))))).toBe('Theirs');
+    expect(nameOf(await restoreSettings(device(), settingsWith(shelf('New', t))))).toBe('New');
+  });
+
+  it('are the only ones held to this: the device’s own load as they are', () => {
+    const own = device(settingsWith(late));
+    expect(repairSettings(structuredClone(own), device()).bookshelves).toEqual(own.bookshelves);
+  });
+});

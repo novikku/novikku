@@ -31,6 +31,32 @@ const dropBrokenRows = (settings: Loose) => {
   for (const [id, row] of Object.entries(rows)) if (!isObject(row)) delete rows[id];
 };
 
+/** A stamp starts with its time in milliseconds, as 13 hexadecimal digits (`hlcPack`). */
+const isLater = (stamp: unknown, now: number) =>
+  typeof stamp === 'string' && parseInt(stamp.slice(0, 13), 16) > now;
+
+/**
+ * A merge keeps whatever is stamped later, so no shelf of a backup is stamped
+ * later than the restore. Only for a backup: after a clock error the device's
+ * own shelves can be. A stamp of another form is refused by the merge.
+ */
+const dropLateShelves = (backup: Loose) => {
+  const shelves = backup['bookshelves'];
+  if (!isObject(shelves) || !isObject(shelves['rows'])) return;
+  const rows = shelves['rows'];
+  const now = Date.now();
+  for (const [id, row] of Object.entries(rows)) {
+    if (!isObject(row)) continue;
+    const fields = isObject(row['fields_jsonb']) ? Object.values(row['fields_jsonb']) : [];
+    const stamps = [
+      row['updated_at_ts'],
+      row['deleted_at_ts'],
+      ...fields.map((field) => (isObject(field) ? field['t'] : undefined)),
+    ];
+    if (stamps.some((stamp) => isLater(stamp, now))) delete rows[id];
+  }
+};
+
 const clean = (value: Loose, defaults: unknown, own: unknown) => {
   for (const key of Object.keys(value)) {
     const item = value[key];
@@ -52,6 +78,7 @@ const clean = (value: Loose, defaults: unknown, own: unknown) => {
 export function dropWrongTypes<T>(backup: T, current: SystemSettings): T {
   if (!isObject(backup)) return {} as T;
   dropBrokenRows(backup);
+  dropLateShelves(backup);
   dropLongTexts(backup);
   // Bookshelf rows are checked against their own schema when they are merged.
   const { bookshelves, ...rest } = backup;
