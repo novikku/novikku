@@ -171,6 +171,9 @@ export function keepSafeSettings(
   const own = current as unknown as Loose;
 
   for (const [path, kind] of DEVICE_ONLY) keepDeviceValue(own, out, path, kind, leftOut);
+  // A sync compares it for every book without one of its own. The app dates only
+  // a book's own stylesheets, so nothing is lost and nothing is named.
+  keepDeviceValue(own, out, 'globalViewSettings.userStylesheetsUpdatedAt', 'bookStyles', new Set());
 
   // Only a provider the app knows.
   const ai = out['aiSettings'];

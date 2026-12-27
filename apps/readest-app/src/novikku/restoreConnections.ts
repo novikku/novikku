@@ -616,7 +616,6 @@ export function keepDeviceConnections(
     const view = out['globalViewSettings'] as Loose;
     const ownView = (own['globalViewSettings'] ?? {}) as Loose;
     putBack(view, ownView, key);
-    if (kind === 'bookStyle') putBack(view, ownView, 'userStylesheetsUpdatedAt');
   }
 
   for (const [kind, slice, fields] of SENDS) {

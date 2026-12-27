@@ -153,3 +153,21 @@ describe('the fonts of a backup', () => {
     expect(await restore(own, backup)).toEqual(own);
   });
 });
+
+describe('the date of the global stylesheets', () => {
+  it.each([
+    ['none', {}],
+    ['its own', { userStylesheetsUpdatedAt: 5 }],
+  ])('stays the device’s when it has %s', async (_label, own: Loose) => {
+    const current = device();
+    Object.assign(current.globalViewSettings, own);
+    const view = { userStylesheet: 'p { color: red }', userStylesheetsUpdatedAt: NOW - 5 };
+    // With the stylesheet ticked, and with none to ask about.
+    for (const restored of [view, { userStylesheetsUpdatedAt: FUTURE }]) {
+      const saved = await restoreSettings(current, { globalViewSettings: restored });
+      expect(saved.globalViewSettings.userStylesheetsUpdatedAt).toBe(
+        own['userStylesheetsUpdatedAt'],
+      );
+    }
+  });
+});
