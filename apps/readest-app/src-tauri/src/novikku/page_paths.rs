@@ -430,15 +430,20 @@ fn check_share<R: Runtime>(
 }
 
 /// The path that the share plugin takes out of `url`: iOS always reads it as an address,
-/// Android if it says so, and the desktop systems never do.
+/// Android if it says so, and the desktop systems never do. One that starts with two
+/// slashes names a host to one and a folder to the other.
 fn shared_path(url: &str, ios: bool) -> Result<Cow<'_, str>, String> {
     let address = url.strip_prefix("file://");
-    match address {
-        None if !ios => Ok(url.into()),
+    let path = match address {
+        None if !ios => url.into(),
         _ => {
             let path = address.unwrap_or(url);
-            decode(path.split(['?', '#']).next().unwrap_or(path))
+            decode(path.split(['?', '#']).next().unwrap_or(path))?
         }
+    };
+    match path.starts_with("//") {
+        true => Err(format!("not a file to share: {url}")),
+        false => Ok(path),
     }
 }
 
@@ -802,6 +807,16 @@ mod tests {
         }
         assert_eq!(path("/a#/100%25", false), "/a#/100%25");
         assert_eq!(path("/a/%2E%2E/b?c", true), "/a/../b");
+        // iOS takes the first name for a host.
+        for ios in [false, true] {
+            for url in [
+                "//a/Readest/b",
+                "file:////a/Readest/b",
+                "file:///%2Fa/Readest/b",
+            ] {
+                assert!(shared_path(url, ios).is_err(), "{url}");
+            }
+        }
     }
 
     /// What each plugin's own list of commands (its build script's) has, a merge included.
