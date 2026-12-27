@@ -7,7 +7,7 @@ The Maintainer has registered a Mac as a GitHub Actions runner for this reposito
 | Job | When | What it does |
 |---|---|---|
 | `mac` in `.github/workflows/mac-runner.yml` | A push to a branch `try/**`, or a start by hand | Format and lint, the unit, browser and end-to-end tests, the Rust checks and tests, and the macOS app build with its checks |
-| `macos` in `.github/workflows/nvk-builds.yml` | A pull request from a branch of this repository that touches what the app is built from | The macOS app build with its checks. A pull request of a fork or of Dependabot builds on GitHub's machine |
+| `macos` in `.github/workflows/nvk-builds.yml` | A pull request from a branch of this repository that touches what the app is built from | The macOS app build with its checks. A pull request of a fork or of a bot builds on GitHub's machine |
 
 The end-to-end tests are the Playwright ones. The Tauri WebDriver tests don't run there: their build opens the file system to local pages, and only `build_tauri_app` in `pull-request.yml` may make it.
 
@@ -17,9 +17,29 @@ There is one runner, so jobs wait for each other. While the Mac is off they wait
 
 **Never approve a fork's run without reading its workflow changes.** A pull request brings its own copy of the workflow files, so a fork can change `runs-on` and ask for the Mac. The condition in `nvk-builds.yml` only routes honest forks. The barrier is the repository setting under which every outside contributor's run waits for approval, and it holds only if the person who approves has read the changes to `.github/`, the scripts and the dependencies. A new push has to be read again.
 
+The approval screen does not show that `runs-on` changed, so open the fork's changes to `.github/` first.
+
 For the same reason `mac-runner.yml` never starts on `pull_request` or `pull_request_target`, and no workflow that starts on a schedule, a release or a comment may use the Mac.
 
-Dependabot's branches are in this repository, but they bring third-party code whose install scripts would run on the Mac. So the condition also leaves out pull requests that `dependabot[bot]` opened. Its updates are off today; this is for the day they are switched on.
+The branches of a bot, such as Dependabot, GitHub Actions or an installed app, are in this repository, but they can bring third-party code whose install scripts would run on the Mac. So the condition also leaves out pull requests that a bot opened. Dependabot's updates are off today; this is for the day they are switched on.
+
+## Who can run code on the Mac
+
+Anyone with write access to the repository, and any installed app with write access: a push to `try/**` is enough, whatever the condition above says. **An invitation to the organisation or the repository that brings write access is a grant of the Mac.** A fork's run reaches it only if someone approves it.
+
+A job has every right of the account that the runner runs under. It can read that account's keys and logins, leave something behind that keeps running or starts again, and change `~/.cargo`, the pnpm store and the git folders of the submodules, which later jobs use. One bad dependency in a `try/` push, or in a pull request of our own, is enough. The clean-up step is for tidiness; it is no protection against this.
+
+So the runner should run under a separate account that is not an administrator and has no signing key, no SSH key and no `gh` login.
+
+## Recommended settings
+
+None of these is known to be done; they are the Maintainer's to decide and make.
+
+- A ruleset that limits who may push to `try/**` and to `main`.
+- A review of the installed apps that have write access.
+- Never give the runner the label `xcode-27`: the `ipa` job asks for that label for a fork's pull request too.
+- Stop the runner while it is not needed.
+- A hook that runs before each job (`ACTIONS_RUNNER_HOOK_JOB_STARTED`), in a place the runner's account cannot change, that refuses every job but a push to `try/**`, a start by hand, and a pull request of this repository opened by a person. Unlike the condition in the workflow, a fork cannot edit it. Test it before relying on it: a hook that fails may not stop the steps marked `if: always()`.
 
 ## `try/` branches
 
@@ -32,7 +52,7 @@ gh run view <run> --log
 git push origin --delete try/<task>
 ```
 
-A new push to the same branch cancels the run before it. The steps don't stop at the first failure: every check and test step runs, and the `verdict` step at the end repeats the totals and names the failing tests. The app is built only when nothing has failed.
+A new push to the same branch cancels the run before it. The steps don't stop at the first failure: every check and test step runs, and the `verdict` step at the end repeats the totals and names the failing tests. The app is built only when nothing has failed, and the verdict says so when it was not. `PASSED` means that the app was built and checked too.
 
 A branch named `try/<task>-red` is expected to fail, for example to show that a new test fails without its change. Its job always ends failed; the verdict says why:
 
@@ -40,22 +60,22 @@ A branch named `try/<task>-red` is expected to fail, for example to show that a 
 |---|---|
 | `EXPECTED RED`, and no error | Tests failed, and nothing else did. Read the names: they should be the new tests |
 | `Not red` | No test failed, so the branch does not show what it was made for |
-| `Not the expected red` | Format or lint failed. That does not count |
-| `No failing test` | A test step failed without a failing test, such as code that does not compile. That does not count |
+| `Not the expected red` | Format, lint or the app build failed. That does not count |
+| `Broken` | A test step failed by something other than a test: a file that does not load, a hook, an unhandled error, code that does not compile. That does not count, even beside a failing test |
 | `Not run` | A test step had no chance to run |
 
 ## What the log shows
 
-The log of a job is public. GitHub prints the runner's name and the Mac's own name at the top of every job, before our first step, and we can't prevent that: neither should say anything about a person. The first step prints the version of macOS, the model, the memory, the free disk and the tools, never the serial number, and masks the home folder and the account's name in everything that follows. Nothing is uploaded from the Mac, because a debug build, a test report and a trace all hold its paths. So our own pull requests give no macOS app to download. To get one from CI, start `release.yml` by hand: it builds on GitHub's machine and publishes nothing.
+The log of a job is public. GitHub prints the runner's name and the Mac's own name in its "Set up job" lines, before our first step can mask anything, and gives the runner's name through its public jobs API. We can't prevent that, so neither name should say anything about a person. The first step prints the version of macOS, the model, the memory, the free disk and the tools, never the serial number, and masks the home folder and the account's name in everything that follows. Nothing is uploaded from the Mac, because a debug build, a test report and a trace all hold its paths. So our own pull requests give no macOS app to download. To get one from CI, start `release.yml` by hand: it builds on GitHub's machine and publishes nothing.
 
 ## What the Mac must have
 
 A job installs Node and pnpm with the pinned set-up actions, inside the runner's own folder. The rest is installed by hand, and a job that misses something fails with `Missing tool` and its name:
 
-- macOS on Apple silicon, with the runner's service in a session of the user who installed the tools below
+- macOS on Apple silicon, with the runner under the separate account described above. Rust and Chromium are installed for that account, in its home folder; Xcode is installed for the whole Mac by an administrator
 - Xcode, the full app, selected and with its licence accepted
 - Rust stable, not older than `rust-version` in `/Cargo.toml`, with `rustfmt`, `clippy` and the target `aarch64-apple-darwin`. Update it with `rustup update stable` when CI's newer Clippy finds more
 - The Chromium of the Playwright version in `pnpm-lock.yaml`, again after every update of Playwright: `npx playwright@<version> install chromium`
-- Enough free disk for three Rust builds. They are deleted at the end of a `mac` job, and by the next checkout after a `macos` job
+- Enough free disk for three Rust builds. They are deleted at the end of a job
 
-Outside its own folder a job writes only to the usual caches, such as `~/.cargo/registry`. It stops the processes that stand in its own checkout and no others. If something else holds port 3000, the end-to-end tests don't start and the error names the port.
+Outside its own folder a job writes only to the usual caches, such as `~/.cargo/registry`. It stops the processes that stand in its own checkout and no others. The runner's folder needs a path in plain ASCII without a backslash, or the clean-up fails and says so. If something else holds port 3000, the end-to-end tests don't start and the error names the port.
