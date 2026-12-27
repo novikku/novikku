@@ -156,7 +156,10 @@ pub(crate) fn ensure_path_allowed<R: tauri::Runtime>(
 ) -> std::result::Result<PathBuf, Error> {
     let resolved = resolve_request(file_path)?;
     let scope = app.fs_scope();
-    if scope.is_forbidden(&resolved) {
+    // NVK -->
+    // if scope.is_forbidden(&resolved) {
+    if crate::novikku::path_check::is_forbidden(&scope, &resolved) {
+        // NVK <--
         return Err(Error::Forbidden(file_path.to_string()));
     }
     let roots: Vec<PathBuf> = [
