@@ -83,18 +83,17 @@ Nearly all go through `navigateToLogin` (`src/utils/nav.ts:134`). The page is `s
 - Notion has no row or sub-page on the web build, which reaches it through Readest's proxy. The apps keep it.
 - Texts that named a Readest account or Readest Cloud are left out or reworded: the sync provider pages, the Forget dialogs for WebDAV and S3, the "In Readest Cloud" bookshelf filter, and the Read Aloud and voice preview errors.
 
-**Online voices.** The service gets the text it speaks, the voice, a new random `muid` cookie for each request and, as any server does, the device's address. No account is sent. A system voice is the default (P0-27): the native engine on a phone or Linux, else web speech. What a system engine does with the text is the operating system's business (some system voices are themselves online).
+**Online voices.** The service gets the text it speaks, the voice, a new random `muid` cookie for each request and, as any server does, the device's address. No account is sent. With the switch off (P0-27), text goes to it only after the user has chosen one of its voices. Otherwise a system voice reads: the native engine on a phone or Linux, else web speech, and of a browser's voices only one it says is on the device (`localService`), unless the user picked another. What a system engine does with the text is the operating system's business (some native system voices are themselves online).
 
 | When | What is sent |
 |---|---|
-| Every start of Read Aloud, and of a chapter audio download, whatever voice is chosen | A probe: the fixed word `test`, voice `en-US-AriaNeural`. No book text. It is made so that the voices can be listed |
+| Every start of Read Aloud, and of a chapter audio download with one of these voices, whatever voice reads | A probe: the fixed word `test`, voice `en-US-AriaNeural`. No book text. It is made so that the voices can be listed. A library download with no online voice chosen sends not even that |
 | Reading, after the user has chosen one of these voices (in the player, in Settings, or remembered) | The book's sentences, ahead of the one being read too |
 | A looked-up word, after the user has chosen one of these voices | The word |
 | A voice preview | The sample or page text, to the voice the user taps |
-| **Without a choice:** no system engine starts | The book's sentences, or the looked-up word. Read Aloud would be dead on such a device otherwise |
-| **Without a choice, not fixed:** an audio download of chapters while no Readest Voice or custom voice is in use | The chapters' text (`#downloadClient` and `initDownloads` in `TTSController.ts`). The user starts the download, but has not chosen an online voice for it |
+| A chapter audio download, only with one of these voices chosen: in the reader, while it is the one reading | The chapters' text. Queued chapters wait while it is not |
 
-A system engine that has no voice for a book's language is not replaced by an online one. If the session fails, the app says "This voice is not available here. Choose another voice."
+With no voice chosen and no system voice for the book's language, nothing reads it: Read Aloud says so and does not start, and a looked-up word shows its error. A browser that lists no voice at all is tried, and the same message follows if it fails.
 
 **Web build only, not fixed:** the OPDS catalogue dialog still says a connection is "proxied through Readest servers" (`src/app/opds/components/CatalogManager.tsx:544,1064`). Read Aloud's Edge engine tries the free `wss` route first, with no account (`src/services/tts/EdgeTTSClient.ts:47-79`). The "This voice is not available here" toast fires when the engine starts, not when a voice is chosen, and only if Edge fails and the audio cache is off (it is on by default).
 
