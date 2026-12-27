@@ -1,10 +1,17 @@
 //! A command that takes a path from the page reads and writes only where the file plugin
 //! would let the page do it. `transfer_file::ensure_path_allowed` is that check. This has
-//! what it needs beside the scope.
+//! what it needs beside the scope, and the check for commands that only read.
 
 use std::path::Path;
 
-use tauri::fs::{Pattern, Scope};
+use tauri::{
+    fs::{Pattern, Scope},
+    AppHandle, Manager, Runtime,
+};
+use tauri_plugin_fs::FsExt;
+
+use crate::dir_scanner::ScannedFile;
+use crate::transfer_file::{ensure_path_allowed, resolve_request};
 
 /// Whether the scope forbids `path`, which is resolved. The scope's own answer leaves out
 /// names that start with a dot on macOS and Linux. That is right for what is allowed: here
@@ -18,16 +25,80 @@ fn closed_folders(scope: &Scope) -> impl Iterator<Item = Pattern> {
     patterns.filter(|pattern| pattern.as_str().ends_with("**"))
 }
 
+/// The files found below `root`, a real path that the page calls `requested`, without
+/// those in a folder that is closed. A scan doesn't follow links, so the paths are real.
+pub fn without_closed<R: Runtime>(
+    app: &AppHandle<R>,
+    root: &str,
+    requested: &str,
+    mut files: Vec<ScannedFile>,
+) -> Vec<ScannedFile> {
+    let closed: Vec<_> = closed_folders(&app.fs_scope()).collect();
+    files.retain(|file| {
+        let below = Path::new(&file.path).strip_prefix(requested);
+        let real = below.map(|below| Path::new(root).join(below));
+        real.is_ok_and(|real| !closed.iter().any(|folder| folder.matches_path(&real)))
+    });
+    files
+}
+
+/// The real path of a file that the page asks to read, or the refusal. The page may also
+/// read in the temp folder and in the app's container on iOS (`capabilities/default.json`):
+/// packs to send, files to share and what the iOS picker hands over are there.
+pub fn readable<R: Runtime>(app: &AppHandle<R>, path: &str) -> Result<String, String> {
+    let allowed = ensure_path_allowed(app, path).or_else(|refused| {
+        let real = resolve_request(path)?;
+        let open = !is_forbidden(&app.fs_scope(), &real) && (in_temp(app, &real) || fixture(&real));
+        open.then_some(real).ok_or(refused)
+    });
+    allowed
+        .map(|path| path.to_string_lossy().into_owned())
+        .map_err(|error| error.to_string())
+}
+
+/// Below the temp folder, or on iOS the app's documents, where the system puts what is
+/// opened with the app. As in those patterns not by a name that starts with a dot.
+fn in_temp<R: Runtime>(app: &AppHandle<R>, path: &Path) -> bool {
+    let documents = cfg!(target_os = "ios").then(|| app.path().document_dir());
+    let folders = [Some(app.path().temp_dir()), documents];
+    folders.into_iter().flatten().flatten().any(|folder| {
+        let below = folder.canonicalize().ok().and_then(|folder| {
+            Some(
+                path.strip_prefix(folder)
+                    .ok()?
+                    .to_string_lossy()
+                    .into_owned(),
+            )
+        });
+        below.is_some_and(|below| {
+            let mut names = below.split(['/', '\\']);
+            names.all(|name| !name.is_empty() && !name.starts_with('.'))
+        })
+    })
+}
+
+/// The books of the WebDriver tests, as in `capabilities-extra/webdriver.json`.
+fn fixture(path: &Path) -> bool {
+    cfg!(feature = "webdriver")
+        && path
+            .components()
+            .any(|name| name.as_os_str() == "__tests__")
+}
+
 #[cfg(all(test, desktop))]
 mod tests {
-    use crate::transfer_file::ensure_path_allowed;
+    use super::*;
     use std::{fs, path::PathBuf};
     use tauri::{
         async_runtime::block_on,
         test::{mock_builder, mock_context, noop_assets, MockRuntime},
         App,
     };
-    use tauri_plugin_fs::FsExt;
+
+    use crate::localsend::{commands::localsend_send_files, events::SendFileInput};
+    use crate::{comic_parser::*, epub_parser::*, mobi_parser::*};
+
+    const REFUSED: &str = "not in filesystem scope";
 
     /// An app with its storage in `storage`, the folder `picked` picked, and
     /// `picked/Readest/Prog.app` closed. Below a name with a dot, so the rule for the temp
@@ -44,6 +115,7 @@ mod tests {
             context.config_mut().identifier = computer.path("storage");
             let app = mock_builder()
                 .plugin(tauri_plugin_fs::init())
+                .manage(crate::localsend::LocalSendState::default())
                 .build(context)
                 .unwrap();
             let scope = app.fs_scope();
@@ -66,6 +138,66 @@ mod tests {
     }
 
     #[test]
+    fn the_parsers_read_only_where_the_scope_allows() {
+        let (computer, app) = Computer::new();
+        let app = app.handle();
+        let read = |name: &str| {
+            let path = computer.path(name);
+            fs::write(&path, "no book").unwrap();
+            let refused = |error: Option<String>| error.unwrap().contains(REFUSED);
+            [
+                refused(block_on(parse_epub_metadata(app.clone(), path.clone())).err()),
+                refused(block_on(extract_epub_cover_full(app.clone(), path.clone())).err()),
+                refused(block_on(parse_epub_full(app.clone(), path.clone())).err()),
+                refused(block_on(get_comic_page_sizes(app.clone(), path.clone())).err()),
+                refused(block_on(parse_mobi_metadata(app.clone(), path.clone())).err()),
+                refused(block_on(extract_mobi_cover_full(app.clone(), path)).err()),
+            ]
+        };
+        assert_eq!(read("elsewhere/a.epub"), [true; 6]);
+        assert_eq!(read("picked/Readest/Prog.app/a.epub"), [true; 6]);
+        // They get as far as the file, which is no book.
+        assert_eq!(read("picked/a.epub"), [false; 6]);
+    }
+
+    #[test]
+    fn sends_only_files_that_the_page_may_read() {
+        let (computer, app) = Computer::new();
+        let send = |name: &str| {
+            let file = SendFileInput {
+                path: computer.path(name),
+                file_name: "a".into(),
+                mime_type: "a".into(),
+                preview: None,
+            };
+            fs::write(&file.path, "a").unwrap();
+            let sent = localsend_send_files(
+                app.handle().clone(),
+                app.state(),
+                "device".into(),
+                vec![file],
+            );
+            block_on(sent).unwrap_err()
+        };
+        assert!(send("elsewhere/a").contains(REFUSED));
+        assert_eq!(send("picked/a"), "LocalSend is not running");
+    }
+
+    #[test]
+    fn reads_in_the_temp_folder_what_the_page_may_read_there() {
+        let (_computer, app) = Computer::new();
+        let folder = std::env::temp_dir().join(format!("nvk-read-{}", uuid::Uuid::new_v4()));
+        fs::create_dir(&folder).unwrap();
+        let ask = |path: &Path| readable(app.handle(), &path.to_string_lossy()).is_ok();
+        assert!(ask(&folder.join("pack")));
+        assert!(!ask(&folder.join(".hidden")));
+        assert!(!ask(&std::env::temp_dir()));
+        app.fs_scope().forbid_directory(&folder, true).unwrap();
+        assert!(!ask(&folder.join("pack")));
+        fs::remove_dir(&folder).unwrap();
+    }
+
+    #[test]
     fn a_name_with_a_dot_is_as_closed_as_any_other() {
         let (computer, app) = Computer::new();
         let allowed = |name: &str| ensure_path_allowed(app.handle(), &computer.path(name)).is_ok();
@@ -78,6 +210,27 @@ mod tests {
         // Elsewhere the app's commands may use such names, as before.
         assert!(allowed("picked/Readest/Books/.new"));
         assert!(allowed("storage/.new"));
+    }
+
+    #[test]
+    fn a_scan_leaves_out_what_is_closed() {
+        let (computer, app) = Computer::new();
+        for name in [
+            "a.epub",
+            "Readest/Prog.app/b.epub",
+            "Readest/Prog.app/.c.epub",
+        ] {
+            fs::write(computer.0.join("picked").join(name), "").unwrap();
+        }
+        let picked = computer.path("picked");
+        let scan = crate::dir_scanner::read_dir(
+            app.handle().clone(),
+            picked.clone(),
+            true,
+            vec!["epub".into()],
+        );
+        let found = block_on(scan).unwrap().into_iter().map(|file| file.path);
+        assert_eq!(found.collect::<Vec<_>>(), [computer.path("picked/a.epub")]);
     }
 
     #[cfg(unix)]

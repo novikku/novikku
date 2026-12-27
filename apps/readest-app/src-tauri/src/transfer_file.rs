@@ -141,7 +141,10 @@ fn is_within_data_dir(file_path: &Path) -> bool {
 
 /// Refuse `..` before resolving, so neither traversal nor a symlink can carry
 /// a path out of the folder its spelling names.
-fn resolve_request(file_path: &str) -> std::result::Result<PathBuf, Error> {
+// NVK -->
+// fn resolve_request(file_path: &str) -> std::result::Result<PathBuf, Error> {
+pub(crate) fn resolve_request(file_path: &str) -> std::result::Result<PathBuf, Error> {
+    // NVK <--
     if has_disallowed_components(file_path) {
         return Err(Error::Forbidden(file_path.to_string()));
     }
