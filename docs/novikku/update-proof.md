@@ -1,6 +1,6 @@
 # Proving the updater with a local release list
 
-This shows, before any public release, that a real build of the app goes 0.1.0 → 0.1.1 → 0.1.2, skips a withdrawn release, jumps to an urgent one, refuses an older list and a changed file, and says so when there is nothing newer. Nobody has run it yet. Results go in the P0-04b row of [backlog.md](backlog.md).
+This shows, before any public release, that a real build of the app goes 0.1.0 → 0.1.1 → 0.1.2, skips a withdrawn release, jumps to an urgent one, refuses an older list and a changed file, and says so when there is nothing newer. It was run on 2026-12-27 on macOS (all twelve rows) and on an Android emulator (rows 1, 4 to 10), with a throwaway key; the results are in [backlog.md](backlog.md), rows "Native checkpoint 2". Run it again before a release that changes the updater.
 
 The test builds have two uncommitted changes: a throwaway key, and our release address replaced by one on this machine. There is no setting for either, so nothing here can reach a release. Never commit them.
 
@@ -129,17 +129,22 @@ adb reverse tcp:8799 tcp:8799        # the emulator's 127.0.0.1:8799 is this mac
 adb install "$PROOF/0.1.0.apk"
 ```
 
-Serve and check rows 1, 4, 5, 6, 8, 9 and 10. Android asks before it installs, and once whether Novikku may install apps. After row 4 open the app again: `adb shell dumpsys package app.novikku | grep versionName` shows 0.1.1. To start again: `adb uninstall app.novikku`, then `adb install`. That removes the accepted list too, so for row 9 don't reinstall in between.
+Serve and check rows 1, 4, 5, 6, 8, 9 and 10. The first time, Android refuses the install and offers Settings: turn on "Allow from this source", go back, and press Download & Install again (the APK is downloaded again). After Update, Android shows "App installed" and does not restart the app: open it yourself. `adb shell dumpsys package app.novikku | grep versionName` then shows 0.1.1. Uninstalling removes the permission. To start again: `adb uninstall app.novikku`, then `adb install`. That removes the accepted list too, so for row 9 don't reinstall in between.
 
-The bridge must not write where the checked APK waits. With `adb shell` or the web inspector (`chrome://inspect`), start an install, and while Android asks, run this in the page. Its answer must be `success: false` with "Not a destination for the page":
+The page must not write where the checked APK waits, or touch the list the app accepted. On Android the accepted list is `/data/user/0/app.novikku/no_backup/novikku-updater/accepted-index.signed`, and the downloaded APK waits in `/data/user/0/app.novikku/cache/novikku-updater/`. With the web inspector (`chrome://inspect`), start an install, and while Android asks, run this in the page. It must be rejected with `permission denied: path not in filesystem scope: …`:
 
 ```js
 await window.__TAURI_INTERNALS__.invoke('plugin:native-bridge|copy_uri_to_path', {
-  payload: { uri: 'file:///system/etc/hosts', dst: '/data/user/0/app.novikku/cache/x/../novikku-updater/a.apk' },
+  payload: {
+    uri: 'content://com.android.externalstorage.documents/document/primary%3ADownload%2Fx',
+    dst: '/data/user/0/app.novikku/cache/x/../novikku-updater/a.apk',
+  },
 });
 ```
 
-The rule has a unit test, `UpdaterFolderTest`, which runs with the plugin's other JVM tests: from `src-tauri/gen/android`, `./gradlew :tauri-plugin-native-bridge:testDebugUnitTest --tests '*UpdaterFolderTest'`.
+A `file://` source is refused before that, as `not a source to copy`, and so is a `content://` address that names the updater's folder. Removing, reading or renaming the accepted list or either folder from the page is refused as `forbidden path`. Since the path checks of P0-22 the page no longer reaches the bridge's own answer (`success: false`, "Not a destination for the page"): an earlier check refuses first.
+
+The bridge's own rule has a unit test, `UpdaterFolderTest`, which runs with the plugin's other JVM tests: from `src-tauri/gen/android`, `./gradlew :tauri-plugin-native-bridge:testDebugUnitTest --tests '*UpdaterFolderTest'`.
 
 If the debug APK is somewhere else, the build prints where.
 
