@@ -473,7 +473,7 @@ jobs:
         if: matrix.config.os == 'windows-latest'
         run: git config --global core.longpaths true
 
-      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+      - uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           key: ${{ matrix.config.os }}-${{ matrix.config.release }}-${{ matrix.config.arch }}-cargo
 
@@ -675,7 +675,7 @@ jobs:
         with:
           subject-path: apps/readest-app/Novikku_${{ needs.get-release.outputs.release_version }}_${{ matrix.config.arch }}.apk
 
-      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+      - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         id: tauri
         if: matrix.config.release != 'android'
         env:
