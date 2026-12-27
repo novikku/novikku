@@ -46,7 +46,7 @@ A branch named `try/<task>-red` is expected to fail, for example to show that a 
 
 ## What the log shows
 
-The log of a job is public. GitHub prints the runner's name at the top of every job, before our first step, and we can't prevent that: give a runner a name that says nothing about a person. The first step prints the version of macOS, the model, the memory, the free disk and the tools, never the serial number, and masks the home folder and the account's name in everything that follows. Nothing is uploaded from the Mac, because a debug build, a test report and a trace all hold its paths. So our own pull requests give no macOS app to download. To get one from CI, start `release.yml` by hand: it builds on GitHub's machine and publishes nothing.
+The log of a job is public. GitHub prints the runner's name and the Mac's own name at the top of every job, before our first step, and we can't prevent that: neither should say anything about a person. The first step prints the version of macOS, the model, the memory, the free disk and the tools, never the serial number, and masks the home folder and the account's name in everything that follows. Nothing is uploaded from the Mac, because a debug build, a test report and a trace all hold its paths. So our own pull requests give no macOS app to download. To get one from CI, start `release.yml` by hand: it builds on GitHub's machine and publishes nothing.
 
 ## What the Mac must have
 
@@ -55,7 +55,7 @@ A job installs Node and pnpm with the pinned set-up actions, inside the runner's
 - macOS on Apple silicon, with the runner's service in a session of the user who installed the tools below
 - Xcode, the full app, selected and with its licence accepted
 - Rust stable, not older than `rust-version` in `/Cargo.toml`, with `rustfmt`, `clippy` and the target `aarch64-apple-darwin`. Update it with `rustup update stable` when CI's newer Clippy finds more
-- The Chromium of the Playwright version in `pnpm-lock.yaml`, again after every update of Playwright: `pnpm install`, then `pnpm -C apps/readest-app exec playwright install chromium`, in a checkout on the Mac
+- The Chromium of the Playwright version in `pnpm-lock.yaml`, again after every update of Playwright: `npx playwright@<version> install chromium`
 - Enough free disk for three Rust builds. They are deleted at the end of a `mac` job, and by the next checkout after a `macos` job
 
 Outside its own folder a job writes only to the usual caches, such as `~/.cargo/registry`. It stops the processes that stand in its own checkout and no others. If something else holds port 3000, the end-to-end tests don't start and the error names the port.

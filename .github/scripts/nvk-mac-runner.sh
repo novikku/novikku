@@ -8,7 +8,8 @@
 #   nvk-mac-runner.sh clean                   stop what this checkout started, delete what it built
 set -u
 
-error() { echo "::error title=$1::$2"; }
+# The title shows on the page of the run only; the log has the text alone.
+error() { echo "::error title=$1::$1: $2"; }
 
 # Works in the bash 3.2 of macOS.
 tools() {
@@ -120,7 +121,7 @@ verdict() {
   case $GITHUB_REF_NAME in
     try/*-red) ;;
     *)
-      [ -z "$checks$red$broken" ] || error Failed "${checks:1}${checks:+ }${red:1}${red:+ }${broken:1} failed"
+      [ -z "$checks$red$broken" ] || error Failed "${checks:1}${checks:+ }${red:1}${red:+ }${broken:1}"
       [ -z "$missing" ] || error 'Not run' "${missing:1}"
       [ -n "$checks$red$broken$missing" ] || echo 'PASSED: every check and test step.'
       return 0

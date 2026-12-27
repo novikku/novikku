@@ -116,7 +116,7 @@ jobs:
               process.exit(1);
             });
           " || {
-            echo "::error title=Missing tool::the headless Chromium of Playwright $(node -p "require('@playwright/test/package.json').version") does not start on the runner. A job does not download it; see docs/novikku/mac-runner.md"
+            echo "::error title=Missing tool::Missing tool: the headless Chromium of Playwright $(node -p "require('@playwright/test/package.json').version") does not start on the runner. A job does not download it; see docs/novikku/mac-runner.md"
             exit 1
           }
 

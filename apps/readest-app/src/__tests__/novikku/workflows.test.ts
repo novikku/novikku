@@ -1503,7 +1503,7 @@ describe.skipIf(process.platform === 'win32')('the script of the Mac', () => {
 
   it('fails a red branch on which no test fails', () => {
     const { status, stdout } = verdict('try/x-red', {});
-    expect(stdout).toMatch(/::error title=Not red::.*no test failed/);
+    expect(stdout).toMatch(/::error title=Not red::Not red: .*no test failed/);
     expect(status).toBe(1);
   });
 
@@ -1514,7 +1514,9 @@ describe.skipIf(process.platform === 'win32')('the script of the Mac', () => {
   ])('says apart that %s failed on a red branch', (check, more) => {
     const { status, stdout } = verdict('try/x-red', { [check]: 'failure', ...more });
     expect(stdout).toMatch(
-      new RegExp(`::error title=Not the expected red::${check} failed.*does not count`),
+      new RegExp(
+        `::error title=Not the expected red::Not the expected red: ${check} failed.*does not count`,
+      ),
     );
     expect(status).toBe(1);
   });
@@ -1525,14 +1527,14 @@ describe.skipIf(process.platform === 'win32')('the script of the Mac', () => {
       { rust: 'failure' },
       { rust: 'error: could not compile `Readest`\n' },
     );
-    expect(stdout).toMatch(/::error title=No failing test::rust failed/);
+    expect(stdout).toMatch(/::error title=No failing test::No failing test: rust failed/);
     expect(stdout).not.toContain('EXPECTED RED');
     expect(status).toBe(1);
   });
 
   it('says which tests did not run on a red branch', () => {
     const { status, stdout } = verdict('try/x-red', { unit: 'failure', e2e: 'skipped' });
-    expect(stdout).toMatch(/::error title=Not run::e2e/);
+    expect(stdout).toMatch(/::error title=Not run::Not run: e2e/);
     expect(status).toBe(1);
   });
 
@@ -1542,7 +1544,7 @@ describe.skipIf(process.platform === 'win32')('the script of the Mac', () => {
     expect(green.stdout).toContain('PASSED');
     expect(green.status).toBe(0);
     const red = verdict('try/x-redo', { unit: 'failure' });
-    expect(red.stdout).toMatch(/::error title=Failed::unit/);
+    expect(red.stdout).toMatch(/::error title=Failed::Failed: unit/);
     expect(red.stdout).not.toContain('EXPECTED RED');
   });
 
@@ -1554,9 +1556,9 @@ describe.skipIf(process.platform === 'win32')('the script of the Mac', () => {
       [join(GITHUB, MAC_SCRIPT), 'tools', 'aarch64-apple-darwin'],
       { encoding: 'utf8', env: { PATH: bin } as unknown as NodeJS.ProcessEnv },
     );
-    expect(stdout).toMatch(/::cargo is not on the runner\. Wanted: Rust stable, 1\.\d+ or newer/);
+    expect(stdout).toMatch(/: cargo is not on the runner\. Wanted: Rust stable, 1\.\d+ or newer/);
     for (const tool of ['git', 'cargo', 'rustfmt', 'clippy', 'xcodebuild'])
-      expect(stdout).toMatch(new RegExp(`::error title=Missing tool::${tool}\\b`));
+      expect(stdout).toMatch(new RegExp(`::error title=Missing tool::Missing tool: ${tool}\\b`));
     expect(status).toBe(1);
   });
 
