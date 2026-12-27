@@ -277,4 +277,18 @@ describe('the language of a looked-up word', () => {
     await pronounceWord('hello', 'en-GB', {});
     expect(parseSSMLMarks(h.speech.ssml, h.speech.lang).marks[0]?.language).toBe('en');
   });
+
+  // A book can declare several languages, and the popup passes them as they are.
+  it.each([
+    [['en', 'fr'], 'en'],
+    [['zh-TW', 'en'], 'zh-tw'],
+    [[], 'en'],
+  ])('speaks a book tagged %j with its first language', async (tags, language) => {
+    const onStatus = vi.fn();
+    const lang = tags as unknown as string;
+    await expect(pronounceWord('hello', lang, {}, onStatus)).resolves.toBeUndefined();
+    expect(onStatus).toHaveBeenLastCalledWith('ended');
+    expect(h.speech.lang).toBe(language);
+    expect(h.online).not.toHaveBeenCalled();
+  });
 });

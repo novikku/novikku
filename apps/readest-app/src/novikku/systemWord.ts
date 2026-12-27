@@ -4,7 +4,7 @@ import { WebSpeechClient } from '@/services/tts/WebSpeechClient';
 import type { AppService } from '@/types/system';
 import { code6392to6391, isValidLang } from '@/utils/lang';
 import { genSSMLRaw } from '@/utils/ssml';
-import { systemVoiceFor } from './systemVoice';
+import { firstLanguageTag, systemVoiceFor } from './systemVoice';
 
 /**
  * A looked-up word in a system voice. A running Read Aloud on a system engine
@@ -58,13 +58,13 @@ const holdReading = () => {
 
 export const speakSystemWord = async (
   word: string,
-  lang: string,
+  lang: string | string[],
   appService: AppService | null | undefined,
   emit: (status: 'playing' | 'ended' | 'error') => void,
 ): Promise<void> => {
   // A book's tag as written, its region kept for the voice: `eng` is `en`, and
   // `English` or `und` read as English.
-  const tag = lang.toLowerCase();
+  const tag = firstLanguageTag(lang).toLowerCase();
   const language = isValidLang(tag) ? code6392to6391(tag) || tag : 'en';
   const speech = new AbortController();
   speaking = speech;

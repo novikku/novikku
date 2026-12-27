@@ -19,8 +19,15 @@ export const isSystemClient = (client: TTSClient) =>
 export const systemDefault = (started: TTSClient[], webSpeech: TTSClient): TTSClient | undefined =>
   ONLINE_VOICE_BY_DEFAULT ? undefined : (started.find(isSystemClient) ?? webSpeech);
 
-export const onlineVoiceChosen = (lang: string) =>
-  ONLINE_VOICE_BY_DEFAULT || TTSUtils.getPreferredClient(lang) === 'edge-tts';
+/**
+ * The first of a book's language tags, or '' for none: the dictionary popup
+ * passes the book's `language` as declared, which may be a list.
+ */
+export const firstLanguageTag = (lang: string | string[]) =>
+  (Array.isArray(lang) ? lang[0] : lang) ?? '';
+
+export const onlineVoiceChosen = (lang: string | string[]) =>
+  ONLINE_VOICE_BY_DEFAULT || TTSUtils.getPreferredClient(firstLanguageTag(lang)) === 'edge-tts';
 
 // Tags of one spoken language, where a voice of any reads the others: Norwegian
 // and its two written forms, Tagalog and Filipino. The start check and the
