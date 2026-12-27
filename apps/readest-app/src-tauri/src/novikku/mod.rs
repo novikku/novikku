@@ -25,6 +25,8 @@ pub mod public_address;
 pub mod release_index;
 #[cfg(nvk_updater)]
 pub mod updater;
+#[cfg(desktop)]
+pub mod web_address;
 
 /// Called once, before a window exists. The app starts without its updater rather than
 /// not at all.
