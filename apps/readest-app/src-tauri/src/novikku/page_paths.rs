@@ -25,7 +25,7 @@ use tauri_plugin_native_bridge::{
 use tauri_plugin_native_tts::{PlayoutControlRequest, UpdateMediaLibraryRequest};
 use tauri_plugin_turso::LoadOptions;
 
-use super::path_check::{is_forbidden, readable};
+use super::path_check::{is_forbidden, is_test_sandbox, readable};
 use crate::transfer_file::{ensure_path_allowed, resolve_request, Error};
 
 /// A command that this file doesn't know may take a path, so the plugin doesn't get it. A
@@ -117,9 +117,11 @@ fn argument<T: DeserializeOwned>(arguments: &Value, name: &str) -> Result<T, Str
     serde_json::from_value(value).map_err(|error| format!("invalid {name}: {error}"))
 }
 
-fn writable<R: Runtime>(app: &AppHandle<R>, path: &str) -> Result<(), String> {
-    let allowed = ensure_path_allowed(app, path);
-    allowed.map(|_| ()).map_err(|error| error.to_string())
+pub(super) fn writable<R: Runtime>(app: &AppHandle<R>, path: &str) -> Result<(), String> {
+    match ensure_path_allowed(app, path) {
+        Err(_) if is_test_sandbox(app, path, cfg!(feature = "webdriver")) => Ok(()),
+        allowed => allowed.map(|_| ()).map_err(|error| error.to_string()),
+    }
 }
 
 fn check_database<R: Runtime>(

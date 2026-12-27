@@ -283,6 +283,63 @@ describe('switched-off jobs', () => {
   });
 });
 
+// A build with the feature `webdriver` lets a local page call the app's commands, and opens
+// the folders of the tests (src-tauri/capabilities-extra/webdriver.json).
+const TEST_BUILD =
+  /webdriver|--all-features|\btauri:(build|dev):test\b|\btest-tauri\b|\btest:(pr:)?tauri\b|\btest:all\b/;
+const TEST_LANE = ['pull-request.yml build_tauri_app'];
+const testBuilds = (all: Workflows) =>
+  Object.entries(all).flatMap(([file, workflow]) =>
+    jobsOf(workflow)
+      .filter(([, job]) => {
+        const steps = stepsOf(job).map((step) =>
+          typeof step['run'] === 'string' ? { ...step, run: code(step['run']) } : step,
+        );
+        return TEST_BUILD.test(JSON.stringify([{ ...job, steps }, workflow['env']]));
+      })
+      .map(([id]) => `${file} ${id}`),
+  );
+
+describe('the build for the WebDriver tests', () => {
+  it('is made by the job of these tests alone', () => {
+    expect(testBuilds(workflows)).toEqual(TEST_LANE);
+  });
+
+  it.each([
+    'pnpm tauri build --features webdriver',
+    'cargo build --all-features',
+    'pnpm tauri:build:test',
+    'bash scripts/test-tauri.sh',
+  ])('is seen in a job that runs %s', (run) => {
+    const job = { steps: [{ run }] };
+    const all = { ...workflows, 'nvk-builds.yml': { jobs: { macos: job } } } as Workflows;
+    expect(testBuilds(all)).toContain('nvk-builds.yml macos');
+  });
+
+  it('is made by no script or setting of ours', () => {
+    const scriptsDir = join(APP_ROOT, 'scripts');
+    const ours = readdirSync(scriptsDir).filter((name) => name.startsWith('nvk-'));
+    expect(ours.length).toBeGreaterThan(5);
+    const tauriDir = join(APP_ROOT, 'src-tauri');
+    const settings = readdirSync(tauriDir).filter((name) => /^tauri\..*conf\.json$/.test(name));
+    expect(settings).toContain('tauri.novikku.conf.json');
+    const files = [
+      ...ours.map((name) => join(scriptsDir, name)),
+      ...settings.map((name) => join(tauriDir, name)),
+    ];
+    expect(files.filter((file) => TEST_BUILD.test(readFileSync(file, 'utf8')))).toEqual([]);
+    const cargo = readFileSync(join(tauriDir, 'Cargo.toml'), 'utf8');
+    expect(cargo.match(/^default = .*$/m)?.[0]).not.toContain('webdriver');
+    const { scripts: commands } = JSON.parse(
+      readFileSync(join(APP_ROOT, 'package.json'), 'utf8'),
+    ) as { scripts: Record<string, string> };
+    const names = Object.keys(commands).filter((name) => TEST_BUILD.test(commands[name]!));
+    expect(names.sort()).toEqual(
+      ['tauri:build:test', 'tauri:dev:test', 'test:all', 'test:pr:tauri', 'test:tauri'].sort(),
+    );
+  });
+});
+
 describe('secrets reach a script by its environment', () => {
   it('and are never written into it, not even into its comments', () => {
     expect(interpolated(workflows)).toEqual([]);
