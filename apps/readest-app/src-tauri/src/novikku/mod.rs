@@ -12,6 +12,7 @@ pub mod backup_entries;
 pub mod install;
 #[cfg(any(desktop, target_os = "ios"))]
 pub mod log_link;
+pub mod page_paths;
 pub mod path_check;
 #[cfg(nvk_updater)]
 mod platform;
