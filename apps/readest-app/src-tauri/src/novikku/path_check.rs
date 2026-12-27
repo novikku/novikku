@@ -17,12 +17,20 @@ use crate::transfer_file::{ensure_path_allowed, resolve_request};
 /// names that start with a dot on macOS and Linux. That is right for what is allowed: here
 /// it would open such a name in a folder that is closed.
 pub fn is_forbidden(scope: &Scope, path: &Path) -> bool {
-    scope.is_forbidden(path) || closed_folders(scope).any(|folder| folder.matches_path(path))
+    scope.is_forbidden(path) || closed_folders(scope).any(|folder| is_below(&folder, path))
 }
 
 fn closed_folders(scope: &Scope) -> impl Iterator<Item = Pattern> {
     let patterns = scope.forbidden_patterns().into_iter();
     patterns.filter(|pattern| pattern.as_str().ends_with("**"))
+}
+
+/// In any case where the volume mostly takes `A` for `a`. The default options are that.
+fn is_below(folder: &Pattern, path: &Path) -> bool {
+    match cfg!(any(target_os = "macos", target_os = "ios", windows)) {
+        true => folder.matches_path_with(path, Default::default()),
+        false => folder.matches_path(path),
+    }
 }
 
 /// The files found below `root`, a real path that the page calls `requested`, without
@@ -37,7 +45,7 @@ pub fn without_closed<R: Runtime>(
     files.retain(|file| {
         let below = Path::new(&file.path).strip_prefix(requested);
         let real = below.map(|below| Path::new(root).join(below));
-        real.is_ok_and(|real| !closed.iter().any(|folder| folder.matches_path(&real)))
+        real.is_ok_and(|real| !closed.iter().any(|folder| is_below(folder, &real)))
     });
     files
 }
@@ -252,6 +260,18 @@ mod tests {
         // Elsewhere the app's commands may use such names, as before.
         assert!(allowed("picked/Readest/Books/.new"));
         assert!(allowed("storage/.new"));
+    }
+
+    #[cfg(any(target_os = "macos", windows))]
+    #[test]
+    fn a_folder_that_is_not_there_yet_is_closed_in_any_case() {
+        let (computer, app) = Computer::new();
+        let later = computer.path("picked/Readest/Later.app");
+        app.fs_scope().forbid_directory(later, true).unwrap();
+        for name in ["Later.app/.a", "LATER.app/a", "LATER.app/.a"] {
+            let path = computer.path(&format!("picked/Readest/{name}"));
+            assert!(ensure_path_allowed(app.handle(), &path).is_err(), "{name}");
+        }
     }
 
     #[test]
