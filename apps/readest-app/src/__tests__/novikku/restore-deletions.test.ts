@@ -3,7 +3,15 @@ import { FileSyncEngine } from '@/services/sync/file/engine';
 import type { LocalStore } from '@/services/sync/file/localStore';
 import type { FileSyncProvider } from '@/services/sync/file/provider';
 import type { Book } from '@/types/book';
-import { bookRow, HASH, type Loose, OTHER_HASH, restoreLibrary } from './restoreHarness';
+import {
+  bookRow,
+  device,
+  HASH,
+  type Loose,
+  OTHER_HASH,
+  restoreLibrary,
+  restoreSettings,
+} from './restoreHarness';
 
 /** P0-25: a restore brings books, and never a deletion. */
 
@@ -110,4 +118,123 @@ describe('a request to remove a book from the provider', () => {
     expect(saved).toHaveLength(2);
     for (const row of saved) expect(row.fileSyncDeletionRequestedAt).toBeUndefined();
   });
+});
+
+const NEWER = AGO;
+const OLDER = 3;
+/** When the backup's mark was set; the device's item is dated 5. */
+const MARKS: [string, number][] = [
+  ['newer', NEWER],
+  ['older', OLDER],
+];
+const gone = (item: Loose, at: number) => ({
+  ...item,
+  name: 'Theirs',
+  updatedAt: at,
+  deletedAt: at,
+});
+
+describe.each(MARKS)('a deletion in a book config that is %s than the device’s item', (_l, at) => {
+  const path = `${HASH}/config.json`;
+  const note = { id: 'n', type: 'annotation', cfi: 'c', note: 'mine', updatedAt: 5 };
+  const rule = { id: 'r', scope: 'book', pattern: 'a', replacement: 'b', updatedAt: 5 };
+  const configOf = (page: number, notes: Loose[], rules: Loose[]) =>
+    JSON.stringify({
+      progress: [page, 10],
+      updatedAt: 5,
+      booknotes: notes,
+      viewSettings: { proofreadRules: rules },
+    });
+  // Read further than the device, so that its view settings are the ones taken.
+  const backup = {
+    [path]: configOf(
+      9,
+      [gone(note, at), gone({ ...note, id: 'unknown' }, at), { ...note, id: 'theirs' }],
+      [gone(rule, at), gone({ ...rule, id: 'unknown' }, at), { ...rule, id: 'theirs' }],
+    ),
+  };
+
+  it('leaves the notes and rules of a known book as they are', async () => {
+    const { config } = await restoreLibrary([bookRow(HASH)], backup, {
+      books: [bookRow(HASH)],
+      files: { [path]: configOf(1, [note], [rule]) },
+    });
+    expect(config().booknotes).toEqual([note, { ...note, id: 'theirs' }]);
+    expect(config().viewSettings.proofreadRules).toEqual([rule, { ...rule, id: 'theirs' }]);
+  });
+
+  it('is not recorded for a new book', async () => {
+    const { config } = await restoreLibrary([bookRow(HASH)], backup);
+    expect(config().booknotes).toEqual([{ ...note, id: 'theirs' }]);
+    expect(config().viewSettings.proofreadRules).toEqual([{ ...rule, id: 'theirs' }]);
+  });
+
+  it('finds a rule of the device that has no id', async () => {
+    const { id: _id, ...plain } = rule;
+    const { config } = await restoreLibrary(
+      [bookRow(HASH)],
+      { [path]: configOf(9, [], [gone(plain, at)]) },
+      { books: [bookRow(HASH)], files: { [path]: configOf(1, [], [plain]) } },
+    );
+    expect(config().viewSettings.proofreadRules).toEqual([plain]);
+  });
+});
+
+describe.each(MARKS)('a deletion in the settings that is %s than the device’s entry', (_l, at) => {
+  it.each<[string, Loose, string?]>([
+    ['opdsCatalogs', { url: 'https://opds.home.example/feed' }],
+    ['absServers', { url: 'https://abs.home.example', accessToken: 'made-up' }],
+    ['customTranslators', { type: 'openai-compatible', baseUrl: 'https://llm.home.example' }],
+    ['customTTSServices', { baseUrl: 'https://voice.home.example' }],
+    ['translationPrompts', { systemPrompt: 'Translate.' }],
+    ['webSearches', { urlTemplate: 'https://search.home.example/%WORD%' }, 'dictionarySettings'],
+    ['proofreadRules', { pattern: 'a', replacement: 'b', isRegex: false }, 'globalViewSettings'],
+    ['proofreadRules', { pattern: 'a+', replacement: 'b', isRegex: true }, 'globalViewSettings'],
+    ['customFonts', { path: 'mine/a.ttf', bundleDir: 'mine' }],
+  ])('leaves %s as they are', async (key, fields, parent) => {
+    const entry = (id: string, over: Loose = {}): Loose => ({
+      ...fields,
+      id,
+      name: 'Mine',
+      updatedAt: 5,
+      ...over,
+    });
+    const own = [entry('live'), entry('deleted', { deletedAt: 4 })];
+    const wrap = (list: Loose[]) => (parent ? { [parent]: { [key]: list } } : { [key]: list });
+    const base = device() as unknown as Record<string, Loose>;
+    const current = device(parent ? { [parent]: { ...base[parent], [key]: own } } : { [key]: own });
+    const saved = await restoreSettings(
+      current,
+      wrap([gone(own[0]!, at), gone(own[1]!, at), gone(entry('unknown'), at)]),
+    );
+    const from = (parent ? saved[parent as keyof typeof saved] : saved) as Loose;
+    expect(from[key]).toEqual(own);
+  });
+});
+
+it('keeps a pattern rule of the device that was deleted once and added again', async () => {
+  const rule = (id: string, over: Loose = {}) => ({ id, pattern: 'a+', isRegex: true, ...over });
+  const own = [rule('first', { deletedAt: 4 }), rule('again')];
+  const view = device().globalViewSettings;
+  const saved = await restoreSettings(
+    device({ globalViewSettings: { ...view, proofreadRules: own } }),
+    { globalViewSettings: { proofreadRules: [rule('again', { name: 'Theirs' })] } },
+  );
+  expect(saved.globalViewSettings.proofreadRules).toEqual([rule('again')]);
+});
+
+it('takes a live entry of the backup over a deleted one of the same id', async () => {
+  const mine = { id: 'p', name: 'Mine', systemPrompt: 'x' };
+  const saved = await restoreSettings(device({ translationPrompts: [mine] }), {
+    translationPrompts: [gone(mine, NEWER), { ...mine, name: 'Theirs' }],
+  });
+  expect(saved.translationPrompts).toEqual([{ ...mine, name: 'Theirs' }]);
+});
+
+it('finds an entry that the device has under another id by its content', async () => {
+  const mine = { id: '1', name: 'Mine', url: 'https://opds.home.example', contentId: 'same' };
+  const saved = await restoreSettings(device({ opdsCatalogs: [mine] }), {
+    opdsCatalogs: [gone({ ...mine, id: '2' }, NEWER)],
+  });
+  expect(saved.opdsCatalogs).toEqual([mine]);
 });

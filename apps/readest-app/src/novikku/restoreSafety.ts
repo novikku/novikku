@@ -25,7 +25,7 @@ const FILE_LISTS = [
 /** Set while the app runs, never saved; each would be used as an address. */
 const RUNTIME_FIELDS = ['blobUrl', 'url', 'loaded', 'error'];
 
-/** A sync compares them. A deletion is never taken, so its date needs no cap. */
+/** A sync compares them. An entry marked deleted never gets here (`withoutDeletions`). */
 const FILE_DATES = ['addedAt', 'downloadedAt'];
 
 /** A plain name, also once its percent escapes are read, as iOS reads them. */
@@ -81,7 +81,6 @@ const safeFiles = (
     if (!isObject(entry)) return [];
     if (unchanged.has(JSON.stringify(entry))) return [entry];
     const safe =
-      !entry['deletedAt'] &&
       isValid(entry) &&
       staysInItsFolder(entry, needed) &&
       (entry['bundleDir'] === undefined ||

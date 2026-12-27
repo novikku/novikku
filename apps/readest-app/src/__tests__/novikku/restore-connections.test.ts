@@ -379,7 +379,7 @@ describe('every kind of connection', () => {
     expect(unread).toEqual([]);
   });
 
-  // A deleted entry is restored only for a connection the device knows.
+  // A restore never deletes: a deleted entry is not taken, and raises no question.
   it('drops a deleted entry that names a server the device never had', async () => {
     const mine = { id: '1', name: 'Mine', url: 'https://abs.home.example', accessToken: 'mine' };
     const own = device({ absServers: [mine] });
@@ -391,11 +391,14 @@ describe('every kind of connection', () => {
     expect(saved.absServers).toEqual([mine]);
   });
 
-  it('keeps the deletion of an entry the device has', async () => {
+  it('does not take the deletion of an entry the device has', async () => {
     const mine = { id: '1', name: 'Mine', url: 'https://abs.home.example', accessToken: 'mine' };
     const gone = { ...mine, deletedAt: 5 };
-    const { saved } = await restore(device({ absServers: [mine] }), { absServers: [gone] });
-    expect(saved.absServers).toEqual([gone]);
+    const confirm = vi.fn(declineAll);
+    const own = device({ absServers: [mine] });
+    const { saved } = await restore(own, { absServers: [gone] }, confirm);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(saved.absServers).toEqual([mine]);
   });
 
   it('keeps the device lists, and adds only the approved entries', () => {

@@ -22,6 +22,8 @@ import {
   type LeftOut,
   type Loose,
   putBack,
+  ruleKey,
+  withoutDeletions,
 } from './restoreValues';
 import type { RunControl } from './runControl';
 import { dropWrongViewTypes } from './settingsTypes';
@@ -174,7 +176,7 @@ const cleanViewSettings = (
       if (isObject(rule)) capDates(rule, ITEM_DATES);
     }
     view['proofreadRules'] = keepPlainRules(
-      view['proofreadRules'],
+      withoutDeletions(view['proofreadRules'], device['proofreadRules'], ruleKey),
       device['proofreadRules'],
       leftOut,
     );
@@ -196,8 +198,8 @@ const cleanViewSettings = (
   return view;
 };
 
-/** The dates of a note, and of a proofreading rule. */
-const ITEM_DATES = ['createdAt', 'updatedAt', 'deletedAt'];
+/** The dates of a note, and of a proofreading rule. A deletion is not taken. */
+const ITEM_DATES = ['createdAt', 'updatedAt'];
 
 /** The clock of the reading position, and what a sync has already passed. */
 const CONFIG_DATES = [
@@ -209,9 +211,10 @@ const CONFIG_DATES = [
 ];
 
 /** A note's colour and style are written into a style sheet. */
-const cleanNotes = (notes: unknown) => {
+const cleanNotes = (notes: unknown, own: unknown) => {
   if (!Array.isArray(notes)) return undefined;
-  return notes.filter(isObject).map((note) => {
+  const taken = withoutDeletions(notes, own) as unknown[];
+  return taken.filter(isObject).map((note) => {
     const clean = { ...note };
     if (clean['color'] !== undefined && !isPlainColour(clean['color'])) delete clean['color'];
     if (clean['style'] !== undefined && !isPlainName(clean['style'])) delete clean['style'];
@@ -278,7 +281,7 @@ export function cleanBookConfig(
     else config[key] = value;
   };
   set('viewSettings', cleanViewSettings(config['viewSettings'], own.viewSettings, leftOut, styles));
-  set('booknotes', cleanNotes(config['booknotes']));
+  set('booknotes', cleanNotes(config['booknotes'], own.booknotes));
   capDates(config, CONFIG_DATES);
   if (config['audiobook'] !== undefined && !same(config['audiobook'], own.audiobook)) {
     if (!isOwnAudiobook(config['audiobook'], hash)) set('audiobook', own.audiobook);

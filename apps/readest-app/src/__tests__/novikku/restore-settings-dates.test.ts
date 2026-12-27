@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HlcGenerator, hlcPack } from '@/libs/crdt';
+import {
+  createBookshelfOrderRows,
+  readBookshelfItemOrders,
+} from '@/services/bookshelves/orderRecords';
 import { applyBookshelfDraft, readBookshelves } from '@/services/bookshelves/state';
 import { repairSettings } from '@/novikku/settingsTypes';
 import type { BookshelfDefinition, BookshelfReplicaRow } from '@/types/bookshelf';
@@ -9,7 +13,7 @@ import { device, type Loose, restoreSettings } from './restoreHarness';
 /** P0-25: the dates and stamps that a backup's settings may bring. */
 
 const NOW = Date.UTC(2026, 11, 27);
-const FUTURE = NOW + 1000;
+const FUTURE = NOW + 3600_000;
 
 beforeEach(() => void vi.useFakeTimers({ now: NOW, toFake: ['Date'] }));
 afterEach(() => void vi.useRealTimers());
@@ -80,6 +84,39 @@ describe('the bookshelves of a backup', () => {
   ])('are merged when stamped %s', async (_label, t) => {
     expect(nameOf(await restoreSettings(mine(), settingsWith(shelf('Theirs', t))))).toBe('Theirs');
     expect(nameOf(await restoreSettings(device(), settingsWith(shelf('New', t))))).toBe('New');
+  });
+
+  it.each([
+    ['later', stamp(NOW - 1)],
+    ['earlier', stamp(NOW - 9000)],
+  ])('delete no shelf of the device, by a stamp %s than its own', async (_label, t) => {
+    const row = shelf('Theirs', t, { deleted_at_ts: t });
+    const saved = await restoreSettings(mine(), settingsWith(row));
+    expect(saved.bookshelves!.rows[ID]).toEqual(mine().bookshelves!.rows[ID]);
+    const fresh = await restoreSettings(device(), settingsWith(row));
+    expect(fresh.bookshelves?.rows[ID]).toBeUndefined();
+  });
+
+  it.each([
+    ['later than the restore is that of the restore', FUTURE, NOW],
+    ['in the past stays', NOW - 5, NOW - 5],
+  ])('have an item order whose date %s', async (_label, orderedAt, expected) => {
+    let t = 0;
+    const next = () => stamp(NOW - 100, t++);
+    const ids = Array.from({ length: 300 }, (_, i) => `${i}`);
+    const clock = { userId: '', deviceId: 'x', next };
+    const rows = createBookshelfOrderRows(ID, 'none:', ids, clock, orderedAt);
+    expect(rows.length).toBeGreaterThan(1);
+    // The clock moves on while the rows are read.
+    let reads = 0;
+    vi.spyOn(Date, 'now').mockImplementation(() => NOW + reads++);
+    const saved = await restoreSettings(device(), {
+      bookshelves: { rows: Object.fromEntries(rows.map((row) => [row.replica_id, row])) },
+    });
+    const { orders, updatedAt } = readBookshelfItemOrders(Object.values(saved.bookshelves!.rows));
+    expect(orders[ID]!['none:']).toEqual(ids);
+    expect(updatedAt[ID]!['none:']! - expected).toBeLessThan(1000);
+    vi.mocked(Date.now).mockRestore();
   });
 
   it('are the only ones held to this: the device’s own load as they are', () => {

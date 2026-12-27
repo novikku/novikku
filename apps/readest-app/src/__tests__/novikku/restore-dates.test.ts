@@ -18,7 +18,7 @@ const CONFIG_DATES = [
   'lastPushedAtConfig',
   'lastPushedAtNotes',
 ];
-const ITEM_DATES = ['createdAt', 'updatedAt', 'deletedAt'];
+const ITEM_DATES = ['createdAt', 'updatedAt'];
 const ROW_DATES = [
   'createdAt',
   'updatedAt',
