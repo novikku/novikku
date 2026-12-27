@@ -76,5 +76,7 @@
   "This backup could not be read. Make sure its file is still there, then try again.": "இந்தக் காப்புப்பிரதியைப் படிக்க முடியவில்லை. அதன் கோப்பு இன்னும் உள்ளதா எனச் சரிபார்த்து, மீண்டும் முயலவும்.",
   "Not restored because they could not be read from the backup: {{files}}": "காப்புப்பிரதியிலிருந்து படிக்க முடியாததால் மீட்டமைக்கப்படவில்லை: {{files}}",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "சில கோப்புகளைக் காப்புப்பிரதியிலிருந்து படிக்க முடியாததால் {{count}} புத்தகங்களை முழுமையாக மீட்டமைக்க முடியவில்லை.",
-  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "சில கோப்புகளைக் காப்புப்பிரதியிலிருந்து படிக்க முடியாததால் {{count}} புத்தகங்களை முழுமையாக மீட்டமைக்க முடியவில்லை."
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "சில கோப்புகளைக் காப்புப்பிரதியிலிருந்து படிக்க முடியாததால் {{count}} புத்தகங்களை முழுமையாக மீட்டமைக்க முடியவில்லை.",
+  "This device has no voice for this book's language. Choose another voice in Settings → TTS.": "இந்தச் சாதனத்தில் இந்தப் புத்தகத்தின் மொழிக்கான குரல் இல்லை. அமைப்புகள் → உரை வாசிப்பு என்பதில் வேறு குரலைத் தேர்ந்தெடுக்கவும்.",
+  "Offline audio uses an online voice. Choose one in Settings → TTS first.": "ஆஃப்லைன் ஒலி ஓர் இணையவழிக் குரலைப் பயன்படுத்துகிறது. முதலில் அமைப்புகள் → உரை வாசிப்பு என்பதில் ஒன்றைத் தேர்ந்தெடுக்கவும்."
 }

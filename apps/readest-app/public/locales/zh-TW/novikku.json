@@ -71,5 +71,7 @@
   "Available": "可用",
   "This backup could not be read. Make sure its file is still there, then try again.": "無法讀取此備份。請確認備份檔案仍然存在，然後再試一次。",
   "Not restored because they could not be read from the backup: {{files}}": "下列檔案無法從備份中讀取，未還原：{{files}}",
-  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "有 {{count}} 本書的部分檔案無法從備份中讀取，未能完整還原。"
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "有 {{count}} 本書的部分檔案無法從備份中讀取，未能完整還原。",
+  "This device has no voice for this book's language. Choose another voice in Settings → TTS.": "本裝置沒有本書語言的語音。請在「設定 → 語音朗讀」中選擇其他語音。",
+  "Offline audio uses an online voice. Choose one in Settings → TTS first.": "離線音訊使用線上語音。請先在「設定 → 語音朗讀」中選擇一個。"
 }

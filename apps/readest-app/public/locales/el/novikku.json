@@ -76,5 +76,7 @@
   "This backup could not be read. Make sure its file is still there, then try again.": "Δεν ήταν δυνατή η ανάγνωση αυτού του αντιγράφου. Βεβαιωθείτε ότι το αρχείο του υπάρχει ακόμη και δοκιμάστε ξανά.",
   "Not restored because they could not be read from the backup: {{files}}": "Δεν επαναφέρθηκαν επειδή δεν ήταν δυνατή η ανάγνωσή τους από το αντίγραφο: {{files}}",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}} βιβλίο δεν επαναφέρθηκε πλήρως επειδή ορισμένα αρχεία του δεν ήταν δυνατό να διαβαστούν από το αντίγραφο.",
-  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} βιβλία δεν επαναφέρθηκαν πλήρως επειδή ορισμένα αρχεία τους δεν ήταν δυνατό να διαβαστούν από το αντίγραφο."
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} βιβλία δεν επαναφέρθηκαν πλήρως επειδή ορισμένα αρχεία τους δεν ήταν δυνατό να διαβαστούν από το αντίγραφο.",
+  "This device has no voice for this book's language. Choose another voice in Settings → TTS.": "Αυτή η συσκευή δεν έχει φωνή για τη γλώσσα του βιβλίου. Επιλέξτε άλλη φωνή στις Ρυθμίσεις → Εκφώνηση.",
+  "Offline audio uses an online voice. Choose one in Settings → TTS first.": "Ο ήχος εκτός σύνδεσης χρησιμοποιεί διαδικτυακή φωνή. Επιλέξτε πρώτα μία στις Ρυθμίσεις → Εκφώνηση."
 }

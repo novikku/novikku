@@ -8,6 +8,9 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { openLibraryAudio } from '@/services/tts/libraryAudio';
 import { useSettingsStore } from '@/store/settingsStore';
 import type { Book } from '@/types/book';
+import { useNvkTranslation } from '@/novikku/i18n';
+import { isNoOnlineVoiceChosen } from '@/novikku/systemVoice';
+import { CHOOSE_ONLINE_VOICE } from '@/novikku/voiceLabel';
 
 const BookChapters = ({ book }: { book: Book }) => {
   const _ = useTranslation();
@@ -16,6 +19,10 @@ const BookChapters = ({ book }: { book: Book }) => {
   const isEink = useSettingsStore((s) => s.settings.globalViewSettings.isEink);
   const [audio, setAudio] = useState<Awaited<ReturnType<typeof openLibraryAudio>> | null>(null);
   const [failed, setFailed] = useState(false);
+  // NVK -->
+  const _nvk = useNvkTranslation();
+  const [needsVoice, setNeedsVoice] = useState(false);
+  // NVK <--
   const getController = useCallback(() => audio?.controller ?? null, [audio]);
   // The manager keeps this controller attached while queued chapters finish.
   const downloads = useTTSDownloads(book.hash, getController, !!audio, false);
@@ -23,6 +30,9 @@ const BookChapters = ({ book }: { book: Book }) => {
   useEffect(() => {
     if (!appService) return;
     setFailed(false);
+    // NVK -->
+    setNeedsVoice(false);
+    // NVK <--
     setAudio(null);
     let cancelled = false;
     const opening = openLibraryAudio(appService, book, !!user?.id);
@@ -33,6 +43,9 @@ const BookChapters = ({ book }: { book: Book }) => {
       .catch((error) => {
         console.warn('Failed to load offline audio', error);
         if (!cancelled) setFailed(true);
+        // NVK -->
+        if (!cancelled) setNeedsVoice(isNoOnlineVoiceChosen(error));
+        // NVK <--
       });
     return () => {
       cancelled = true;
@@ -43,6 +56,9 @@ const BookChapters = ({ book }: { book: Book }) => {
     };
   }, [appService, book, user?.id]);
 
+  /* NVK --> */
+  if (needsVoice) return <p role='alert'>{_nvk(CHOOSE_ONLINE_VOICE)}</p>;
+  /* NVK <-- */
   if (failed) return <p role='alert'>{_('TTS not available for this page')}</p>;
   if (!audio) return <p role='status'>{_('Loading...')}</p>;
   const { provider, voice } = audio.speaker;

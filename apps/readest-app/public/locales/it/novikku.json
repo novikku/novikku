@@ -81,5 +81,7 @@
   "Not restored because they could not be read from the backup: {{files}}": "Non ripristinati perché non è stato possibile leggerli dal backup: {{files}}",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}} libro non è stato ripristinato del tutto perché non è stato possibile leggere alcuni dei suoi file dal backup.",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._many": "{{count}} libri non sono stati ripristinati del tutto perché non è stato possibile leggere alcuni dei loro file dal backup.",
-  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} libri non sono stati ripristinati del tutto perché non è stato possibile leggere alcuni dei loro file dal backup."
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} libri non sono stati ripristinati del tutto perché non è stato possibile leggere alcuni dei loro file dal backup.",
+  "This device has no voice for this book's language. Choose another voice in Settings → TTS.": "Questo dispositivo non ha voci per la lingua di questo libro. Scegli un'altra voce in Impostazioni → Sintesi vocale.",
+  "Offline audio uses an online voice. Choose one in Settings → TTS first.": "L'audio offline usa una voce online. Scegline prima una in Impostazioni → Sintesi vocale."
 }

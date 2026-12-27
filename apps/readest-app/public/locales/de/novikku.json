@@ -76,5 +76,7 @@
   "This backup could not be read. Make sure its file is still there, then try again.": "Diese Sicherung konnte nicht gelesen werden. Prüfe, ob die Datei noch vorhanden ist, und versuche es erneut.",
   "Not restored because they could not be read from the backup: {{files}}": "Nicht wiederhergestellt, weil sie nicht aus der Sicherung gelesen werden konnten: {{files}}",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}} Buch konnte nicht vollständig wiederhergestellt werden, weil einige seiner Dateien nicht aus der Sicherung gelesen werden konnten.",
-  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} Bücher konnten nicht vollständig wiederhergestellt werden, weil einige ihrer Dateien nicht aus der Sicherung gelesen werden konnten."
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} Bücher konnten nicht vollständig wiederhergestellt werden, weil einige ihrer Dateien nicht aus der Sicherung gelesen werden konnten.",
+  "This device has no voice for this book's language. Choose another voice in Settings → TTS.": "Dieses Gerät hat keine Stimme für die Sprache dieses Buches. Wählen Sie unter Einstellungen → Sprachausgabe eine andere Stimme.",
+  "Offline audio uses an online voice. Choose one in Settings → TTS first.": "Offline-Audio verwendet eine Online-Stimme. Wählen Sie zuerst unter Einstellungen → Sprachausgabe eine aus."
 }

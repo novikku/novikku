@@ -76,5 +76,7 @@
   "This backup could not be read. Make sure its file is still there, then try again.": "ამ სარეზერვო ასლის წაკითხვა ვერ მოხერხდა. დარწმუნდით, რომ მისი ფაილი ისევ ადგილზეა, და სცადეთ ხელახლა.",
   "Not restored because they could not be read from the backup: {{files}}": "არ აღდგა, რადგან სარეზერვო ასლიდან ვერ წაიკითხა: {{files}}",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}} წიგნი სრულად ვერ აღდგა, რადგან მათი ზოგიერთი ფაილი სარეზერვო ასლიდან ვერ წაიკითხა.",
-  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} წიგნი სრულად ვერ აღდგა, რადგან მათი ზოგიერთი ფაილი სარეზერვო ასლიდან ვერ წაიკითხა."
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} წიგნი სრულად ვერ აღდგა, რადგან მათი ზოგიერთი ფაილი სარეზერვო ასლიდან ვერ წაიკითხა.",
+  "This device has no voice for this book's language. Choose another voice in Settings → TTS.": "ამ მოწყობილობას ამ წიგნის ენისთვის ხმა არ აქვს. აირჩიეთ სხვა ხმა: პარამეტრები → TTS.",
+  "Offline audio uses an online voice. Choose one in Settings → TTS first.": "ხაზგარეშე აუდიო ონლაინ ხმას იყენებს. ჯერ აირჩიეთ ხმა: პარამეტრები → TTS."
 }
