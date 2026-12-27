@@ -1,0 +1,207 @@
+name: Mac runner
+
+# The checks, tests and macOS build on the Maintainer's own Mac, for a branch named
+# try/<task>. See docs/novikku/mac-runner.md.
+#
+# Never add pull_request or pull_request_target here. This repository is public, and this
+# runner must never run code from a fork: it is a real machine that keeps its state. Only
+# someone who can write to the repository can push a branch or start a run by hand.
+#
+# A branch named try/<task>-red is expected to fail. Every test step still runs, and the
+# verdict says if tests failed or something else did.
+on:
+  push:
+    branches: ['try/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-runner-${{ github.ref }}
+  cancel-in-progress: true
+
+# With `pipefail`, so that a failed test before `| tee` fails its step.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  mac:
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 120
+    steps:
+      # The log is public. No serial number, no name of the machine or the account, no
+      # environment; and the home folder and the account's name are masked in everything
+      # that follows.
+      - name: look at the machine
+        run: |
+          echo "::add-mask::$HOME"
+          echo "::add-mask::$(id -un)"
+          # The PATH of a service is short.
+          for dir in /opt/homebrew/bin "$HOME/.cargo/bin"; do
+            if [ -d "$dir" ]; then
+              echo "$dir" >> "$GITHUB_PATH"
+              PATH=$dir:$PATH
+            fi
+          done
+          sw_vers
+          echo "Model: $(sysctl -n hw.model), $(sysctl -n machdep.cpu.brand_string), $(sysctl -n hw.ncpu) cores"
+          echo "Memory: $(($(sysctl -n hw.memsize) / 1073741824)) GB"
+          echo "Free disk: $(df -h "$GITHUB_WORKSPACE" | awk 'NR == 2 { print $4 " of " $2 }')"
+          version() {
+            local said
+            said=$("$@" 2>&1) || said='not usable'
+            echo "$*: ${said%%$'\n'*}"
+          }
+          version git --version
+          version xcodebuild -version
+          version xcrun --sdk macosx --show-sdk-version
+          version clang --version
+          version rustc --version
+          version cargo --version
+          version cargo fmt --version
+          version cargo clippy --version
+          version node --version
+          version python3 --version
+          echo 'Playwright browsers:'
+          ls "$HOME/Library/Caches/ms-playwright" 2>/dev/null || echo none
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # It checks for Rust and Xcode first, and installs neither.
+      - name: install
+        id: install
+        uses: ./.github/actions/nvk-setup
+        with:
+          targets: aarch64-apple-darwin
+          cache-key: unused
+          cache: 'false'
+          preinstalled: 'true'
+
+      - name: check format
+        id: format
+        run: pnpm format:check
+
+      # `pnpm lint` compares Readest's files with the commit we are based on.
+      # The checkout has one commit only.
+      - name: lint
+        id: lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: apps/readest-app
+        run: |
+          git fetch --no-tags --depth=1 origin "$(node -p "require('./src/novikku/upstream.json').commit")"
+          pnpm lint
+
+      - name: unit tests
+        id: unit
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: apps/readest-app
+        run: pnpm test --run 2>&1 | tee "$RUNNER_TEMP/nvk-unit.log"
+
+      - name: look for the Playwright browser
+        id: chromium
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: apps/readest-app
+        run: |
+          node -e "
+            const { chromium } = require('@playwright/test');
+            chromium.launch().then(async (browser) => {
+              console.log('Chromium ' + browser.version());
+              await browser.close();
+            }).catch((error) => {
+              console.log(error.message);
+              process.exit(1);
+            });
+          " || {
+            echo "::error title=Missing tool::Missing tool: the headless Chromium of Playwright $(node -p "require('@playwright/test/package.json').version") does not start on the runner. A job does not download it; see docs/novikku/mac-runner.md"
+            exit 1
+          }
+
+      # Two of Readest's tests in the file left out fail on macOS and pass on Linux, where
+      # pull-request.yml still runs them. Remove the exclusion when P0-29 is done.
+      - name: browser tests
+        id: browser
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        working-directory: apps/readest-app
+        run: pnpm test:browser --exclude src/__tests__/utils/scrollable-display-math.browser.test.ts 2>&1 | tee "$RUNNER_TEMP/nvk-browser.log"
+
+      # The end-to-end tests run against it, as in pull-request.yml.
+      - name: build the web app
+        id: web
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        working-directory: apps/readest-app
+        run: pnpm build-web && pnpm check:all
+
+      - name: check that port 3000 is free
+        id: port
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/nvk-mac-runner.sh" port 3000
+
+      # `list` in place of the config's reporters: names and totals in the log, and no
+      # HTML report. Playwright starts the server and stops it.
+      # The pattern leaves out one file of Readest's, which fails on macOS and passes on Linux,
+      # where pull-request.yml still runs it. Remove it when P0-31 is done.
+      - name: end-to-end tests
+        id: e2e
+        if: ${{ !cancelled() && steps.port.outcome == 'success' }}
+        working-directory: apps/readest-app
+        run: pnpm test:e2e:web --reporter=list --grep-invert 'invariants/place\.spec\.ts' 2>&1 | tee "$RUNNER_TEMP/nvk-e2e.log"
+
+      - name: check the format of the Rust code
+        id: rustfmt
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: apps/readest-app
+        run: pnpm fmt:check
+
+      - name: lint the Rust code
+        id: clippy
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: apps/readest-app
+        run: pnpm clippy:check
+
+      - name: Rust tests
+        id: rust
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: apps/readest-app
+        run: pnpm test:rust 2>&1 | tee "$RUNNER_TEMP/nvk-rust.log"
+
+      # As the macos job of nvk-builds.yml, and only when nothing has failed. The web build
+      # above left files in the same folders.
+      - name: build the app bundle
+        id: app
+        run: |
+          cd apps/readest-app
+          rm -rf .next out
+          node scripts/nvk-build-env.mjs github -- pnpm tauri build --debug --target aarch64-apple-darwin --bundles app --no-sign --config src-tauri/nvk-unsigned.conf.json
+      - name: check the app bundle
+        id: appcheck
+        uses: ./.github/actions/nvk-check
+        with:
+          channel: github
+          app: ${{ github.workspace }}/target/aarch64-apple-darwin/debug/bundle/macos/Novikku.app
+
+      - name: verdict
+        if: ${{ !cancelled() }}
+        env:
+          format: ${{ steps.format.outcome }}
+          lint: ${{ steps.lint.outcome }}
+          rustfmt: ${{ steps.rustfmt.outcome }}
+          clippy: ${{ steps.clippy.outcome }}
+          unit: ${{ steps.unit.outcome }}
+          browser: ${{ steps.browser.outcome }}
+          e2e: ${{ steps.e2e.outcome }}
+          rust: ${{ steps.rust.outcome }}
+          app: ${{ steps.app.outcome }}
+          appcheck: ${{ steps.appcheck.outcome }}
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/nvk-mac-runner.sh" verdict
+
+      # Without the script the checkout failed, and nothing was started.
+      - name: clean up
+        if: always()
+        run: |
+          if [ -f "$GITHUB_WORKSPACE/.github/scripts/nvk-mac-runner.sh" ]; then
+            bash "$GITHUB_WORKSPACE/.github/scripts/nvk-mac-runner.sh" clean
+          fi

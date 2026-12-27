@@ -137,9 +137,24 @@ jobs:
   macos:
     needs: changes
     if: needs.changes.outputs.app == 'true'
-    runs-on: macos-latest
+    # Pull requests of this repository build on the Maintainer's Mac, a fork's on GitHub's.
+    # Those of a bot go to GitHub's too, Dependabot's among them: their branches are here, but
+    # they can bring third-party code with install scripts.
+    # This routes honest forks only: a fork can edit this file. What stops the others is the
+    # repository's setting that every outside contributor's run waits for approval. See
+    # docs/novikku/mac-runner.md.
+    runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type != 'Bot' && fromJSON('["self-hosted", "macOS", "ARM64"]') || 'macos-latest' }}
     timeout-minutes: 90
     steps:
+      # As the first step of mac-runner.yml: home folder and account name masked, PATH completed.
+      - name: ready our own Mac
+        if: runner.environment == 'self-hosted'
+        run: |
+          echo "::add-mask::$HOME"
+          echo "::add-mask::$(id -un)"
+          for dir in /opt/homebrew/bin "$HOME/.cargo/bin"; do
+            if [ -d "$dir" ]; then echo "$dir" >> "$GITHUB_PATH"; fi
+          done
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -147,6 +162,8 @@ jobs:
         with:
           targets: aarch64-apple-darwin
           cache-key: nvk-macos
+          cache: ${{ runner.environment != 'self-hosted' }}
+          preinstalled: ${{ runner.environment == 'self-hosted' }}
       - name: build the app bundle
         run: |
           cd apps/readest-app
@@ -157,9 +174,18 @@ jobs:
         with:
           channel: github
           app: ${{ github.workspace }}/target/aarch64-apple-darwin/debug/bundle/macos/Novikku.app
+      # A debug build holds the paths of the machine that made it, the home folder among them.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.environment != 'self-hosted'
         with:
           name: nvk-macos
           path: ${{ runner.temp }}/files/*
           if-no-files-found: error
           retention-days: 7
+      # Without the script the checkout failed, and nothing was started.
+      - name: clean up our own Mac
+        if: always() && runner.environment == 'self-hosted'
+        run: |
+          if [ -f "$GITHUB_WORKSPACE/.github/scripts/nvk-mac-runner.sh" ]; then
+            bash "$GITHUB_WORKSPACE/.github/scripts/nvk-mac-runner.sh" clean
+          fi

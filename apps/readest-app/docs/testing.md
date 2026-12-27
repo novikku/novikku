@@ -47,6 +47,12 @@ Use `pnpm test --run --maxWorkers=4` to lower concurrency, or
 CLI flag. Keep timeouts unchanged when investigating contention, and compare
 complete runs rather than treating isolated retries as a passing full suite.
 
+<!-- NVK -->
+## On the Maintainer's Mac (`try/` branches)
+
+A push to a branch named `try/<task>` runs the checks, the unit, browser, Playwright and Rust tests and the macOS build on a self-hosted Mac; `try/<task>-red` is for a branch whose tests should fail. How it works, and why a fork's run is never approved without reading its workflow changes: [mac-runner.md](../../../docs/novikku/mac-runner.md).
+<!-- /NVK -->
+
 ## Browser Tests (`pnpm test:browser`)
 
 Runs tests in a **real Chromium** browser via Playwright. Required for code that depends on Web Workers, SharedArrayBuffer, OPFS, or other browser-only APIs.
