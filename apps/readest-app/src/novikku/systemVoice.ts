@@ -1,6 +1,6 @@
 import type { TTSClient } from '@/services/tts/TTSClient';
 import { TTSUtils } from '@/services/tts/TTSUtils';
-import { normalizedLangCode, speechLangCode } from '@/utils/lang';
+import { normalizedLangCode } from '@/utils/lang';
 import { ONLINE_VOICE_BY_DEFAULT } from './readestServices';
 
 /**
@@ -22,24 +22,30 @@ export const systemDefault = (started: TTSClient[], webSpeech: TTSClient): TTSCl
 export const onlineVoiceChosen = (lang: string) =>
   ONLINE_VOICE_BY_DEFAULT || TTSUtils.getPreferredClient(lang) === 'edge-tts';
 
-// Norwegian, and its two written forms: a voice of one reads them all.
-const NORWEGIAN = ['nb', 'nn', 'no'];
+// Tags of one spoken language, where a voice of any reads the others: Norwegian
+// and its two written forms, Tagalog and Filipino. The start check and the
+// choice of a voice both go by this list.
+const SPOKEN_AS_ONE = [
+  ['nb', 'nn', 'no'],
+  ['tl', 'fil'],
+];
 
-const spokenCode = (lang: string) => {
-  const code = speechLangCode(lang);
-  return NORWEGIAN.includes(code) ? 'no' : code;
-};
+const formsOf = (lang: string) =>
+  SPOKEN_AS_ONE.find((forms) => forms.includes(normalizedLangCode(lang)));
+
+const spokenCode = (lang: string) => formsOf(lang)?.[0] ?? normalizedLangCode(lang);
 
 /**
- * The tag to look for voices of `lang` under: a Norwegian book takes the form
- * the device has a voice in, its own first.
+ * The tag to look for voices of `lang` under: a Norwegian or Tagalog book takes
+ * the form the device has a voice in, its own first.
  */
 export const voiceLangFor = (lang: string, voices: { lang: string; localService?: boolean }[]) => {
-  if (ONLINE_VOICE_BY_DEFAULT || spokenCode(lang) !== 'no') return lang;
+  const forms = formsOf(lang);
+  if (ONLINE_VOICE_BY_DEFAULT || !forms) return lang;
   const onDevice = voices
     .filter((voice) => voice.localService !== false)
     .map((voice) => normalizedLangCode(TTSUtils.normalizeVoiceLang(voice.lang)));
-  return [normalizedLangCode(lang), ...NORWEGIAN].find((code) => onDevice.includes(code)) ?? lang;
+  return [normalizedLangCode(lang), ...forms].find((code) => onDevice.includes(code)) ?? lang;
 };
 
 /** `unknown`: a browser that lists no voice at all, which may only be early. */

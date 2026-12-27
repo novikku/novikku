@@ -2,7 +2,7 @@ import type { TTSClient, TTSMessageEvent } from '@/services/tts/TTSClient';
 import type { TTSController } from '@/services/tts/TTSController';
 import { WebSpeechClient } from '@/services/tts/WebSpeechClient';
 import type { AppService } from '@/types/system';
-import { getPrimaryLanguage } from '@/utils/book';
+import { code6392to6391, isValidLang } from '@/utils/lang';
 import { genSSMLRaw } from '@/utils/ssml';
 import { systemVoiceFor } from './systemVoice';
 
@@ -62,8 +62,10 @@ export const speakSystemWord = async (
   appService: AppService | null | undefined,
   emit: (status: 'playing' | 'ended' | 'error') => void,
 ): Promise<void> => {
-  // A book's tag as written: `eng`, `English`, and `und` read as English.
-  const language = getPrimaryLanguage(lang);
+  // A book's tag as written, its region kept for the voice: `eng` is `en`, and
+  // `English` or `und` read as English.
+  const tag = lang.toLowerCase();
+  const language = isValidLang(tag) ? code6392to6391(tag) || tag : 'en';
   const speech = new AbortController();
   speaking = speech;
   const { signal } = speech;

@@ -12,6 +12,7 @@ vi.mock('@tauri-apps/api/core', () => ({
     voices: [
       { id: 'english', name: 'English', lang: 'en-US' },
       { id: 'bokmal', name: 'Bokmal', lang: 'nb-NO' },
+      { id: 'filipino', name: 'Filipino', lang: 'fil-PH' },
     ],
   }),
   addPluginListener: vi.fn(),
@@ -67,5 +68,16 @@ describe('a Norwegian book', () => {
   it.each(['no', 'nn'])('tagged %s takes the nb-NO voice of the phone', async (tag) => {
     const speech = new NativeTTSClient();
     expect(await speech.getVoiceIdFromLang(tag)).toBe('bokmal');
+  });
+});
+
+describe('a Tagalog book', () => {
+  it('takes the fil-PH voice of the browser', async () => {
+    const speech = await client(local, voice('Angelo', true, 'fil-PH'));
+    expect(await speech.getVoiceIdFromLang('tl')).toBe('Angelo');
+  });
+
+  it('takes the fil-PH voice of the phone', async () => {
+    expect(await new NativeTTSClient().getVoiceIdFromLang('tl')).toBe('filipino');
   });
 });

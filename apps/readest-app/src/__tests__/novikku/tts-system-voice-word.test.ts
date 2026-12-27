@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TTSUtils } from '@/services/tts/TTSUtils';
 import { cancelWordPronounce, pronounceWord } from '@/services/tts/wordPronouncer';
+import { parseSSMLMarks } from '@/utils/ssml';
 
 /**
  * A looked-up word is sent to the online voice only if the user chose it, and
@@ -13,7 +14,7 @@ vi.unmock('@/novikku/readestServices');
 const h = vi.hoisted(() => {
   // What the engines, shared by the word and the reading, were asked to do.
   const log: string[] = [];
-  const speech = { starts: true, hang: false, lang: '', markLang: '', markVoice: '' };
+  const speech = { starts: true, hang: false, lang: '', ssml: '', markLang: '', markVoice: '' };
   const client = (name: string) => ({
     name,
     initialized: false,
@@ -24,11 +25,13 @@ const h = vi.hoisted(() => {
     },
     setPrimaryLang: (lang: string) => void (speech.lang = lang),
     getVoiceIdFromLang: async (lang: string) => `${lang}-voice`,
-    getAllVoices: async () => [{ id: 'a', name: 'A', lang: 'en-US' }],
+    getAllVoices: async () =>
+      ['en-US', 'zh-CN', 'pt-PT'].map((lang) => ({ id: lang, name: lang, lang })),
     getVoices: async () => [],
     stop: async () => void log.push(`${name} stop`),
     shutdown: async () => void log.push(`${name} shutdown`),
-    speak: async function* (_ssml: string, signal: AbortSignal) {
+    speak: async function* (ssml: string, signal: AbortSignal) {
+      speech.ssml = ssml;
       log.push(`${name} says the word`);
       if (speech.hang) await new Promise((resolve) => signal.addEventListener('abort', resolve));
       yield { code: 'end' };
@@ -249,13 +252,29 @@ describe('a word looked up during Read Aloud', () => {
 
 describe('the language of a looked-up word', () => {
   // As books declare it. A book that names none is read with an English voice,
-  // as the rest of the app takes it.
-  it.each(['eng', 'und', 'English', 'en-GB'])('speaks a book tagged %s', async (tag) => {
+  // as the rest of the app takes it. The region picks the voice.
+  it.each([
+    ['eng', 'en'],
+    ['und', 'en'],
+    ['English', 'en'],
+    ['eng-GB', 'en-gb'],
+    ['en-GB', 'en-gb'],
+    ['zh-TW', 'zh-tw'],
+    ['pt-BR', 'pt-br'],
+  ])('speaks a book tagged %s as %s', async (tag, language) => {
     const onStatus = vi.fn();
     await pronounceWord('hello', tag, {}, onStatus);
     expect(onStatus).toHaveBeenLastCalledWith('ended');
-    expect(h.speech.lang).toBe('en');
+    expect(h.speech.lang).toBe(language);
     await pronounceWord('hello', tag, { appService: phoneApp });
-    expect(h.speech.markLang).toBe('en');
+    expect(h.speech.markLang).toBe(language);
+    expect(h.speech.markVoice).toBe(`${language}-voice`);
+  });
+
+  // A browser is given the region, and the client's own reading of the word's
+  // SSML drops it again.
+  it('loses the region on web speech', async () => {
+    await pronounceWord('hello', 'en-GB', {});
+    expect(parseSSMLMarks(h.speech.ssml, h.speech.lang).marks[0]?.language).toBe('en');
   });
 });
