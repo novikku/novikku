@@ -800,12 +800,26 @@ pub fn run() {
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_sharekit::init())
+        // NVK -->
+        // .plugin(tauri_plugin_sharekit::init())
+        .plugin(novikku::page_paths::share(tauri_plugin_sharekit::init()))
+        // NVK <--
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_device_info::init())
-        .plugin(tauri_plugin_turso::init())
-        .plugin(tauri_plugin_native_bridge::init())
-        .plugin(tauri_plugin_native_tts::init())
+        // NVK -->
+        // .plugin(tauri_plugin_turso::init())
+        .plugin(novikku::page_paths::databases(tauri_plugin_turso::init()))
+        // NVK <--
+        // NVK -->
+        // .plugin(tauri_plugin_native_bridge::init())
+        .plugin(novikku::page_paths::bridge(
+            tauri_plugin_native_bridge::init(),
+        ))
+        // NVK <--
+        // NVK -->
+        // .plugin(tauri_plugin_native_tts::init())
+        .plugin(novikku::page_paths::speech(tauri_plugin_native_tts::init()))
+        // NVK <--
         .plugin(tauri_plugin_webview_upgrade::init())
         // Serves local file byte-ranges to `RemoteFile` via `?path=&start=&end=`
         // (range-in-URL, not a `Range` header) so Android's WebView doesn't

@@ -24,7 +24,13 @@ pub async fn read_dir<R: tauri::Runtime>(
     // dispatch thread and freeze the UI on every focus-triggered scan
     // (issue #5494) — offload to the blocking pool like the parsers do.
     tauri::async_runtime::spawn_blocking(move || {
-        read_dir_sync(&resolved, &path, recursive, &extensions)
+        // NVK -->
+        // read_dir_sync(&resolved, &path, recursive, &extensions)
+        let files = read_dir_sync(&resolved, &path, recursive, &extensions)?;
+        Ok(crate::novikku::path_check::without_closed(
+            &app, &resolved, &path, files,
+        ))
+        // NVK <--
     })
     .await
     .map_err(|e| format!("join error: {e}"))?

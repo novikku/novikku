@@ -88,7 +88,14 @@ pub struct ParsedEpubMetadata {
 }
 
 #[tauri::command]
-pub async fn parse_epub_metadata(file_path: String) -> Result<ParsedEpubMetadata, String> {
+// NVK -->
+// pub async fn parse_epub_metadata(file_path: String) -> Result<ParsedEpubMetadata, String> {
+pub async fn parse_epub_metadata<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    file_path: String,
+) -> Result<ParsedEpubMetadata, String> {
+    let file_path = crate::novikku::path_check::readable(&app, &file_path)?;
+    // NVK <--
     // The body is CPU+IO bound: zip central-directory parse, OPF parse,
     // cover decode/resize/encode. We must NOT run that on the Tauri
     // async runtime worker (the IPC dispatch thread), because then four
@@ -161,7 +168,14 @@ fn parse_epub_metadata_sync(file_path: &str) -> Result<ParsedEpubMetadata, Strin
 /// Returns the raw image bytes plus the MIME guessed from the manifest path.
 /// If the EPUB has no cover this returns `Err`.
 #[tauri::command]
-pub async fn extract_epub_cover_full(file_path: String) -> Result<RawCoverImage, String> {
+// NVK -->
+// pub async fn extract_epub_cover_full(file_path: String) -> Result<RawCoverImage, String> {
+pub async fn extract_epub_cover_full<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    file_path: String,
+) -> Result<RawCoverImage, String> {
+    let file_path = crate::novikku::path_check::readable(&app, &file_path)?;
+    // NVK <--
     tauri::async_runtime::spawn_blocking(move || extract_epub_cover_full_sync(&file_path))
         .await
         .map_err(|e| format!("join error: {e}"))?
@@ -257,7 +271,14 @@ pub struct ParsedEpubFull {
 }
 
 #[tauri::command]
-pub async fn parse_epub_full(file_path: String) -> Result<ParsedEpubFull, String> {
+// NVK -->
+// pub async fn parse_epub_full(file_path: String) -> Result<ParsedEpubFull, String> {
+pub async fn parse_epub_full<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    file_path: String,
+) -> Result<ParsedEpubFull, String> {
+    let file_path = crate::novikku::path_check::readable(&app, &file_path)?;
+    // NVK <--
     // Same threading rationale as parse_epub_metadata — keep IPC dispatch off
     // the CPU-bound zip/parse work so concurrent opens stay parallel.
     tauri::async_runtime::spawn_blocking(move || parse_epub_full_sync(&file_path))

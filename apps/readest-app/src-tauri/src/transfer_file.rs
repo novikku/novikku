@@ -141,7 +141,10 @@ fn is_within_data_dir(file_path: &Path) -> bool {
 
 /// Refuse `..` before resolving, so neither traversal nor a symlink can carry
 /// a path out of the folder its spelling names.
-fn resolve_request(file_path: &str) -> std::result::Result<PathBuf, Error> {
+// NVK -->
+// fn resolve_request(file_path: &str) -> std::result::Result<PathBuf, Error> {
+pub(crate) fn resolve_request(file_path: &str) -> std::result::Result<PathBuf, Error> {
+    // NVK <--
     if has_disallowed_components(file_path) {
         return Err(Error::Forbidden(file_path.to_string()));
     }
@@ -156,7 +159,10 @@ pub(crate) fn ensure_path_allowed<R: tauri::Runtime>(
 ) -> std::result::Result<PathBuf, Error> {
     let resolved = resolve_request(file_path)?;
     let scope = app.fs_scope();
-    if scope.is_forbidden(&resolved) {
+    // NVK -->
+    // if scope.is_forbidden(&resolved) {
+    if crate::novikku::path_check::is_forbidden(&scope, &resolved) {
+        // NVK <--
         return Err(Error::Forbidden(file_path.to_string()));
     }
     let roots: Vec<PathBuf> = [

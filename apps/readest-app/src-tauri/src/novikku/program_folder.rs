@@ -10,6 +10,7 @@
 
 use std::{
     collections::BTreeSet,
+    io::{ErrorKind, Write},
     path::{Path, PathBuf},
 };
 
@@ -35,6 +36,10 @@ const FILES: [&str; 4] = [
 /// feature `protocol-asset`.
 const SAVED: [&str; 2] = [".persisted-scope", ".persisted-scope-asset"];
 
+/// A saved scope with nothing in it, as bincode writes that plugin's `Scope`: two lists, each
+/// with its length first (see `without`).
+const EMPTY: [u8; 16] = [0; 16];
+
 /// Has to be registered after the fs plugin, which has the scope, and before the
 /// persisted-scope plugin. Plugins are set up before the app is, and so before any
 /// window or the updater, which closes its own folder in `updater::setup`.
@@ -55,6 +60,7 @@ fn is_portable(os: &str, flag: &str) -> bool {
 fn plugin<R: Runtime>(program: Option<PathBuf>, portable: bool) -> TauriPlugin<R> {
     Builder::new("nvk-program-folder")
         .setup(move |app, _api| {
+            keep_saved(app);
             if !cfg!(desktop) {
                 return Ok(());
             }
@@ -164,6 +170,34 @@ fn allow_data<R: Runtime>(app: &AppHandle<R>, program: &Path) {
         .chain(FILES.iter().map(|name| files.allow_file(folder.join(name))));
     for error in allowed.filter_map(Result::err) {
         log::error!("Failed to allow the portable app's data: {error}");
+    }
+}
+
+/// Both files are there before the page is, and closed to it. A file that is missing can be
+/// made by the page in another spelling, which some volumes take for the same name; one
+/// that is there is known by its own. The persisted-scope plugin closes only the files that
+/// it uses, and makes them only when something is allowed.
+fn keep_saved<R: Runtime>(app: &AppHandle<R>) {
+    let Ok(app_data) = app.path().app_data_dir() else {
+        return;
+    };
+    let mut made = std::fs::create_dir_all(&app_data);
+    for file in SAVED.map(|name| app_data.join(name)) {
+        let new = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&file);
+        made = made.and(match new {
+            Ok(mut new) => new.write_all(&EMPTY),
+            Err(error) if error.kind() == ErrorKind::AlreadyExists => Ok(()),
+            Err(error) => Err(error),
+        });
+        if let Err(error) = app.fs_scope().forbid_file(&file) {
+            log::error!("Failed to close the saved scope to the page: {error}");
+        }
+    }
+    if let Err(error) = made {
+        log::error!("Failed to make the saved scope: {error}");
     }
 }
 
@@ -665,6 +699,42 @@ mod tests {
         let app = computer.start_new(PROGRAM, false);
         let allowed = app.fs_scope().allowed_patterns();
         assert!(allowed.is_empty(), "{allowed:?}");
+    }
+
+    /// While a file is missing, its name can be made in another spelling, on a volume that
+    /// takes the two for one.
+    #[test]
+    fn the_saved_scope_is_there_from_the_first_start() {
+        let computer = Computer::new();
+        let app = computer.start_new(PROGRAM, false);
+        let storage = computer.path("storage");
+        for name in SAVED {
+            assert!(storage.join(name).is_file(), "{name}");
+            assert!(app.fs_scope().is_forbidden(storage.join(name)), "{name}");
+        }
+        let write = |name: &str| {
+            let path = storage.join(name).to_string_lossy().into_owned();
+            let write =
+                crate::atomic_write::write_file_atomic(app.handle().clone(), path, "page".into());
+            tauri::async_runtime::block_on(write)
+        };
+        // Another case, and a letter that has an "s" as its other case.
+        for name in [".PERSISTED-scope", ".per\u{17f}isted-scope"] {
+            if storage.join(name).exists() {
+                assert!(write(name).is_err(), "{name}");
+            }
+        }
+        for name in SAVED {
+            assert!(write(name).is_err(), "{name}");
+            let saved = std::fs::read(storage.join(name)).unwrap();
+            assert!(!String::from_utf8_lossy(&saved).contains("page"));
+        }
+
+        // The plugin reads the file, and saves in it what is picked.
+        crate::allow_dir_in_scopes(app.handle(), &computer.path("picked"));
+        assert!(computer.is_saved(SAVED[0], "picked"));
+        let app = computer.start_new(PROGRAM, false);
+        assert_eq!(computer.allowed(&app), PICKED);
     }
 
     #[test]

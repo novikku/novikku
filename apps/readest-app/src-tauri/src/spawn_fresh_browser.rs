@@ -111,6 +111,9 @@ fn find_edge() -> Option<PathBuf> {
 pub async fn spawn_fresh_browser(url: String) -> Result<(), String> {
     use std::process::Command;
 
+    // NVK -->
+    let url = crate::novikku::web_address::parse(&url)?;
+    // NVK <--
     let browser = resolve_default_browser()
         .filter(|exe| is_chromium_family(exe))
         .or_else(find_edge)
@@ -122,7 +125,12 @@ pub async fn spawn_fresh_browser(url: String) -> Result<(), String> {
         .arg("--no-first-run")
         .arg("--no-default-browser-check")
         .arg("--new-window")
-        .arg(url)
+        // NVK -->
+        // .arg(url)
+        // Chromium takes nothing after "--" for a switch.
+        .arg("--")
+        .arg(url.as_str())
+        // NVK <--
         .spawn()
         .map_err(|e| format!("Could not open the sign-in browser: {}", e))?;
     Ok(())
@@ -133,9 +141,41 @@ pub async fn spawn_fresh_browser(url: String) -> Result<(), String> {
 /// default-browser open already covered the redirect path there.
 #[cfg(all(desktop, not(target_os = "windows")))]
 #[tauri::command]
-pub async fn spawn_fresh_browser(_url: String) -> Result<(), String> {
-    Ok(())
+// NVK -->
+// pub async fn spawn_fresh_browser(_url: String) -> Result<(), String> {
+//     Ok(())
+pub async fn spawn_fresh_browser(url: String) -> Result<(), String> {
+    crate::novikku::web_address::parse(&url).map(|_| ())
+    // NVK <--
 }
+
+// NVK -->
+#[cfg(all(test, desktop, not(target_os = "windows")))]
+mod nvk_tests {
+    use super::spawn_fresh_browser;
+    use tauri::async_runtime::block_on;
+
+    #[test]
+    fn opens_only_a_web_address() {
+        for refused in [
+            "--a-switch",
+            " --a-switch=1",
+            "-a",
+            "",
+            "example.org",
+            "file:///a",
+            "javascript:1",
+            "readest://a",
+        ] {
+            let answer = block_on(spawn_fresh_browser(refused.into()));
+            assert!(answer.is_err(), "{refused}");
+        }
+        let sign_in =
+            "https://accounts.example.org/o/auth?client_id=a.b&redirect_uri=a.b%3A%2Fc&scope=a%20b";
+        block_on(spawn_fresh_browser(sign_in.into())).unwrap();
+    }
+}
+// NVK <--
 
 #[cfg(all(test, target_os = "windows"))]
 mod tests {

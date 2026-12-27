@@ -12,6 +12,8 @@ pub mod backup_entries;
 pub mod install;
 #[cfg(any(desktop, target_os = "ios"))]
 pub mod log_link;
+pub mod page_paths;
+pub mod path_check;
 #[cfg(nvk_updater)]
 mod platform;
 #[cfg(test)]
@@ -23,6 +25,8 @@ pub mod public_address;
 pub mod release_index;
 #[cfg(nvk_updater)]
 pub mod updater;
+#[cfg(desktop)]
+pub mod web_address;
 
 /// Called once, before a window exists. The app starts without its updater rather than
 /// not at all.
