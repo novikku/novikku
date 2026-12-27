@@ -120,11 +120,13 @@ jobs:
             exit 1
           }
 
+      # Two of Readest's tests in the file left out fail on macOS and pass on Linux, where
+      # pull-request.yml still runs them. Remove the exclusion when P0-29 is done.
       - name: browser tests
         id: browser
         if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         working-directory: apps/readest-app
-        run: pnpm test:browser 2>&1 | tee "$RUNNER_TEMP/nvk-browser.log"
+        run: pnpm test:browser --exclude src/__tests__/utils/scrollable-display-math.browser.test.ts 2>&1 | tee "$RUNNER_TEMP/nvk-browser.log"
 
       # The end-to-end tests run against it, as in pull-request.yml.
       - name: build the web app

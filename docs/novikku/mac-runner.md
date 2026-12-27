@@ -11,6 +11,8 @@ The Maintainer has registered a Mac as a GitHub Actions runner for this reposito
 
 The end-to-end tests are the Playwright ones. The Tauri WebDriver tests don't run there: their build opens the file system to local pages, and only `build_tauri_app` in `pull-request.yml` may make it.
 
+The browser tests leave out one file on the Mac, `src/__tests__/utils/scrollable-display-math.browser.test.ts`: two of its tests fail on macOS and pass on Linux, where CI still runs them. This lasts until P0-29 is done.
+
 There is one runner, so jobs wait for each other. While the Mac is off they wait too, our own pull requests included: they don't fall back to GitHub's machine.
 
 ## Forks
