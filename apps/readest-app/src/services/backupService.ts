@@ -1033,11 +1033,24 @@ async function restoreLibraryEntries(
     // NVK <--
     try {
       const filePath = await appService.resolveFilePath(bookEntry.filename, 'Books');
-      const imported = await appService.importBook(filePath, currentBooks, { overwrite: true });
-      if (imported) {
+      // NVK -->
+      // const imported = await appService.importBook(filePath, currentBooks, { overwrite: true });
+      // if (imported) {
+      //   currentBooksMap.set(imported.hash, imported);
+      //   booksAdded++;
+      // }
+      // The import takes books of one title and author for the same book, keeps
+      // one and removes the others: it is only shown the row of this folder.
+      const row = currentBooksMap.get(getBookDirOfPath(bookEntry.filename)!);
+      const imported = await appService.importBook(filePath, row ? [row] : [], {
+        overwrite: true,
+      });
+      if (imported && (imported === row || !currentBooksMap.has(imported.hash))) {
+        if (imported !== row) currentBooks.push(imported);
         currentBooksMap.set(imported.hash, imported);
         booksAdded++;
       }
+      // NVK <--
     } catch (error) {
       console.warn(`Failed to import orphan book from ${bookEntry.filename}:`, error);
     }
