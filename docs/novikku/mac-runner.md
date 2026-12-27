@@ -43,6 +43,8 @@ None of these is known to be done; they are the Maintainer's to decide and make.
 - A review of the installed apps that have write access.
 - Never give the runner the label `xcode-27`: the `ipa` job asks for that label for a fork's pull request too.
 - Stop the runner while it is not needed.
+- Keep signing keys off that Mac, or out of reach of the runner's account.
+- When a writer's access is removed, or a `try/` branch turns out to be bad, clear the runner's `_work` folder and check the start-up items of the runner's account.
 - A hook that runs before each job (`ACTIONS_RUNNER_HOOK_JOB_STARTED`), in a place the runner's account cannot change, that refuses every job but a push to `try/**`, a start by hand, and a pull request of this repository opened by a person. Unlike the condition in the workflow, a fork cannot edit it. Test it before relying on it: a hook that fails may not stop the steps marked `if: always()`.
 
 ## `try/` branches
@@ -56,7 +58,7 @@ gh run view <run> --log
 git push origin --delete try/<task>
 ```
 
-A new push to the same branch cancels the run before it. The steps don't stop at the first failure: every check and test step runs, and the `verdict` step at the end repeats the totals and names the failing tests. The app is built only when nothing has failed, and the verdict says so when it was not. `PASSED` means that the app was built and checked too.
+A new push to the same branch cancels the run before it. The steps don't stop at the first failure: every check and test step runs, and the `verdict` step at the end repeats the totals and names the failing tests. The app is built only when nothing has failed, and the verdict says so when it was not. `PASSED` means that the app was built and checked too; the line after it names the files left out.
 
 A branch named `try/<task>-red` is expected to fail, for example to show that a new test fails without its change. Its job always ends failed; the verdict says why:
 
@@ -66,7 +68,7 @@ A branch named `try/<task>-red` is expected to fail, for example to show that a 
 | `Not red` | No test failed, so the branch does not show what it was made for |
 | `Not the expected red` | Format, lint or the app build failed. That does not count |
 | `Broken` | A test step failed by something other than a test: a file that does not load, a `beforeAll` or `afterAll` of Vitest, an unhandled error, an interrupted end-to-end test, code that does not compile. That does not count, even beside a failing test |
-| `Not run` | A test step had no chance to run |
+| `Not run` | A test step had no chance to run. On any other branch this fails the job too |
 
 Some hooks look like a test: Vitest reports a failing `beforeEach`, and Playwright a failing `beforeAll`, as a failed test, so the verdict calls them the expected red. The failing names and their errors are what shows that the right test failed for the right reason.
 

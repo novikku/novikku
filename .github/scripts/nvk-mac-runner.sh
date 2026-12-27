@@ -186,8 +186,16 @@ verdict() {
     *)
       list=$checks$lanes
       [ -z "$list" ] || error Failed "${list:1}"
-      [ -z "$missing" ] || error 'Not run' "${missing:1}"
-      [ -n "$list$missing" ] || echo 'PASSED: every check and test step, and the app build.'
+      # A step that was skipped fails no job by itself.
+      if [ -n "$missing" ]; then
+        error 'Not run' "${missing:1}"
+        return 1
+      fi
+      if [ -z "$list" ]; then
+        echo 'PASSED: every check and test step, and the app build.'
+        # As mac-runner.yml leaves them out. Goes with the exclusions.
+        echo 'Left out on the Mac: src/__tests__/utils/scrollable-display-math.browser.test.ts (P0-29), e2e/tests/invariants/place.spec.ts (P0-31).'
+      fi
       return 0
       ;;
   esac

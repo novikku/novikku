@@ -1639,6 +1639,12 @@ describe("the Maintainer's Mac", () => {
   });
 });
 
+// Files of Readest's that fail on macOS alone, and the task that brings each back.
+const LEFT_OUT = {
+  browser: ['src/__tests__/utils/scrollable-display-math.browser.test.ts', 'P0-29'],
+  e2e: ['e2e/tests/invariants/place.spec.ts', 'P0-31'],
+} as const;
+
 describe('mac-runner.yml', () => {
   const steps = () =>
     stepsOf(
@@ -1664,16 +1670,46 @@ describe('mac-runner.yml', () => {
       expect(runOf(step).startsWith(MASKS), String(step['name'])).toBe(true);
   });
 
-  it('runs each test step whatever another one found', () => {
-    for (const id of LANES) {
-      const step = steps().find((step) => step['id'] === id);
-      expect(step?.['if'], id).toMatch(
-        /^\$\{\{ !cancelled\(\) && steps\.\w+\.outcome == 'success'/,
+  // What each step needs: an installed checkout, the browser, or the web build on a free port.
+  const NEEDS: Record<string, string> = {
+    lint: 'install',
+    unit: 'install',
+    chromium: 'install',
+    browser: 'chromium',
+    web: 'chromium',
+    port: 'web',
+    e2e: 'port',
+    rustfmt: 'install',
+    clippy: 'install',
+    rust: 'install',
+  };
+  /** The check and test steps with another condition than the outcome of what they need. */
+  const hindered = (all: Workflows) => {
+    const { mac } = Object.fromEntries(jobsOf(all['mac-runner.yml']!));
+    return Object.keys(NEEDS).filter(
+      (id) =>
+        stepsOf(mac!).find((step) => step['id'] === id)?.['if'] !==
+        `\${{ !cancelled() && steps.${NEEDS[id]}.outcome == 'success' }}`,
+    );
+  };
+
+  it('runs each check and test step whatever another one found', () => {
+    expect(hindered(workflows)).toEqual([]);
+    for (const id of LANES)
+      expect(runOf(steps().find((step) => step['id'] === id)!)).toContain(
+        `| tee "$RUNNER_TEMP/nvk-${id}.log"`,
       );
-      for (const other of [...LANES, 'format', 'lint', 'rustfmt', 'clippy'])
-        expect(step!['if'], id).not.toContain(`steps.${other}.`);
-      expect(step!['run'], id).toContain(`| tee "$RUNNER_TEMP/nvk-${id}.log"`);
-    }
+  });
+
+  it.each([
+    ['e2e', "steps.port.outcome == 'success' }}", "steps.port.outcome == 'success' && false }}"],
+    [
+      'browser',
+      "steps.chromium.outcome == 'success' }}",
+      "steps.chromium.outcome == 'success' && steps.unit.outcome == 'success' }}",
+    ],
+  ])('the check sees another condition of the %s step', (id, from, to) => {
+    expect(hindered(replaced('mac-runner.yml', from, to))).toEqual([id]);
   });
 
   // Each file left out fails on macOS alone, and Linux CI still runs it.
@@ -1684,10 +1720,40 @@ describe('mac-runner.yml', () => {
     const log = (id: string) => ` 2>&1 | tee "$RUNNER_TEMP/nvk-${id}.log"`;
     expect(lanes).toEqual({
       unit: `pnpm test --run${log('unit')}`,
-      browser: `pnpm test:browser --exclude src/__tests__/utils/scrollable-display-math.browser.test.ts${log('browser')}`,
-      e2e: `pnpm test:e2e:web --reporter=list --grep-invert 'invariants/place\\.spec\\.ts'${log('e2e')}`,
+      browser: `pnpm test:browser --exclude ${LEFT_OUT.browser[0]}${log('browser')}`,
+      e2e: `pnpm test:e2e:web --reporter=list --grep-invert '${LEFT_OUT.e2e[0]
+        .replace('e2e/tests/', '')
+        .replaceAll('.', '\\.')}'${log('e2e')}`,
       rust: `pnpm test:rust${log('rust')}`,
     });
+  });
+
+  // What is left out on the Mac is tested there alone.
+  const onLinux = (all: Workflows) => {
+    const jobs = Object.fromEntries(jobsOf(all['pull-request.yml']!));
+    return (
+      [
+        ['test_web_browser', 'pnpm test:browser'],
+        ['build_web_app', 'pnpm test:e2e:web'],
+      ] as const
+    ).filter(
+      ([job, run]) =>
+        !('if' in jobs[job]!) &&
+        stepsOf(jobs[job]!).some((step) => !('if' in step) && step['run'] === run),
+    ).length;
+  };
+
+  it('leaves both files to Linux CI, which runs every browser and end-to-end test', () => {
+    expect(onLinux(workflows)).toBe(2);
+  });
+
+  it.each([
+    ['run: pnpm test:browser\n', 'run: pnpm test:browser --exclude src/a.browser.test.ts\n'],
+    ['run: pnpm test:e2e:web\n', "run: pnpm test:e2e:web --grep-invert 'a'\n"],
+    ['run: pnpm test:e2e:web\n', 'run: pnpm test:e2e:web\n        if: false\n'],
+    ['  test_web_browser:\n', '  test_web_browser:\n    if: false\n'],
+  ])('the check sees Linux CI with %j made %j', (from, to) => {
+    expect(onLinux(replaced('pull-request.yml', from, to))).toBe(1);
   });
 
   // Without `pipefail` a failed test before `| tee` would pass.
@@ -1861,7 +1927,12 @@ describe.skipIf(process.platform === 'win32')('the script of the Mac', () => {
     expect(green.stdout).toContain('Tests  5 passed (5)');
     expect(green.stdout).toContain('2 passed (4s)');
     expect(green.stdout).toContain('test result: ok. 3 passed');
-    expect(green.stdout).toContain('PASSED: every check and test step, and the app build.');
+    expect(green.stdout).toContain('PASSED: every check and test step, and the app build.\n');
+    expect(green.stdout).toContain(
+      `Left out on the Mac: ${Object.values(LEFT_OUT)
+        .map(([file, task]) => `${file} (${task})`)
+        .join(', ')}.\n`,
+    );
     expect(green.status).toBe(0);
     const red = verdict('try/x-redo', { unit: 'failure' }, LOGS);
     expect(red.stdout).toMatch(/::error title=Failed::Failed: unit\n/);
@@ -1880,10 +1951,24 @@ describe.skipIf(process.platform === 'win32')('the script of the Mac', () => {
     }
   });
 
+  it.each([
+    'unit',
+    'browser',
+    'e2e',
+    'rust',
+    'lint',
+  ])('fails when %s did not run, though nothing failed', (id) => {
+    const { status, stdout } = verdict('try/x', { [id]: 'skipped' });
+    expect(stdout).toMatch(new RegExp(`::error title=Not run::Not run: ${id}\\b`));
+    expect(stdout).not.toContain('PASSED');
+    expect(status).toBe(1);
+  });
+
   it('does not call a run passed when the app was skipped for no reason it knows', () => {
-    const { stdout } = verdict('try/x', { app: 'skipped', appcheck: 'skipped' });
+    const { status, stdout } = verdict('try/x', { app: 'skipped', appcheck: 'skipped' });
     expect(stdout).not.toContain('PASSED');
     expect(stdout).toMatch(/::error title=Not run::Not run: app appcheck/);
+    expect(status).toBe(1);
   });
 
   it('names each tool that is missing', () => {
