@@ -15,6 +15,7 @@ import { damagedError, deviceUnreadableError, RestoreProblems } from './restoreP
 import { cleanRow } from './restoreRows';
 import { checkViewSettings, isPlainColour, isPlainName } from './restoreCss';
 import {
+  capDates,
   isObject,
   keepOwn,
   keepPlainRules,
@@ -157,6 +158,10 @@ const cleanViewSettings = (
   // taken: it decides which device's stylesheet wins a sync.
   if (taken.length) view[STYLE_CLOCK] = Date.now();
   if (view['proofreadRules'] !== undefined) {
+    // `view` is a copy.
+    for (const rule of [view['proofreadRules']].flat()) {
+      if (isObject(rule)) capDates(rule, ITEM_DATES);
+    }
     view['proofreadRules'] = keepPlainRules(
       view['proofreadRules'],
       device['proofreadRules'],
@@ -180,6 +185,18 @@ const cleanViewSettings = (
   return view;
 };
 
+/** The dates of a note, and of a proofreading rule. */
+const ITEM_DATES = ['createdAt', 'updatedAt', 'deletedAt'];
+
+/** The clock of the reading position, and what a sync has already passed. */
+const CONFIG_DATES = [
+  'updatedAt',
+  'lastSyncedAtConfig',
+  'lastSyncedAtNotes',
+  'lastPushedAtConfig',
+  'lastPushedAtNotes',
+];
+
 /** A note's colour and style are written into a style sheet. */
 const cleanNotes = (notes: unknown) => {
   if (!Array.isArray(notes)) return undefined;
@@ -187,6 +204,7 @@ const cleanNotes = (notes: unknown) => {
     const clean = { ...note };
     if (clean['color'] !== undefined && !isPlainColour(clean['color'])) delete clean['color'];
     if (clean['style'] !== undefined && !isPlainName(clean['style'])) delete clean['style'];
+    capDates(clean, ITEM_DATES);
     return clean;
   });
 };
@@ -250,6 +268,7 @@ export function cleanBookConfig(
   };
   set('viewSettings', cleanViewSettings(config['viewSettings'], own.viewSettings, leftOut, styles));
   set('booknotes', cleanNotes(config['booknotes']));
+  capDates(config, CONFIG_DATES);
   if (config['audiobook'] !== undefined && !same(config['audiobook'], own.audiobook)) {
     if (!isOwnAudiobook(config['audiobook'], hash)) set('audiobook', own.audiobook);
   }

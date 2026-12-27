@@ -25,6 +25,20 @@ export const putBack = (to: Loose, from: Loose | undefined, key: string) => {
   else to[key] = structuredClone(from[key]);
 };
 
+/**
+ * A sync keeps whatever is dated later, so no date of a backup is later than the
+ * restore. One that is not a number is dropped.
+ */
+export const capDates = (from: Loose, keys: readonly string[]) => {
+  const now = Date.now();
+  for (const key of keys) {
+    const date = from[key];
+    if (date === undefined || date === null) continue;
+    if (typeof date !== 'number') delete from[key];
+    else if (date > now) from[key] = now;
+  }
+};
+
 /** `putBack`, noting `kind` when something the backup had switched on is lost. */
 export const keepOwn = (
   to: Loose,
