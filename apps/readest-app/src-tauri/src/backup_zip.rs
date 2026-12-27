@@ -16,6 +16,7 @@ use tauri_plugin_fs::{FilePath, FsExt, OpenOptions};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
+use crate::novikku::backup_entries::{copy_entry, ensure_checked, EntryCheck};
 use crate::transfer_file::ensure_path_allowed;
 
 #[derive(Debug, serde::Deserialize)]
@@ -124,6 +125,10 @@ pub async fn extract_backup_zip<R: Runtime>(
     src: String,
     dest_dir: String,
     entries: Vec<String>,
+    // NVK -->
+    // What the page checked of each entry, in the same order.
+    checks: Vec<EntryCheck>,
+    // NVK <--
     on_progress: Channel<ZipProgress>,
 ) -> Result<(), String> {
     ensure_path_allowed(&app, &dest_dir).map_err(|e| e.to_string())?;
@@ -135,7 +140,10 @@ pub async fn extract_backup_zip<R: Runtime>(
     let archive = open_location(&app, &src, opts)?;
     let dest_dir = PathBuf::from(dest_dir);
     let result = tauri::async_runtime::spawn_blocking(move || {
-        extract_entries(archive, &dest_dir, &entries, |progress| {
+        // NVK -->
+        // extract_entries(archive, &dest_dir, &entries, |progress| {
+        extract_checked_entries(archive, &dest_dir, &entries, Some(&checks), |progress| {
+            // NVK <--
             let _ = on_progress.send(progress);
         })
     })
@@ -206,16 +214,39 @@ fn write_entries<W: Write + Seek>(
         .map_err(|e| e.to_string())
 }
 
+// NVK -->
+// fn extract_entries<R: Read + Seek>(
+/// Readest's own behaviour, without the page's checks: only its tests use it.
+#[cfg(test)]
 fn extract_entries<R: Read + Seek>(
     archive: R,
     dest_dir: &Path,
     entries: &[String],
+    on_progress: impl FnMut(ZipProgress),
+) -> Result<(), String> {
+    extract_checked_entries(archive, dest_dir, entries, None, on_progress)
+}
+
+fn extract_checked_entries<R: Read + Seek>(
+    // NVK <--
+    archive: R,
+    dest_dir: &Path,
+    entries: &[String],
+    // NVK -->
+    checks: Option<&[EntryCheck]>,
+    // NVK <--
     mut on_progress: impl FnMut(ZipProgress),
 ) -> Result<(), String> {
     for name in entries {
         validate_entry_name(name)?;
     }
     let mut archive = ZipArchive::new(BufReader::new(archive)).map_err(|e| e.to_string())?;
+    // NVK -->
+    // Before the first write.
+    if let Some(checks) = checks {
+        ensure_checked(&archive, entries, checks)?;
+    }
+    // NVK <--
     let total = entries.len();
     for (i, name) in entries.iter().enumerate() {
         on_progress(ZipProgress {
@@ -249,7 +280,11 @@ fn extract_entries<R: Read + Seek>(
             .create_new(true)
             .open(&tmp)
             .map_err(|e| format!("{}: {e}", tmp.display()))?;
-        let copied = io::copy(&mut file, &mut out).map_err(|e| format!("{name}: {e}"));
+        // NVK -->
+        // let copied = io::copy(&mut file, &mut out).map_err(|e| format!("{name}: {e}"));
+        let copied = copy_entry(&mut file, &mut out, checks.map(|checks| &checks[i]))
+            .map_err(|e| format!("{name}: {e}"));
+        // NVK <--
         drop(out);
         if let Err(err) = copied {
             let _ = std::fs::remove_file(&tmp);

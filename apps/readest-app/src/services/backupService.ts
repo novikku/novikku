@@ -38,7 +38,7 @@ import {
   prepareBookConfigs,
 } from '@/novikku/restoreLibrary';
 import { RestoreProblems, type RestoreProblemSummary } from '@/novikku/restoreProblems';
-import { checkArchiveSize, listEntries } from '@/novikku/restoreLimits';
+import { checkArchiveSize, checkedEntry, listEntries } from '@/novikku/restoreLimits';
 import type { RunControl } from '@/novikku/runControl';
 import type { LeftOut } from '@/novikku/restoreValues';
 
@@ -1286,7 +1286,10 @@ async function extractEntries(
       const names = entries.map((e) => e.filename);
       await invokeZipCommand(
         'extract_backup_zip',
-        { src: source, destDir, entries: names },
+        // NVK -->
+        // { src: source, destDir, entries: names },
+        { src: source, destDir, entries: names, checks: entries.map(checkedEntry) },
+        // NVK <--
         onProgress,
       );
       return;

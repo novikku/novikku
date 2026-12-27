@@ -4,7 +4,7 @@
  * audiobook can be hundreds of files. The sizes are those the archive
  * declares; a reader stops at a declared size.
  */
-import type { Entry, ZipReader } from '@zip.js/zip.js';
+import type { Entry, FileEntry, ZipReader } from '@zip.js/zip.js';
 import { getLibraryFilename } from '@/utils/book';
 import { VOCABULARY_FILENAME } from '@/services/vocabulary/persistence';
 import { stubNvkTranslation as _nvk } from './i18nStub';
@@ -75,3 +75,12 @@ const limitOf = (name: string) => {
 };
 
 export const isOverLimit = (name: string, bytes: number) => bytes > limitOf(name);
+
+/**
+ * What the limits were checked on, for the native extractor. It opens the archive
+ * with a reader of its own, and takes only entries that are the same there.
+ */
+export const checkedEntry = ({ uncompressedSize, signature }: FileEntry) => ({
+  size: uncompressedSize,
+  crc32: signature,
+});
