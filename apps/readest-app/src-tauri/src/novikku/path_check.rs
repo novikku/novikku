@@ -182,6 +182,25 @@ mod tests {
         assert_eq!(read("picked/a.epub"), [false; 6]);
     }
 
+    /// What was checked is what is opened.
+    #[cfg(unix)]
+    #[test]
+    fn the_parsers_open_the_real_path() {
+        let (computer, app) = Computer::new();
+        let link = computer.0.join("picked/link");
+        std::os::unix::fs::symlink(computer.0.join("picked/Readest"), link).unwrap();
+        let path = computer.path("picked/link/missing.epub");
+        let real = computer.path("picked/Readest/missing.epub");
+        let app = app.handle();
+        for error in [
+            block_on(parse_epub_metadata(app.clone(), path.clone())).err(),
+            block_on(parse_epub_full(app.clone(), path.clone())).err(),
+            block_on(parse_mobi_metadata(app.clone(), path)).err(),
+        ] {
+            assert_eq!(error, Some(format!("file not found: {real}")));
+        }
+    }
+
     #[test]
     fn sends_only_files_that_the_page_may_read() {
         let (computer, app) = Computer::new();

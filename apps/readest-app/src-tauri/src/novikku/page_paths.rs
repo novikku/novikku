@@ -611,6 +611,8 @@ mod tests {
         load("sqlite::memory:".into()).unwrap();
     }
 
+    /// `check_statement` follows the grammar of turso 0.8.4, where only VACUUM INTO names a
+    /// file. When the engine is upgraded, look for others and at how it reads comments.
     #[test]
     fn a_statement_names_no_other_file() {
         let computer = Computer::new();
@@ -870,6 +872,19 @@ mod tests {
         }
         // It names a folder to download to, and is for the app's own code.
         assert!(check_bridge(app, "open_web_browser", &json!({})).is_err());
+    }
+
+    /// Linux ends a window's speech by one.
+    #[test]
+    fn the_plugin_gets_the_events_of_the_app() {
+        let computer = Computer::new();
+        let heard = Arc::new(Mutex::new(false));
+        let hears = heard.clone();
+        let plugin = Builder::<MockRuntime>::new("native-tts")
+            .on_event(move |_, _| *hears.lock().unwrap() = true)
+            .build();
+        speech(plugin).on_event(computer.window.app_handle(), &RunEvent::Ready);
+        assert!(*heard.lock().unwrap());
     }
 
     #[test]
