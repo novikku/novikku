@@ -7,11 +7,11 @@ The Maintainer has registered a Mac as a GitHub Actions runner for this reposito
 | Job | When | What it does |
 |---|---|---|
 | `mac` in `.github/workflows/mac-runner.yml` | A push to a branch `try/**`, or a start by hand | Format and lint, the unit, browser and end-to-end tests, the Rust checks and tests, and the macOS app build with its checks |
-| `macos` in `.github/workflows/nvk-builds.yml` | A pull request from a branch of this repository that touches what the app is built from | The macOS app build with its checks. A fork's pull request builds on GitHub's machine |
+| `macos` in `.github/workflows/nvk-builds.yml` | A pull request from a branch of this repository that touches what the app is built from | The macOS app build with its checks. A pull request of a fork or of Dependabot builds on GitHub's machine |
 
 The end-to-end tests are the Playwright ones. The Tauri WebDriver tests don't run there: their build opens the file system to local pages, and only `build_tauri_app` in `pull-request.yml` may make it.
 
-There is one runner, so jobs wait for each other, and they wait while the Mac is off.
+There is one runner, so jobs wait for each other. While the Mac is off they wait too, our own pull requests included: they don't fall back to GitHub's machine.
 
 ## Forks
 
@@ -19,7 +19,7 @@ There is one runner, so jobs wait for each other, and they wait while the Mac is
 
 For the same reason `mac-runner.yml` never starts on `pull_request` or `pull_request_target`, and no workflow that starts on a schedule, a release or a comment may use the Mac.
 
-A pull request that Dependabot opens comes from a branch of this repository, so it does run on the Mac. Version updates are off; security updates are a setting of the repository.
+Dependabot's branches are in this repository, but they bring third-party code whose install scripts would run on the Mac. So the condition also leaves out pull requests that `dependabot[bot]` opened. Its updates are off today; this is for the day they are switched on.
 
 ## `try/` branches
 
@@ -46,7 +46,7 @@ A branch named `try/<task>-red` is expected to fail, for example to show that a 
 
 ## What the log shows
 
-The log of a job is public. GitHub prints the runner's name at the top of every job, before our first step, and we can't prevent that: give a runner a name that says nothing about a person. The first step prints the version of macOS, the model, the memory, the free disk and the tools, never the serial number, and masks the home folder in everything that follows. Nothing is uploaded from the Mac, because a debug build, a test report and a trace all hold its paths. To get a macOS app from CI, start `release.yml` by hand: it builds on GitHub's machine and publishes nothing.
+The log of a job is public. GitHub prints the runner's name at the top of every job, before our first step, and we can't prevent that: give a runner a name that says nothing about a person. The first step prints the version of macOS, the model, the memory, the free disk and the tools, never the serial number, and masks the home folder and the account's name in everything that follows. Nothing is uploaded from the Mac, because a debug build, a test report and a trace all hold its paths. So our own pull requests give no macOS app to download. To get one from CI, start `release.yml` by hand: it builds on GitHub's machine and publishes nothing.
 
 ## What the Mac must have
 

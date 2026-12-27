@@ -32,11 +32,12 @@ jobs:
     timeout-minutes: 120
     steps:
       # The log is public. No serial number, no name of the machine or the account, no
-      # environment; and the home folder, which holds the account's name, is masked in
-      # everything that follows.
+      # environment; and the home folder and the account's name are masked in everything
+      # that follows.
       - name: look at the machine
         run: |
           echo "::add-mask::$HOME"
+          echo "::add-mask::$(id -un)"
           # The PATH of a service is short.
           for dir in /opt/homebrew/bin "$HOME/.cargo/bin"; do
             if [ -d "$dir" ]; then

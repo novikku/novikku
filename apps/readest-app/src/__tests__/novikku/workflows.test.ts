@@ -1187,11 +1187,12 @@ describe.skipIf(process.platform === 'win32')('the steps of the release', () => 
 
 // The Maintainer's own Mac runs jobs here. The repository is public, so no code of a
 // fork may reach it, and it keeps its state from one job to the next.
-const SAME_REPOSITORY =
-  '${{ github.event.pull_request.head.repo.full_name == github.repository && fromJSON(\'["self-hosted", "macOS", "ARM64"]\') || \'macos-latest\' }}';
+// Dependabot's branches are in this repository, but bring code of third parties.
+const OUR_PULL_REQUESTS =
+  '${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != \'dependabot[bot]\' && fromJSON(\'["self-hosted", "macOS", "ARM64"]\') || \'macos-latest\' }}';
 const OWN_MAC: Record<string, Node> = {
   'mac-runner.yml mac': ['self-hosted', 'macOS', 'ARM64'],
-  'nvk-builds.yml macos': SAME_REPOSITORY,
+  'nvk-builds.yml macos': OUR_PULL_REQUESTS,
 };
 const HOSTED = /^(ubuntu|macos|windows)-[\w.-]+$|^xcode-27$/;
 const valuesOf = (node: Node | undefined, key: string): Node[] =>
@@ -1282,7 +1283,7 @@ const macProblems = (all: Workflows, helper = macScript()) => {
 };
 
 describe("the Maintainer's Mac", () => {
-  it('runs these two jobs, the second for pull requests of this repository alone', () => {
+  it('runs these two jobs, the second for our own pull requests alone', () => {
     expect(ownMachines(workflows)).toEqual(OWN_MAC);
   });
 
@@ -1314,6 +1315,11 @@ describe("the Maintainer's Mac", () => {
     ['every pull request sent to it', /runs-on: \$\{\{ github\.event.*/, 'runs-on: [self-hosted]'],
     ['a wider condition', "|| 'macos-latest'", "|| 'self-hosted'"],
     ['another comparison', 'full_name == github.repository', 'full_name != github.repository'],
+    [
+      'the pull requests of Dependabot sent to it',
+      " && github.event.pull_request.user.login != 'dependabot[bot]'",
+      '',
+    ],
   ])('the check sees %s', (_what, from, to) => {
     const all = changed('nvk-builds.yml', (text) => text.replace(from, to));
     expect(ownMachines(all)).not.toEqual(OWN_MAC);
@@ -1402,15 +1408,21 @@ describe('mac-runner.yml', () => {
       },
     );
   const LANES = ['unit', 'browser', 'e2e', 'rust'];
+  const MASKS = 'echo "::add-mask::$HOME"\necho "::add-mask::$(id -un)"\n';
 
   it('looks at the machine first, without its serial number, names or environment', () => {
     const probe = runOf(steps()[0] ?? {});
     expect(probe).toContain('sw_vers');
     expect(probe).toContain('hw.model');
-    expect(probe).not.toMatch(
+    expect(probe.replace(MASKS, '')).not.toMatch(
       /system_profiler|ioreg|hostname|scutil|whoami|\bid\b|\benv\b|printenv|\bset\b|uname -[an]/,
     );
-    expect(probe).toContain('echo "::add-mask::$HOME"');
+  });
+
+  it('masks the home folder and the account name before anything else, in both jobs', () => {
+    const { macos } = Object.fromEntries(jobsOf(workflows['nvk-builds.yml']!));
+    for (const step of [steps()[0]!, stepsOf(macos!)[0]!])
+      expect(runOf(step).startsWith(MASKS), String(step['name'])).toBe(true);
   });
 
   it('runs each test step whatever another one found', () => {

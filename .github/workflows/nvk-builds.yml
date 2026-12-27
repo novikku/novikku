@@ -138,17 +138,20 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true'
     # Pull requests of this repository build on the Maintainer's Mac, a fork's on GitHub's.
+    # Dependabot's go to GitHub's too: its branches are here, but it brings third-party code
+    # with install scripts.
     # This routes honest forks only: a fork can edit this file. What stops the others is the
     # repository's setting that every outside contributor's run waits for approval. See
     # docs/novikku/mac-runner.md.
-    runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["self-hosted", "macOS", "ARM64"]') || 'macos-latest' }}
+    runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && fromJSON('["self-hosted", "macOS", "ARM64"]') || 'macos-latest' }}
     timeout-minutes: 90
     steps:
-      # As the first step of mac-runner.yml: the home folder is masked, the PATH completed.
+      # As the first step of mac-runner.yml: home folder and account name masked, PATH completed.
       - name: ready our own Mac
         if: runner.environment == 'self-hosted'
         run: |
           echo "::add-mask::$HOME"
+          echo "::add-mask::$(id -un)"
           for dir in /opt/homebrew/bin "$HOME/.cargo/bin"; do
             if [ -d "$dir" ]; then echo "$dir" >> "$GITHUB_PATH"; fi
           done
