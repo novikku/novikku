@@ -6,7 +6,7 @@
 //! The arguments are read with the plugin's own types, so that both read them alike. What
 //! can't be read is refused.
 
-use std::borrow::Cow;
+use std::{borrow::Cow, path::Path};
 
 use percent_encoding::percent_decode_str;
 use serde::de::DeserializeOwned;
@@ -180,6 +180,10 @@ fn check_bridge<R: Runtime>(
         "copy_uri_to_path" => {
             let copy: CopyURIRequest = argument(arguments, "payload")?;
             check_source(app, &copy.uri, cfg!(target_os = "android"))?;
+            // The copy may take the place of what is there.
+            if Path::new(&copy.dst).is_dir() {
+                return Err(format!("is a folder: {}", copy.dst));
+            }
             writable(app, &copy.dst)
         }
         "save_image_to_gallery" => {
@@ -305,7 +309,8 @@ fn check_cover<R: Runtime>(app: &AppHandle<R>, path: &str) -> Result<(), String>
 
 /// What the system's picker or another app gave us, which is mostly in no scope: the
 /// system decides whether the app may read it. On Android that is a content address, and
-/// a file is never read this way. On iOS it is a file, which must not be a closed one.
+/// a file is never read this way. On iOS it is a file, which must not be a closed one, nor
+/// a folder. The system may let the app look it up only once the copy starts.
 fn check_source<R: Runtime>(app: &AppHandle<R>, uri: &str, android: bool) -> Result<(), String> {
     let refused = || format!("not a source to copy: {uri}");
     if android {
@@ -313,9 +318,18 @@ fn check_source<R: Runtime>(app: &AppHandle<R>, uri: &str, android: bool) -> Res
         return content.then_some(()).ok_or_else(refused);
     }
     let path = uri.strip_prefix("file://").ok_or_else(refused)?;
-    let path = resolve_request(&decode(path)?).map_err(|error| error.to_string())?;
-    let closed = is_forbidden(&app.fs_scope(), &path);
-    (!closed).then_some(()).ok_or_else(refused)
+    let path = decode(path)?;
+    let open = !is_closed(app, &path) && !Path::new(&*path).is_dir();
+    open.then_some(()).ok_or_else(refused)
+}
+
+/// Whether the scope forbids `path`, or it is no path to ask about. One that can't be
+/// looked up is not among the closed ones: those are the app's own.
+fn is_closed<R: Runtime>(app: &AppHandle<R>, path: &str) -> bool {
+    match resolve_request(path) {
+        Ok(path) => is_forbidden(&app.fs_scope(), &path),
+        Err(error) => matches!(error, Error::Forbidden(_)),
+    }
 }
 
 fn decode(path: &str) -> Result<Cow<'_, str>, String> {
@@ -382,7 +396,6 @@ fn check_player<R: Runtime>(
 /// is closed is refused.
 fn check_car_library<R: Runtime>(app: &AppHandle<R>, books: &str) -> Result<(), String> {
     let books: Vec<Value> = serde_json::from_str(books).map_err(|error| error.to_string())?;
-    let scope = app.fs_scope();
     for book in &books {
         for name in ["sourcePath", "configPath"] {
             let path = match book.get(name) {
@@ -393,11 +406,7 @@ fn check_car_library<R: Runtime>(app: &AppHandle<R>, books: &str) -> Result<(), 
             if path.is_empty() || path == "null" || path.starts_with("content://") {
                 continue;
             }
-            let closed = match resolve_request(path) {
-                Ok(path) => is_forbidden(&scope, &path),
-                Err(error) => matches!(error, Error::Forbidden(_)),
-            };
-            if closed {
+            if is_closed(app, path) {
                 return Err(Error::Forbidden(path.into()).to_string());
             }
         }
@@ -641,6 +650,38 @@ mod tests {
         for uri in [&closed, "file:///a/%2E%2E/b", "FILE:///a", "/a"] {
             assert!(!copy(uri, "storage/a.epub"), "{uri}");
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_source_that_cannot_be_looked_up_is_not_a_closed_one() {
+        use std::os::unix::fs::PermissionsExt;
+        let computer = Computer::new();
+        let folder = computer.root.join("elsewhere/other-app");
+        fs::create_dir_all(folder.join("below")).unwrap();
+        let mode = |mode| fs::set_permissions(&folder, fs::Permissions::from_mode(mode)).unwrap();
+        mode(0o000);
+        let uri = format!("file://{}/below/a.epub", folder.to_string_lossy());
+        let answer = check_source(computer.window.app_handle(), &uri, false);
+        mode(0o755);
+        assert_eq!(answer, Ok(()));
+    }
+
+    #[test]
+    fn a_copy_is_of_a_file_and_replaces_no_folder() {
+        let computer = Computer::new();
+        let copy = |from: &str, to: &str| {
+            let uri = format!("file://{}", computer.path(from));
+            let payload = json!({ "uri": uri, "dst": computer.path(to) });
+            computer.passes(
+                "native-bridge|copy_uri_to_path",
+                json!({ "payload": payload }),
+            )
+        };
+        assert!(copy("elsewhere/a.epub", "storage/a.epub"));
+        assert!(!copy("elsewhere", "storage/a.epub"));
+        assert!(!copy("elsewhere/a.epub", "storage/Readest"));
+        assert!(!copy("elsewhere/a.epub", "storage"));
     }
 
     #[test]
