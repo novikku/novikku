@@ -104,6 +104,26 @@ const dropDeletions = (backup: Loose, current: Loose) => {
   }
 };
 
+/**
+ * A restored list adds to the device's: an entry in use that the backup does not
+ * list stays, after those it does.
+ */
+export const keepUnlisted = (restored: Loose, current: Loose) => {
+  for (const [parent, key, keyOf = (entry: Loose) => entry['id']] of MARKED_LISTS) {
+    const to = parent ? restored[parent] : restored;
+    const from = parent ? current[parent] : current;
+    if (!isObject(to) || !isObject(from)) continue;
+    const list = to[key];
+    const own = from[key];
+    if (!Array.isArray(list) || !Array.isArray(own)) continue;
+    const listed = new Set(list.filter(isObject).map(keyOf));
+    const unlisted = own.filter(
+      (entry) => isObject(entry) && !entry['deletedAt'] && !listed.has(keyOf(entry)),
+    );
+    to[key] = [...list, ...structuredClone(unlisted)];
+  }
+};
+
 /** The backup's settings without the values a restore must ignore. */
 export function dropWrongTypes<T>(backup: T, current: SystemSettings): T {
   if (!isObject(backup)) return {} as T;

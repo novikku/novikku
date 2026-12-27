@@ -10,6 +10,7 @@ import { NEODB_DEFAULT_SERVER, READWISE_API_BASE_URL } from '@/services/constant
 import { DEFAULT_AI_SETTINGS } from '@/services/ai/constants';
 import { isKindOffered } from './offeredKinds';
 import { keepSafeSettings } from './restoreSafety';
+import { keepUnlisted } from './settingsTypes';
 import { isObject, keepOwn, type LeftOut, type Loose, putBack } from './restoreValues';
 import type { AIProviderName } from '@/services/ai/types';
 import type { SystemSettings } from '@/types/settings';
@@ -638,6 +639,7 @@ export function keepDeviceConnections(
   }
 
   keepSafeSettings(current, result, leftOut);
+  keepUnlisted(out, own);
   return result;
 }
 

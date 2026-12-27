@@ -728,6 +728,32 @@ describe('a list with something declined', () => {
   });
 });
 
+describe('a server of the device that the backup does not list', () => {
+  const mine = { id: '1', name: 'Mine', url: 'https://abs.home.example', accessToken: 'mine' };
+  const theirs = { id: '2', name: 'x', url: 'https://abs.sender.example', accessToken: 'made-up' };
+  const own = device({ absServers: [mine] });
+
+  it.each([
+    ['ticked', approveAll, [theirs, mine]],
+    ['declined', declineAll, [mine]],
+  ])('stays when another one is %s, and raises no row', async (_label, answer, expected) => {
+    const confirm = vi.fn(answer);
+    const { saved } = await restore(own, { absServers: [theirs] }, confirm);
+    expect(confirm.mock.calls[0]![0]).toMatchObject([{ kind: 'audiobookshelf', isNew: true }]);
+    expect(confirm.mock.calls[0]![0]).toHaveLength(1);
+    expect(saved.absServers).toEqual(expected);
+  });
+
+  // The books of a server name it by its id.
+  it('stays when the backup has the same server under another id', async () => {
+    const again = { ...mine, id: '3', name: 'Same server' };
+    const confirm = vi.fn(declineAll);
+    const { saved } = await restore(own, { absServers: [again] }, confirm);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(saved.absServers).toEqual([again, mine]);
+  });
+});
+
 describe('a deleted entry in a list with something declined', () => {
   it('does not take the device entry with it', async () => {
     const mine = { id: '1', name: 'Mine', url: 'https://opds.home.example/feed' };

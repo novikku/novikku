@@ -267,3 +267,38 @@ describe('a config on disk for a book that is not in the library', () => {
     expect(config()).toMatchObject({ location: 'theirs' });
   });
 });
+
+describe('an entry of the device that a backup does not list', () => {
+  const LISTS: [string, Loose, string?][] = [
+    ['opdsCatalogs', { url: 'https://opds.home.example/feed' }],
+    ['absServers', { url: 'https://abs.home.example', accessToken: 'made-up' }],
+    ['customTranslators', { type: 'openai-compatible', baseUrl: 'https://llm.home.example' }],
+    ['customTTSServices', { baseUrl: 'https://voice.home.example' }],
+    ['translationPrompts', { systemPrompt: 'Translate.' }],
+    ['webSearches', { urlTemplate: 'https://search.home.example/%WORD%' }, 'dictionarySettings'],
+    ['proofreadRules', { pattern: 'a', replacement: 'b', isRegex: false }, 'globalViewSettings'],
+    ['proofreadRules', { pattern: 'a+', replacement: 'b', isRegex: true }, 'globalViewSettings'],
+    ['customFonts', { path: 'mine/a.ttf', bundleDir: 'mine' }],
+    ['customTextures', { path: 'mine/a.png', bundleDir: 'mine' }],
+    ['customDictionaries', { bundleDir: 'mine', kind: 'mdict' }],
+  ];
+
+  it.each(LISTS)('stays in %s, also when the list is empty', async (key, fields, parent) => {
+    const mine = { ...fields, id: 'mine', name: 'Mine' };
+    const own = [mine, { ...mine, id: 'gone', deletedAt: 4 }];
+    const wrap = (list: Loose[]) => (parent ? { [parent]: { [key]: list } } : { [key]: list });
+    const base = device() as unknown as Record<string, Loose>;
+    const current = device(parent ? { [parent]: { ...base[parent], [key]: own } } : { [key]: own });
+    const saved = await restoreSettings(current, wrap([]));
+    const from = (parent ? saved[parent as keyof typeof saved] : saved) as Loose;
+    expect(from[key]).toEqual([mine]);
+  });
+
+  it('stays beside the entries that are added', async () => {
+    const prompt = (id: string) => ({ id, name: id, systemPrompt: id });
+    const current = device({ translationPrompts: [prompt('mine'), prompt('both')] });
+    const both = { ...prompt('both'), name: 'Theirs' };
+    const saved = await restoreSettings(current, { translationPrompts: [prompt('new'), both] });
+    expect(saved.translationPrompts).toEqual([prompt('new'), both, prompt('mine')]);
+  });
+});
