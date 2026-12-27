@@ -39,7 +39,7 @@ import {
   prepareBookConfigs,
 } from '@/novikku/restoreLibrary';
 import { RestoreProblems, type RestoreProblemSummary } from '@/novikku/restoreProblems';
-import { cleanStatistics } from '@/novikku/restoreHistory';
+import { cleanStatistics, cleanVocabulary } from '@/novikku/restoreHistory';
 import { checkArchiveSize, checkedEntry, listEntries } from '@/novikku/restoreLimits';
 import type { RunControl } from '@/novikku/runControl';
 import type { LeftOut } from '@/novikku/restoreValues';
@@ -1248,7 +1248,10 @@ export async function restoreFromBackupZip(
       // const data = await vocabularyEntry.getData!(new Uint8ArrayWriter());
       const data = await problems.readOrThrow(vocabularyEntry);
       // NVK <--
-      const backup = parseVocabularyFile(new TextDecoder().decode(data));
+      // NVK -->
+      // const backup = parseVocabularyFile(new TextDecoder().decode(data));
+      const backup = cleanVocabulary(parseVocabularyFile(new TextDecoder().decode(data)));
+      // NVK <--
       // Let pending saves finish first, so none lands over the restored list.
       await useVocabularyStore.getState().flush();
       const merged = new Map((await readVocabularyFile(appService)).map((e) => [e.id, e]));
