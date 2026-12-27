@@ -99,11 +99,18 @@ pub fn is_damage(error: &io::Error) -> bool {
         && matches!(error.kind(), InvalidData | InvalidInput | UnexpectedEof)
 }
 
-/// `is_damage`, for an entry that can't be opened.
+/// Deflate64, which the page reads and this reader does not.
+const DEFLATE64: u16 = 9;
+
+/// `is_damage`, for an entry that can't be opened. One that neither reader can open, such
+/// as an encrypted one, counts as damaged, as it does for the page.
 pub fn is_damaged_archive(error: &ZipError) -> bool {
     match error {
         ZipError::Io(error) => is_damage(error),
-        ZipError::InvalidArchive(_) => true,
+        ZipError::CompressionMethodNotSupported(method) => *method != DEFLATE64,
+        ZipError::InvalidArchive(_)
+        | ZipError::UnsupportedArchive(_)
+        | ZipError::InvalidPassword => true,
         _ => false,
     }
 }
@@ -272,6 +279,67 @@ mod tests {
     }
 
     #[test]
+    fn an_entry_of_another_size_than_the_one_checked_refuses_the_call() {
+        let (app, folder) = app();
+        let into = folder.0.join("picked/books");
+        let zip = folder.0.join("picked/a.zip");
+        let bytes = archive(&[(A, b"one")]);
+        let mut checks = listed(&bytes);
+        checks[0].size += 1;
+        fs::write(&zip, bytes).unwrap();
+        // The checksum is the same: only the size tells them apart.
+        let refused = extract(&app, &zip, &into, &[A], &checks);
+        assert!(refused.is_err(), "extracted an entry of another size");
+        assert!(!into.exists());
+    }
+
+    /// An archive of two stored books, with the fields of A at these places in its headers
+    /// changed: in the local one, and in the archive's list of files.
+    fn changed_headers(local: usize, listed: usize, change: impl Fn(&mut u8)) -> Vec<u8> {
+        let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+        let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+        for (name, content) in [(A, b"first"), (B, b"other")] {
+            writer.start_file(name, stored).unwrap();
+            writer.write_all(content).unwrap();
+        }
+        let mut bytes = writer.finish().unwrap().into_inner();
+        let is_name = |at: &usize| bytes[*at..].starts_with(A.as_bytes());
+        let names: Vec<usize> = (0..bytes.len()).filter(is_name).collect();
+        change(&mut bytes[names[0] - 30 + local]);
+        change(&mut bytes[names[1] - 46 + listed]);
+        bytes
+    }
+
+    #[test]
+    fn an_entry_the_reader_cannot_open_is_named_and_the_rest_extracted() {
+        for (what, bytes) in [
+            ("encrypted", changed_headers(6, 8, |flags| *flags |= 1)),
+            ("compressed with bzip2", changed_headers(8, 10, |m| *m = 12)),
+        ] {
+            let (app, folder) = app();
+            let into = folder.0.join("picked/books");
+            let zip = folder.0.join("picked/a.zip");
+            let checks = listed(&bytes);
+            fs::write(&zip, bytes).unwrap();
+            let damaged = extract(&app, &zip, &into, &[A, B], &checks);
+            assert_eq!(damaged, Ok(vec![A.into()]), "{what}");
+            assert!(!into.join(A).exists());
+            assert_eq!(fs::read(into.join(B)).unwrap(), b"other");
+        }
+    }
+
+    #[test]
+    fn an_entry_only_the_page_can_read_is_left_to_it() {
+        let (app, folder) = app();
+        let into = folder.0.join("picked/books");
+        let zip = folder.0.join("picked/a.zip");
+        let bytes = changed_headers(8, 10, |method| *method = 9);
+        let checks = listed(&bytes);
+        fs::write(&zip, bytes).unwrap();
+        assert!(extract(&app, &zip, &into, &[A, B], &checks).is_err());
+    }
+
+    #[test]
     fn a_call_without_a_check_for_every_entry_is_refused() {
         let (app, folder) = app();
         let into = folder.0.join("picked/books");
@@ -356,6 +424,8 @@ mod tests {
             ErrorKind::InvalidData,
             "Invalid checksum"
         )));
+        // The data of an entry that ends too soon.
+        assert!(is_damage(&Error::from(ErrorKind::UnexpectedEof)));
         assert!(!is_damage(&Error::from(ErrorKind::StorageFull)));
         // What the system reports, whatever kind it is given: 5 is EIO, 22 is EINVAL.
         for code in [5, 22] {
