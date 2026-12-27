@@ -29,7 +29,7 @@ Anyone with write access to the repository, and any installed app with write acc
 
 A job has every right of the account that the runner runs under. It can read that account's keys and logins, leave something behind that keeps running or starts again, and change `~/.cargo`, the pnpm store and the git folders of the submodules, which later jobs use. One bad dependency in a `try/` push, or in a pull request of our own, is enough. The clean-up step is for tidiness; it is no protection against this.
 
-So the runner should run under a separate account that is not an administrator and has no signing key, no SSH key and no `gh` login.
+So the runner should run under a separate account that is not an administrator and has no signing key, no SSH key and no `gh` login. That is a recommendation. **By the Maintainer's decision of 2026-12-27 the runner runs under the Maintainer's own account on that Mac**, so a job there can reach whatever that account can reach. That makes it matter all the more who can start a job, as listed above.
 
 ## Recommended settings
 
@@ -74,7 +74,7 @@ The log of a job is public. GitHub prints the runner's name and the Mac's own na
 
 A job installs Node and pnpm with the pinned set-up actions, inside the runner's own folder. The rest is installed by hand, and a job that misses something fails with `Missing tool` and its name:
 
-- macOS on Apple silicon, with the runner under the separate account described above. Rust and Chromium are installed for that account, in its home folder; Xcode is installed for the whole Mac by an administrator
+- macOS on Apple silicon, with the runner under the account described above. Rust and Chromium are installed for that account, in its home folder; Xcode is installed for the whole Mac by an administrator
 - Xcode, the full app, selected and with its licence accepted
 - Rust stable, not older than `rust-version` in `/Cargo.toml`, with `rustfmt`, `clippy` and the target `aarch64-apple-darwin`. Update it with `rustup update stable` when CI's newer Clippy finds more
 - The Chromium of the Playwright version in `pnpm-lock.yaml`, again after every update of Playwright: `npx playwright@<version> install chromium`
