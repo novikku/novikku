@@ -15,11 +15,13 @@ import { Book } from '@/types/book';
 import { BookMetadata } from '@/libs/document';
 import { openExternalUrl } from '@/utils/open';
 import { sanitizeHtml } from '@/utils/sanitize';
+import { keepToItself } from '@/novikku/outsideHtml';
 import { getBookGoodreadsQuery, getGoodreadsSearchUrl } from '@/utils/goodreads';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useDefaultBookshelfCovers } from '@/hooks/useDefaultBookshelfCovers';
 import { useEnv } from '@/context/EnvContext';
+import { SIGN_IN_OFFERED } from '@/novikku/readestServices';
 import {
   formatAuthors,
   formatCalibreColumnValue,
@@ -331,7 +333,10 @@ const BookDetailView: React.FC<BookDetailViewProps> = ({
                     onClick={onRefreshCover}
                   />
                 )}
-                {onShare && book.format !== 'M4B' && (
+                {/* NVK --> */}
+                {/* {onShare && book.format !== 'M4B' && ( */}
+                {SIGN_IN_OFFERED && onShare && book.format !== 'M4B' && (
+                  // NVK <--
                   <MenuItem
                     noIcon
                     transient
@@ -569,7 +574,12 @@ const BookDetailView: React.FC<BookDetailViewProps> = ({
               <p
                 className='text-neutral-content prose prose-sm max-w-full whitespace-pre-line text-sm'
                 dangerouslySetInnerHTML={{
-                  __html: sanitizeHtml(metadata?.description || _('No description available')),
+                  // NVK -->
+                  // __html: sanitizeHtml(metadata?.description || _('No description available')),
+                  __html: keepToItself(() =>
+                    sanitizeHtml(metadata?.description || _('No description available')),
+                  ),
+                  // NVK <--
                 }}
               ></p>
             </div>

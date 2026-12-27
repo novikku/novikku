@@ -7,8 +7,11 @@ name: Android E2E (CDP)
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '30 19 * * *'
+  # NVK -->
+  # No daily run in Novikku (D11): a label or a manual run only.
+  # schedule:
+  #   - cron: '30 19 * * *'
+  # NVK <--
   pull_request:
     types: [labeled, synchronize]
 
@@ -103,14 +106,30 @@ jobs:
           # (same flow as the release workflow).
           rm -rf src-tauri/gen/android
           pnpm tauri android init
+          # NVK -->
+          # pnpm tauri icon ../../data/icons/readest-book.png
           pnpm tauri icon ../../data/icons/novikku-icon.png
+          # NVK <--
           git checkout .
           # Debug build: signed with the debug keystore, no release secrets
           # needed (gradle only loads keystore.properties when it exists).
-          pnpm tauri android build --debug --target x86_64
+          # NVK -->
+          # pnpm tauri android build --debug --target x86_64
+          node scripts/nvk-build-env.mjs github -- pnpm tauri android build --debug --target x86_64
+          # NVK <--
           APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*-debug.apk' | head -n 1)
           echo "APK=$PWD/$APK" >> "$GITHUB_ENV"
           test -n "$APK"
+          # NVK -->
+          unzip -q "$APK" -d "$RUNNER_TEMP/app"
+          # NVK <--
+
+      # NVK -->
+      - uses: ./.github/actions/nvk-check
+        with:
+          channel: github
+          app: ${{ runner.temp }}/app
+      # NVK <--
 
       - name: cache AVD snapshot
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

@@ -120,6 +120,22 @@ describe('downloadAbsForOffline — audiobook', () => {
     expect(downloadFileMock.mock.calls[0]![0]).toMatchObject({ skipSslVerification: false });
   });
 
+  // NVK -->
+  it('does not send the login to another address that the server names', async () => {
+    const { service } = makeAppService();
+    useABSServerStore.setState({ servers: [{ ...server, url: 'https://abs.example' }] });
+    const [track] = audiobookItem.media.tracks!;
+    for (const contentUrl of ['@other.example/a.mp3', '.other.example/a.mp3', ':8443/a.mp3']) {
+      getItemExpandedMock.mockResolvedValue({
+        ...audiobookItem,
+        media: { ...audiobookItem.media, tracks: [{ ...track!, contentUrl }] },
+      });
+      await expect(downloadAbsForOffline(service, makeBook())).rejects.toThrow(/outside itself/);
+    }
+    expect(downloadFileMock).not.toHaveBeenCalled();
+  });
+  // NVK <--
+
   it('downloads every track, then writes the manifest last', async () => {
     const { service, files } = makeAppService();
     const progress = vi.fn();

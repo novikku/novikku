@@ -345,6 +345,12 @@ pub async fn localsend_send_files<R: Runtime>(
     fingerprint: String,
     files: Vec<SendFileInput>,
 ) -> Result<(), String> {
+    // NVK -->
+    let mut files = files;
+    for file in &mut files {
+        file.path = crate::novikku::path_check::readable(&app, &file.path)?;
+    }
+    // NVK <--
     let guard = state.0.lock().await;
     let Some(service) = guard.as_ref() else {
         return Err("LocalSend is not running".into());

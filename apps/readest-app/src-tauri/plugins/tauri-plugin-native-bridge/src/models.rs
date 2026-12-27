@@ -498,6 +498,11 @@ pub struct ClipUrlRequest {
     pub capture_label: Option<String>,
     #[serde(default)]
     pub cancel_label: Option<String>,
+    // NVK -->
+    /// For a clip that a link from outside the app started.
+    #[serde(default)]
+    pub https_only: Option<bool>,
+    // NVK <--
 }
 
 #[derive(Debug, Default, Deserialize, Serialize)]

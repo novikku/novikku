@@ -16,6 +16,7 @@ import { createOneDriveProvider, type FetchFn } from './OneDriveProvider';
 import { createOneDriveAuth } from './onedriveAuth';
 import { createOneDriveTokenPersistence } from './onedriveTokenStore';
 import { webOneDriveTokenPersistence } from './webAuthCodeFlow';
+import { getOAuthClientId } from '@/novikku/oauthSync';
 
 /**
  * Official Readest Microsoft (Azure) app registration client id, baked into the
@@ -25,10 +26,13 @@ import { webOneDriveTokenPersistence } from './webAuthCodeFlow';
  * via `NEXT_PUBLIC_MICROSOFT_CLIENT_ID` at build (and must register their own
  * redirect URIs on that client).
  */
-const OFFICIAL_MICROSOFT_CLIENT_ID = '99ebebbc-a44b-40fc-b418-aade0f28900c';
+// NVK -->
+// const OFFICIAL_MICROSOFT_CLIENT_ID = '99ebebbc-a44b-40fc-b418-aade0f28900c';
 
 export const getMicrosoftClientId = (): string | undefined =>
-  process.env['NEXT_PUBLIC_MICROSOFT_CLIENT_ID'] || OFFICIAL_MICROSOFT_CLIENT_ID || undefined;
+  // process.env['NEXT_PUBLIC_MICROSOFT_CLIENT_ID'] || OFFICIAL_MICROSOFT_CLIENT_ID || undefined;
+  getOAuthClientId('microsoft') || undefined;
+// NVK <--
 
 /** Native `fetch` bypasses the WebView CSP for the graph.microsoft.com host. */
 const resolveFetch = (): FetchFn =>

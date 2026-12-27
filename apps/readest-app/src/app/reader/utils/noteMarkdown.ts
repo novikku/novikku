@@ -1,6 +1,7 @@
 import DOMPurify from 'dompurify';
 import { Marked } from 'marked';
 import markedKatex from 'marked-katex-extension';
+import { keepToItself } from '@/novikku/outsideHtml';
 
 // Parser for user-written annotation notes, shared by the sidebar note list
 // and the annotation bubble popup so a note previews the same in both (#5785).
@@ -26,10 +27,18 @@ const noteMarkdown = new Marked({ gfm: true }).use(
 // `utils/sanitize.ts#sanitizeHtml` is not reused: its tag allowlist has no
 // MathML and would strip the KaTeX output, which the mathMl profile keeps.
 export const sanitizeNoteHtml = (html: string) =>
-  DOMPurify.sanitize(html, {
-    USE_PROFILES: { html: true, mathMl: true },
-    FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select'],
-  });
+  // NVK -->
+  // DOMPurify.sanitize(html, {
+  keepToItself(() =>
+    DOMPurify.sanitize(html, {
+      // NVK <--
+      USE_PROFILES: { html: true, mathMl: true },
+      FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select'],
+      // NVK -->
+      // });
+    }),
+  );
+// NVK <--
 
 export const parseNoteMarkdown = (note: string) =>
   sanitizeNoteHtml(noteMarkdown.parse(note, { async: false }));

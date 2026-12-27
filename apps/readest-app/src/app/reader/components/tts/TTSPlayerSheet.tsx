@@ -219,8 +219,13 @@ const TTSPlayerSheet = ({
   // Only badge users who can't use it yet: signed out (known at once), or a
   // resolved plan without the feature. Suppress it while a signed-in user's
   // plan is still loading so it never flashes at an entitled user.
+  // NVK -->
+  // Never badge a feature that is unlocked: a self-hosted build has no user.
+  // Same test as useAnkiLink and useAbsOfflineDownload.
   const premiumBadge =
-    !user || (userProfilePlan !== undefined && !isDownloadPremium) ? _('Premium') : undefined;
+    !isDownloadPremium && (!user || userProfilePlan !== undefined) ? _('Premium') : undefined;
+  // !user || (userProfilePlan !== undefined && !isDownloadPremium) ? _('Premium') : undefined;
+  // NVK <--
 
   const [view, setView] = useState<SheetView>('main');
   const [voiceGroups, setVoiceGroups] = useState<TTSVoicesGroup[]>([]);

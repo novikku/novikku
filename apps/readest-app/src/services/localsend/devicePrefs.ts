@@ -1,6 +1,9 @@
 // Per-device LocalSend preferences, stored in localStorage (not synced
 // across devices): each device opts into being a LocalSend peer on its own.
 
+// NVK -->
+import { NEARBY_BOOKDROP_ON_BY_DEFAULT } from '@/novikku/readestServices';
+// NVK <--
 import { stubTranslation as _ } from '@/utils/misc';
 
 const ENABLED_KEY = 'readest-localsend-enabled';
@@ -23,6 +26,16 @@ export const DEFAULT_ALIAS_NAMED_KEY = _("{{name}}'s Novikku");
  * Settings stops the service.
  */
 export function isLocalSendEnabled(): boolean {
+  // NVK -->
+  // Opt-in in Novikku: only a stored 'true' turns it on.
+  if (!NEARBY_BOOKDROP_ON_BY_DEFAULT) {
+    try {
+      return localStorage.getItem(ENABLED_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  }
+  // NVK <--
   try {
     return localStorage.getItem(ENABLED_KEY) !== 'false';
   } catch {

@@ -1006,6 +1006,13 @@ export default function BrowserPage() {
         const useProxy = needsProxy(url);
         const downloadUrl = useProxy ? getProxiedURL(url, true, customHeaders) : url;
         const headers: Record<string, string> = {
+          // NVK -->
+          // Every catalogue request names us, unless the user set their own header,
+          // in any spelling: the native download would send both.
+          ...(Object.keys(customHeaders).some((key) => key.toLowerCase() === 'user-agent')
+            ? {}
+            : { 'User-Agent': READEST_OPDS_USER_AGENT }),
+          // NVK <--
           ...(!useProxy ? customHeaders : {}),
         };
         if (username || password) {

@@ -1,0 +1,33 @@
+# Run after every app build, before anything is uploaded.
+name: Check a Novikku build
+description: The modules the channel leaves out are absent, no server or key is in the app, and the app embeds the checked export
+inputs:
+  channel:
+    description: The channel the app was built for
+    required: true
+  app:
+    description: The unpacked app or its binary, never an installer or archive
+    required: true
+runs:
+  using: composite
+  steps:
+    # `pnpm upload-sourcemaps`, part of the Tauri build, has removed the source
+    # maps, so nvk-check-absent.mjs says that its map check did not run. That is
+    # its second line; the marker and copy checks must run.
+    - name: check the built app
+      shell: bash
+      working-directory: apps/readest-app
+      env:
+        CHANNEL: ${{ inputs.channel }}
+        APP: ${{ inputs.app }}
+      run: |
+        report=$(node scripts/nvk-check-absent.mjs "$CHANNEL" out)
+        echo "$report"
+        case $report in
+          *'copy check did not run'*)
+            echo '::error::nvk-check-absent did not compare the output with the source'
+            exit 1
+            ;;
+        esac
+        node scripts/nvk-check-built.mjs out "$APP"
+        node scripts/nvk-check-embedded.mjs out "$APP"

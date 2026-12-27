@@ -25,7 +25,10 @@ import {
   type BookContextMenuItemId,
 } from '@/app/library/utils/libraryUtils';
 import { isTauriAppPlatform } from '@/services/environment';
-import { isLocalSendEnabled } from '@/services/localsend/devicePrefs';
+// NVK -->
+// import { isLocalSendEnabled } from '@/services/localsend/devicePrefs';
+import { isSendNearbyOffered } from '@/novikku/nearbyBookDrop';
+// NVK <--
 import BookItem from './BookItem';
 import GroupItem from './GroupItem';
 import BookContextMenuPopup, { type BookContextMenuItem } from './BookContextMenuPopup';
@@ -314,7 +317,10 @@ const BookshelfItem: React.FC<BookshelfItemProps> = ({
       },
     };
     return getBookContextMenuItemIds(book, {
-      localSend: isTauriAppPlatform() && isLocalSendEnabled(),
+      // NVK -->
+      // localSend: isTauriAppPlatform() && isLocalSendEnabled(),
+      localSend: isTauriAppPlatform() && isSendNearbyOffered(),
+      // NVK <--
       absOffline: isTauriAppPlatform(),
     }).map((id) => itemOptions[id]);
   };

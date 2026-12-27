@@ -50,6 +50,7 @@ const RULES = [
     "Must fix: Readest's app ID (Novikku's is app.novikku)",
     (s) => /com[._/]bilingify[._/]readest|bilingify\.readest/.test(s),
   ],
+  ["Must fix: Readest's App Store ID", (s) => s.includes('6738622779')],
   [
     "Look at: links to Readest's site, repository or community",
     (s) => /(?<![\w.-])(?:www\.|download\.|cdn\.)?readest\.com|github\.com\/(?:sponsors\/readest|readest\/readest)|ghcr\.io\/readest|(?:reddit\.com\/r|x\.com|discord\.gg)\/\w*readest/i.test(s),

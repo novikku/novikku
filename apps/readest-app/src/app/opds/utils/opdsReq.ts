@@ -13,6 +13,7 @@ import {
   serializeCustomHeaders,
 } from '@/utils/customHeaders';
 import { tlsFetch } from '@/utils/tls';
+import { assertNotReadestLink } from '@/novikku/readestHosts';
 
 const OPDS_PROXY_URL = `${getAPIBaseUrl()}/opds/proxy`;
 const NODE_OPDS_PROXY_URL = `${getNodeAPIBaseUrl()}/opds/proxy`;
@@ -134,6 +135,9 @@ export const getProxiedURL = (
   stream = false,
   customHeaders: CustomHeaders = {},
 ): string => {
+  // NVK -->
+  assertNotReadestLink(url);
+  // NVK <--
   if (url.startsWith('http')) {
     const { url: cleanUrl } = extractCredentialsFromURL(url);
     const params = new URLSearchParams();

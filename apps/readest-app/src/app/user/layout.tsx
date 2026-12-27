@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import AccountPages from '@/novikku/AccountPages';
 
 export const metadata: Metadata = {
   title: 'Account & Sign In',
@@ -7,5 +8,8 @@ export const metadata: Metadata = {
 };
 
 export default function ProfileLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  // NVK -->
+  return <AccountPages>{children}</AccountPages>;
+  // return <>{children}</>;
+  // NVK <--
 }

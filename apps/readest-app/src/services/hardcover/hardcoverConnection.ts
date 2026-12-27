@@ -3,9 +3,13 @@ import type { HardcoverSettings } from '@/types/settings';
 import type { TokenSet } from '@/services/sync/providers/oauth/tokenEndpoint';
 import type { HardcoverTokenStore } from './HardcoverClient';
 import { useSettingsStore } from '@/store/settingsStore';
+import { isOAuthSyncOffered } from '@/novikku/oauthSync';
 
 export const isHardcoverConnected = (h?: HardcoverSettings): h is HardcoverSettings =>
-  !!(h?.accessToken || h?.oauth?.accessToken);
+  // NVK -->
+  // !!(h?.accessToken || h?.oauth?.accessToken);
+  isOAuthSyncOffered('hardcover') && !!(h?.accessToken || h?.oauth?.accessToken);
+// NVK <--
 
 /**
  * Persists refreshed OAuth tokens; re-reads settings so concurrent edits aren't clobbered.

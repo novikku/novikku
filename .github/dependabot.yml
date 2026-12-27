@@ -5,6 +5,10 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    # NVK -->
+    # Off in Novikku (D11): no version update pull requests.
+    open-pull-requests-limit: 0
+    # NVK <--
     groups:
       github-actions:
         patterns:

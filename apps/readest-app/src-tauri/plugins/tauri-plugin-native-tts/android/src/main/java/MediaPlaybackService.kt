@@ -1481,7 +1481,10 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
             setContentIntent(mediaSession!!.controller.sessionActivity)
             setDeleteIntent(MediaButtonReceiver.buildMediaButtonPendingIntent(this@MediaPlaybackService, PlaybackStateCompat.ACTION_STOP))
             setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            // NVK -->
+            // setSmallIcon(R.drawable.notification_icon)
             setSmallIcon(R.drawable.ic_stat_novikku)
+            // NVK <--
 
             addAction(
                 android.R.drawable.ic_media_previous,

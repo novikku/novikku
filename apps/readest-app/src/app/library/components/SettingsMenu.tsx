@@ -379,6 +379,7 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
           </ul>
         </MenuItem>
       ) : // NVK -->
+      // ) : (
       !SIGN_IN_OFFERED ? null : (
         // NVK <--
         <MenuItem label={_('Sign In')} Icon={PiUserCircle} onClick={handleUserLogin}></MenuItem>

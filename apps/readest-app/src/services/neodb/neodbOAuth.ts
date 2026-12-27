@@ -37,7 +37,10 @@ export const registerNeoDBApp = async (
       client_name: 'Novikku',
       redirect_uris: redirectUri,
       scopes: SCOPE,
+      // NVK -->
+      // website: 'https://readest.com',
       website: 'https://github.com/novikku/novikku',
+      // NVK <--
     }),
     fetchFn,
   );

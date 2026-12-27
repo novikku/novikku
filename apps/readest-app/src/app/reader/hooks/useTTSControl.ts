@@ -11,6 +11,10 @@ import { useProofreadStore } from '@/store/proofreadStore';
 import { TransformContext } from '@/services/transformers/types';
 import { proofreadTransformer } from '@/services/transformers/proofread';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useNvkTranslation } from '@/novikku/i18n';
+import { SIGN_IN_OFFERED } from '@/novikku/readestServices';
+import { NO_SYSTEM_VOICE, VOICE_UNAVAILABLE } from '@/novikku/voiceLabel';
+import { onlineVoiceChosen } from '@/novikku/systemVoice';
 import {
   ensureSharedAudioContext,
   TTSController,
@@ -78,6 +82,9 @@ const isTypingNote = () => !!document.activeElement?.hasAttribute('data-note-edi
 
 export const useTTSControl = ({ bookKey, onRequestHidePanel }: UseTTSControlProps) => {
   const _ = useTranslation();
+  // NVK -->
+  const _nvk = useNvkTranslation();
+  // NVK <--
   const { appService, envConfig } = useEnv();
   const { user } = useAuth();
   const { isDarkMode, themeCode } = useThemeStore();
@@ -141,8 +148,16 @@ export const useTTSControl = ({ bookKey, onRequestHidePanel }: UseTTSControlProp
   const [supportsLyrics, setSupportsLyrics] = useState(false);
   const [supportsNarrationTimeSkip, setSupportsNarrationTimeSkip] = useState(false);
   const [loopState, setLoopState] = useState<TTSLoopState>('off');
+  // NVK -->
+  // Renders again when the engine changes: whether audio can be downloaded
+  // depends on it.
+  const [, setReadingEngine] = useState('');
+  // NVK <--
   const syncClientCapabilities = useCallback(() => {
     const controller = ttsControllerRef.current;
+    // NVK -->
+    setReadingEngine(controller?.ttsClient?.name ?? '');
+    // NVK <--
     setAudioTransport(controller?.usesAudioTransport() ?? false);
     setStepsByPage(controller?.stepsByPage() ?? false);
     setSupportsLyrics(controller?.supportsLyrics() ?? false);
@@ -462,12 +477,30 @@ export const useTTSControl = ({ bookKey, onRequestHidePanel }: UseTTSControlProp
       return;
     }
     const handleNeedAuth = () => {
+      // NVK -->
+      // The online engine failing is no news while a system voice reads.
+      if (!onlineVoiceChosen(getBookData(bookKey)?.book?.primaryLanguage ?? '')) return;
+      // NVK <--
       eventDispatcher.dispatch('toast', {
-        message: _('Please log in to use advanced TTS features'),
+        // NVK -->
+        // message: _('Please log in to use advanced TTS features'),
+        message: SIGN_IN_OFFERED
+          ? _('Please log in to use advanced TTS features')
+          : _nvk(VOICE_UNAVAILABLE),
+        // NVK <--
         type: 'error',
         timeout: 5000,
       });
     };
+    // NVK -->
+    const handleNoVoice = () => {
+      eventDispatcher.dispatch('toast', {
+        message: _nvk(NO_SYSTEM_VOICE),
+        type: 'error',
+        timeout: 5000,
+      });
+    };
+    // NVK <--
     const handleQuotaExceeded = () => {
       eventDispatcher.dispatch('toast', {
         message: _('Daily TTS limit reached. Upgrade your plan or try again tomorrow.'),
@@ -730,6 +763,9 @@ export const useTTSControl = ({ bookKey, onRequestHidePanel }: UseTTSControlProp
     };
 
     ttsController.addEventListener('tts-need-auth', handleNeedAuth);
+    // NVK -->
+    ttsController.addEventListener('tts-no-voice', handleNoVoice);
+    // NVK <--
     ttsController.addEventListener('tts-quota-exceeded', handleQuotaExceeded);
     ttsController.addEventListener('tts-highlight-mark', handleHighlightMark);
     ttsController.addEventListener('tts-highlight-word', handleHighlightWord);
@@ -742,6 +778,9 @@ export const useTTSControl = ({ bookKey, onRequestHidePanel }: UseTTSControlProp
     return () => {
       stopPageFollow();
       ttsController.removeEventListener('tts-need-auth', handleNeedAuth);
+      // NVK -->
+      ttsController.removeEventListener('tts-no-voice', handleNoVoice);
+      // NVK <--
       ttsController.removeEventListener('tts-quota-exceeded', handleQuotaExceeded);
       ttsController.removeEventListener('tts-highlight-mark', handleHighlightMark);
       ttsController.removeEventListener('tts-highlight-word', handleHighlightWord);

@@ -248,3 +248,9 @@ windows = { version = "0.61", features = [
 
 [target.'cfg(target_os = "android")'.dependencies]
 libc = "0.2"
+
+# NVK -->
+[dev-dependencies]
+# The mock app of the tests of src/novikku/updater.rs and program_folder.rs.
+tauri = { version = "2", default-features = false, features = ["test"] }
+# NVK <--

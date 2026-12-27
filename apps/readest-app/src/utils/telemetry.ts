@@ -8,8 +8,10 @@ export type TelemetryDecision = 'opt-in' | 'opt-out' | 'pending';
 /** Fraction of new users shown the consent prompt; the rest are opted out silently. */
 export const TELEMETRY_PROMPT_BUCKET_RATE = 0.1;
 
+// NVK -->
 /** Novikku ships without an analytics key; a build that sets one collects with consent. */
 export const hasTelemetry = () => Boolean(process.env['NEXT_PUBLIC_POSTHOG_KEY']);
+// NVK <--
 
 export const hasOptedOutTelemetry = () => {
   return localStorage.getItem(TELEMETRY_OPT_OUT_KEY) === 'true';

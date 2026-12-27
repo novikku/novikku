@@ -26,6 +26,7 @@ import {
 } from '@/services/constants';
 import { useEnv } from '@/context/EnvContext';
 import { useAuth } from '@/context/AuthContext';
+import { SIGN_IN_OFFERED } from '@/novikku/readestServices';
 import { useThemeStore } from '@/store/themeStore';
 import { useReaderStore } from '@/store/readerStore';
 import { useBookConfig, useBookData } from '@/store/bookDataStore';
@@ -700,9 +701,15 @@ const ViewMenu: React.FC<ViewMenuProps> = ({
       <MenuItem label={_('Reading Statistics')} Icon={PiChartBar} onClick={openReadingStats} />
       <MenuItem label={_('Vocabulary')} Icon={PiCardsThree} onClick={openVocabulary} />
       <MenuItem label={_('Settings')} Icon={PiGear} onClick={openSettingsDialog} />
-      <hr aria-hidden='true' className='border-base-300 my-1' />
+      {/* NVK --> */}
+      {SIGN_IN_OFFERED && <hr aria-hidden='true' className='border-base-300 my-1' />}
+      {/* NVK <-- */}
 
-      <MenuItem label={_('Share Book')} Icon={IoShareOutline} onClick={handleShare} />
+      {/* NVK --> */}
+      {SIGN_IN_OFFERED && (
+        <MenuItem label={_('Share Book')} Icon={IoShareOutline} onClick={handleShare} />
+      )}
+      {/* NVK <-- */}
     </Menu>
   );
 };

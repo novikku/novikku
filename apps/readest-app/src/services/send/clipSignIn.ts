@@ -37,10 +37,17 @@ export async function clipPageToBook(
   url: string,
   _: Translate,
   interactive = false,
+  // NVK -->
+  /** Started by a link from outside the app: loaded over https only. */
+  httpsOnly = false,
+  // NVK <--
 ): Promise<ConvertedBook> {
   const html = await invoke<string>('clip_url', {
     url,
-    options: { ...getClipOptions(_), interactive },
+    // NVK -->
+    // options: { ...getClipOptions(_), interactive },
+    options: { ...getClipOptions(_), interactive, httpsOnly },
+    // NVK <--
   });
   return await convertToEpubWithWorker({ kind: 'page', html, url });
 }
@@ -68,14 +75,23 @@ export async function clipPageWithSignInFallback(
   url: string,
   _: Translate,
   appService: AppService | null,
+  // NVK -->
+  httpsOnly = false,
+  // NVK <--
 ): Promise<ConvertedBook> {
   try {
-    return await clipPageToBook(url, _);
+    // NVK -->
+    // return await clipPageToBook(url, _);
+    return await clipPageToBook(url, _, false, httpsOnly);
+    // NVK <--
   } catch (err) {
     // Interactive capture only exists in the mobile native controllers.
     if (!appService?.isMobileApp) throw err;
     if (!(err instanceof ConversionError) || err.code !== 'login_wall') throw err;
     if (!(await confirmClipSignIn(url))) throw err;
-    return await clipPageToBook(url, _, true);
+    // NVK -->
+    // return await clipPageToBook(url, _, true);
+    return await clipPageToBook(url, _, true, httpsOnly);
+    // NVK <--
   }
 }

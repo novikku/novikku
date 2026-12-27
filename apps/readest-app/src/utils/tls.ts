@@ -1,4 +1,5 @@
 import type { ClientOptions } from '@tauri-apps/plugin-http';
+import { assertNotReadestLink } from '@/novikku/readestHosts';
 
 /**
  * Per-server choice to accept self-signed or mismatched TLS certificates on
@@ -74,6 +75,9 @@ export const tlsFetch = async (
   let relaxed = allowSelfSigned;
   let request = init;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    // NVK -->
+    assertNotReadestLink(url);
+    // NVK <--
     const res = await fetch(url, { ...request, ...tlsFetchOptions(relaxed), maxRedirections: 0 });
     if (!REDIRECT_STATUSES.has(res.status)) return res;
     const location = res.headers.get('Location');

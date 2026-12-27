@@ -6,6 +6,7 @@ import { useLibraryStore } from '@/store/libraryStore';
 import { isTauriAppPlatform } from '@/services/environment';
 import { eventDispatcher } from '@/utils/event';
 import { useAuth } from '@/context/AuthContext';
+import { SIGN_IN_OFFERED } from '@/novikku/readestServices';
 import { navigateToReader } from '@/utils/nav';
 import { ShareApiError, confirmDownload, importShare } from '@/libs/share';
 import { ensureSharedBookLocal } from '@/libs/shareImport';
@@ -52,6 +53,9 @@ export function useOpenShareLink() {
 
   const handleShareLink = useCallback(
     async ({ token }: ShareDeepLink) => {
+      // NVK -->
+      if (!SIGN_IN_OFFERED) return;
+      // NVK <--
       if (!user) {
         eventDispatcher.dispatch('toast', {
           type: 'info',

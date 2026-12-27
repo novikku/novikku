@@ -61,7 +61,10 @@ const OnScreenKeyboard = dynamic(() => import('@/components/OnScreenKeyboard'), 
 //     dialog to the remaining 10%. Until the dialog is resolved their state
 //     is `pending` (opt-out at the PostHog layer).
 // If a decision has already been recorded, this is a no-op.
+// NVK -->
+// const finalizeTelemetryDecision = ({
 export const finalizeTelemetryDecision = ({
+  // NVK <--
   appService,
   settings,
   isNewUser,
@@ -72,11 +75,13 @@ export const finalizeTelemetryDecision = ({
   isNewUser: boolean;
   onShowPrompt: () => void;
 }) => {
+  // NVK -->
   // No analytics key in this build: nothing to ask, and nothing is ever sent.
   if (!hasTelemetry()) {
     optOutTelemetry();
     return;
   }
+  // NVK <--
   const existing = getTelemetryDecision();
   if (existing === 'pending') {
     onShowPrompt();

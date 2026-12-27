@@ -16,7 +16,10 @@ settingGroups:
     base:
       PRODUCT_NAME: Novikku
       PRODUCT_BUNDLE_IDENTIFIER: app.novikku
-      DEVELOPMENT_TEAM: J5W48D69VR
+      # NVK -->
+      # The Tauri CLI writes APPLE_DEVELOPMENT_TEAM here. A simulator or unsigned build needs none.
+      # DEVELOPMENT_TEAM: J5W48D69VR
+      # NVK <--
 targetTemplates:
   app:
     type: application
@@ -68,7 +71,7 @@ targets:
       - path: LaunchScreen.storyboard
     # Info.plist and entitlements live on disk with hand-tuned content
     # (CFBundleDocumentTypes, UTExportedTypeDeclarations, locales,
-    # CFBundleURLTypes for novikku:// and readest://, com.apple.developer.applesignin,
+    # CFBundleURLTypes for novikku://, com.apple.developer.applesignin,
     # associated-domains for Universal Links). Reference them via
     # INFOPLIST_FILE / CODE_SIGN_ENTITLEMENTS instead of `info:` /
     # `entitlements:` so xcodegen treats them as opaque inputs and
@@ -190,7 +193,10 @@ targets:
       base:
         PRODUCT_NAME: ShareExtension
         PRODUCT_BUNDLE_IDENTIFIER: app.novikku.ShareExtension
-        DEVELOPMENT_TEAM: J5W48D69VR
+        # NVK -->
+        # DEVELOPMENT_TEAM: J5W48D69VR
+        DEVELOPMENT_TEAM: "$(TAURI_APPLE_DEVELOPMENT_TEAM)"
+        # NVK <--
         CODE_SIGN_ENTITLEMENTS: ShareExtension/ShareExtension.entitlements
         # Do NOT set CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION here. This
         # entitlements file declares com.apple.security.application-groups
@@ -233,7 +239,10 @@ targets:
       base:
         PRODUCT_NAME: ReadestWidget
         PRODUCT_BUNDLE_IDENTIFIER: app.novikku.ReadestWidget
-        DEVELOPMENT_TEAM: J5W48D69VR
+        # NVK -->
+        # DEVELOPMENT_TEAM: J5W48D69VR
+        DEVELOPMENT_TEAM: "$(TAURI_APPLE_DEVELOPMENT_TEAM)"
+        # NVK <--
         CODE_SIGN_ENTITLEMENTS: ReadestWidget/ReadestWidget.entitlements
         # CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION is intentionally omitted
         # (see ShareExtension): with it, the App Store export re-sign strips

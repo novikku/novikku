@@ -19,6 +19,10 @@ permissions:
 
 jobs:
   upload-to-r2:
+    # NVK -->
+    # Never in Novikku: it uploads to Readest's storage.
+    if: false
+    # NVK <--
     runs-on: ubuntu-latest
     permissions:
       contents: read

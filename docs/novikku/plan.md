@@ -16,7 +16,7 @@ Thirteen read-only explorers produced the findings in §2 by reading code and pu
 2. **A Web Worker is not a sandbox in this app.** It can reach the network, the app's storage and library files (§2.3). Untrusted code needs an interpreter with no ambient access. §4 D3.
 3. **The nightly channel is not hidden.** Its toggle shows whenever the updater is on (§2.9).
 4. **`gedoor/legado` was emptied in May 2026, after a criminal conviction**, not in September over a notice. The reported facts that mattered were running source channels and earning from them (§2.13). This raises the bar in §4 D10.
-5. **IzzyOnDroid is likely closed to us.** It opposes apps written with generative AI and limits apps to about 30 MB; our APK is about 50 MB. Flathub requires a human-written manifest and refuses lightly changed forks. F-Droid expects more than a rebrand and about six months of public development. The store order in 3.11 changes: GitHub first, F-Droid later, IzzyOnDroid only if it agrees. §6.
+5. **IzzyOnDroid is likely closed to us.** It opposes apps written with generative AI and limits apps to about 30 MB; our APK is about 50 MB. Flathub requires a human-written manifest and refuses lightly changed forks. F-Droid expects more than a rebrand and about six months of public development. The store order in 3.11 changes: GitHub first, F-Droid later. The Maintainer decided to skip IzzyOnDroid (D14). §6.
 6. **`isSelfHosted()` does not work in native builds today**, as suspected, but one build variable fixes it and unlocks every local feature with no code edit (§2.8).
 7. **Four of Readest's five suggested OPDS catalogues don't meet the bar that prompt section 6 sets for new built-in sources** (terms that clearly allow app access). They are not blocked: they are links the user chooses to add, and Readest ships them. The Maintainer decided to keep all five as upstream has them (§4 D13).
 8. **Version 0.1.0 has a lower Android version code than today's 0.12.26 test builds.** They must be uninstalled first. No public user is affected (§2.9).
@@ -308,7 +308,7 @@ Every phase ends with the Maintainer's approval. Verification on devices uses th
 
 **Device check.** The whole acceptance list on a mid-range Android phone and one desktop; built-in sources on the iOS simulator.
 
-**Exit.** The Maintainer approves 0.2.0. Ask IzzyOnDroid once (D14).
+**Exit.** The Maintainer approves 0.2.0.
 
 ### Phase 3: Rules, solver, sync (release 0.3.0)
 
@@ -433,7 +433,7 @@ Decisions needed: anything for the orchestrator or the Maintainer.
 | 7 | Solver named in a claim or refused by a store | low to medium | high | Flagged, removable module; off in store builds that forbid it |
 | 8 | Upstream merges conflict with our hooks | medium | medium | Few marked hooks; marker lint; merges at each Readest release |
 | 9 | Upstream refactors the reader or sync under us | medium | medium | Hooks only at `readerStore` open and config load/save; tests that pin them |
-| 10 | F-Droid delay; IzzyOnDroid and Flathub refusal | high | medium | GitHub and Obtainium first; reproducible build; Maintainer-written manifest |
+| 10 | F-Droid delay; Flathub refusal | high | medium | GitHub and Obtainium first; reproducible build; Maintainer-written manifest. IzzyOnDroid is skipped (D14) |
 | 11 | A broken release blocks everyone behind it | medium | high | Withdrawn and urgent marks, proven before 0.1.0 |
 | 12 | Android developer verification cuts sideloading | high by 2027 | medium | The Maintainer's choice: register the package and key, or document the advanced flow |
 | 13 | Interpreter too slow on low-end phones | medium | medium | S1 measures; fallback in D3 |
@@ -455,9 +455,9 @@ Decisions needed: anything for the orchestrator or the Maintainer.
 
 ### Waiting on the Maintainer
 
-- A2 questions 1 (D11), 2 (D13), 6 (D12), 9 (D14): approve or change the recommendations.
+- A2 questions 1 (D11), 2 (D13), 6 (D12) and 9 (D14) are decided; see [decisions.md](decisions.md).
 - A2 questions 3, 7, 8: later phases. A2 questions 4 and 5: lawyer; ask question 5 in Phase 1.
-- Keys, secrets, the contact address, Apple enrolment, OAuth clients (Google Drive, OneDrive, Dropbox).
+- Keys, secrets, Apple enrolment, OAuth clients (Google Drive, OneDrive, Dropbox), a tag rule on `origin` for `v*` tags, and a privacy note before the public release. The contact address is decided (the repository address).
 - Android developer verification: register the package name and signing key with Google, or accept that users on certified devices will need the advanced flow or adb once enforcement reaches sideloaded apps. No deadline inside this plan depends on it.
 - Whether to email Project Gutenberg (OPDS 2 access) and Standard Ebooks.
 - Whether to ask Readest for an App Store permission. Agents will not contact Readest.

@@ -74,14 +74,18 @@
         <string>app.novikku</string>
         <key>CFBundleURLSchemes</key>
         <array>
+          <!-- NVK -->
           <string>novikku</string>
-          <string>readest</string>
+          <!-- <string>readest</string> -->
+          <!-- /NVK -->
         </array>
       </dict>
       <!-- Google Drive OAuth reverse-DNS redirect (iOS-type client). The
            ASWebAuthenticationSession matches on this scheme; mirrors the
            gdrive-oauth filter in AndroidManifest.xml and the deep-link.mobile
            scheme in tauri.conf.json. -->
+      <!-- NVK -->
+      <!--
       <dict>
         <key>CFBundleURLName</key>
         <string>com.googleusercontent.apps.gdrive-oauth</string>
@@ -90,10 +94,14 @@
           <string>com.googleusercontent.apps.209390247301-ctpmep68ppfa56r1b8tr35e4qi4p60kq</string>
         </array>
       </dict>
+      -->
+      <!-- /NVK -->
       <!-- OneDrive OAuth redirect. The ASWebAuthenticationSession matches on
            this scheme; mirrors the onedrive-oauth filter in
            AndroidManifest.xml and the deep-link.mobile scheme in
            tauri.conf.json. -->
+      <!-- NVK -->
+      <!--
       <dict>
         <key>CFBundleURLName</key>
         <string>app.novikku.onedrive-oauth</string>
@@ -102,7 +110,11 @@
           <string>readest-onedrive</string>
         </array>
       </dict>
+      -->
+      <!-- /NVK -->
       <!-- Dropbox OAuth redirect, as for OneDrive above. -->
+      <!-- NVK -->
+      <!--
       <dict>
         <key>CFBundleURLName</key>
         <string>app.novikku.dropbox-oauth</string>
@@ -111,6 +123,8 @@
           <string>readest-dropbox</string>
         </array>
       </dict>
+      -->
+      <!-- /NVK -->
     </array>
     <key>UIApplicationSceneManifest</key>
     <dict>

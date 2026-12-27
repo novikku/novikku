@@ -32,6 +32,7 @@ import WindowButtons from '@/components/WindowButtons';
 import type { OAuthProvider } from './components/ProviderLogin';
 import AuthPanel from './components/AuthPanel';
 import DeviceLimitPanel from './components/DeviceLimitPanel';
+import { logUrl } from '@/novikku/logUrl';
 
 interface SingleInstancePayload {
   args: string[];
@@ -252,7 +253,10 @@ export default function AuthPage() {
 
         await onUrl(handleOAuthUrl);
         await onInvalidUrl((url) => {
-          console.log('Received invalid OAuth URL:', url);
+          // NVK -->
+          // console.log('Received invalid OAuth URL:', url);
+          console.log('Received invalid OAuth URL:', logUrl(url));
+          // NVK <--
         });
       }
     } catch (error) {

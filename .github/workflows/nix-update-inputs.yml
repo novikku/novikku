@@ -2,8 +2,11 @@ name: Update Nix Dependencies
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '0 0 * * 0'
+  # NVK -->
+  # Off in Novikku (D11).
+  # schedule:
+  #   - cron: '0 0 * * 0'
+  # NVK <--
 
 permissions: read-all
 

@@ -8,6 +8,8 @@ import { TranslationFunc } from '@/hooks/useTranslation';
 import { setUpdaterWindowVisible } from '@/components/UpdaterWindow';
 import { isTauriAppPlatform } from '@/services/environment';
 import { getAppVersion, isUpdateNewer } from '@/utils/version';
+import { UPDATER } from '@/novikku/flags';
+import { READEST_UPDATER_OFFERED } from '@/novikku/readestServices';
 import {
   CHECK_UPDATE_INTERVAL_SEC,
   READEST_CHANGELOG_FILE,
@@ -149,6 +151,20 @@ export const checkForAppUpdates = async (
   isAutoCheck = true,
   updateChannel: 'stable' | 'nightly' = 'stable',
 ): Promise<boolean> => {
+  // NVK -->
+  if (!READEST_UPDATER_OFFERED) {
+    const { checkForNvkUpdates } = await import('@/novikku/updater');
+    return checkForNvkUpdates(isAutoCheck, (what) => {
+      if (what === 'window') {
+        const style = osType() === 'windows' ? 'fluentOverlay' : 'default';
+        showUpdateWindow('', style as unknown as ScrollBarStyle);
+      } else {
+        const version = getAppVersion();
+        setUpdaterWindowVisible(true, version, version, what === 'update');
+      }
+    });
+  }
+  // NVK <--
   const lastCheck = localStorage.getItem(LAST_CHECK_KEY);
   const now = Date.now();
   if (isAutoCheck && lastCheck && now - parseInt(lastCheck, 10) < CHECK_UPDATE_INTERVAL_SEC * 1000)
@@ -224,6 +240,18 @@ export const getLastShownReleaseNotesVersion = () => {
 };
 
 export const checkAppReleaseNotes = async (isAutoCheck = true) => {
+  // NVK -->
+  // Called where the app does not update itself. A build that only tells of updates
+  // checks here. Elsewhere a package manager updates the app, and we stay out of it.
+  if (!READEST_UPDATER_OFFERED) {
+    if (isAutoCheck) {
+      if (UPDATER !== 'notice') return false;
+      const { useSettingsStore } = await import('@/store/settingsStore');
+      if (!useSettingsStore.getState().settings.autoCheckUpdates) return false;
+    }
+    return checkForAppUpdates((text) => text, isAutoCheck);
+  }
+  // NVK <--
   const currentVersion = getAppVersion();
   const lastShownVersion = getLastShownReleaseNotesVersion();
   if ((lastShownVersion && semver.gt(currentVersion, lastShownVersion)) || !isAutoCheck) {

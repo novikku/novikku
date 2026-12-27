@@ -15,6 +15,7 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { checkForAppUpdates, checkAppReleaseNotes } from '@/helpers/updater';
 import { tauriHandleSetAlwaysOnTop } from '@/utils/window';
 import ClipSignInAlert from '@/components/ClipSignInAlert';
+import OutsideClipQuestion from '@/novikku/OutsideClipQuestion';
 import Reader from './components/Reader';
 
 // This is only used for the Tauri app in the app router
@@ -51,6 +52,9 @@ export default function Page() {
     <>
       <Reader />
       <ClipSignInAlert />
+      {/* NVK --> */}
+      <OutsideClipQuestion />
+      {/* NVK <-- */}
     </>
   );
 }

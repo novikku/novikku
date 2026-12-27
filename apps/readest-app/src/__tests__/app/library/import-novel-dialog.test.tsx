@@ -103,6 +103,18 @@ describe('ImportNovelDialog', () => {
     expect(fetchNovelTocMock).not.toHaveBeenCalled();
   });
 
+  // NVK -->
+  it('shows the refusal of a private address in translated words', async () => {
+    setup();
+    fetchNovelTocMock.mockRejectedValue('Cannot import from a private network URL');
+    fireEvent.change(screen.getByPlaceholderText('https://example.com/novel'), {
+      target: { value: 'https://n.example.org/toc' },
+    });
+    fireEvent.click(screen.getByText('Fetch Chapters'));
+    await screen.findByText('Novikku does not open addresses on a private network');
+  });
+  // NVK <--
+
   it('shows the detected novel in the preview phase', async () => {
     setup();
     await goToPreview();

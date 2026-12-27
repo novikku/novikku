@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { IoAlertCircleOutline, IoBookOutline, IoOpenOutline } from 'react-icons/io5';
-import { DOWNLOAD_READEST_URL, READEST_WEB_BASE_URL } from '@/services/constants';
+import { DOWNLOAD_READEST_URL } from '@/services/constants';
 import { useTranslation } from '@/hooks/useTranslation';
 import { buildAnnotationAppUrl } from '@/utils/deeplink';
 import { BrandHeader } from '@/components/landing/BrandHeader';
@@ -69,7 +69,10 @@ const OpenAnnotationLanding = () => {
     const path = `book/${bookHash}/annotation/${noteId}${cfi ? `?cfi=${encodeURIComponent(cfi)}` : ''}`;
 
     if (platform === 'android-chromium') {
-      const absoluteFallback = `${READEST_WEB_BASE_URL}${webReaderUrl}`;
+      // NVK -->
+      // const absoluteFallback = `${READEST_WEB_BASE_URL}${webReaderUrl}`;
+      const absoluteFallback = `${window.location.origin}${webReaderUrl}`;
+      // NVK <--
       window.location.replace(buildIntentUrl(path, absoluteFallback));
       return;
     }
@@ -129,12 +132,14 @@ const OpenAnnotationLanding = () => {
                 'The annotation link is missing required information. The original link may have been truncated.',
               )}
             </p>
+            {/* NVK --> */}
+            {/* <a href='https://readest.com' className='btn btn-ghost btn-block mt-6' rel='noopener'> */}
             <a
-              // href='https://readest.com'
               href='https://github.com/novikku/novikku'
               className='btn btn-ghost btn-block mt-6'
               rel='noopener'
             >
+              {/* NVK <-- */}
               {_('Go to Novikku')}
             </a>
           </div>

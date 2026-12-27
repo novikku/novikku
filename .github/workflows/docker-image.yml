@@ -2,12 +2,16 @@ name: Publish Docker image
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-  release:
-    types:
-      - published
+  # NVK -->
+  # Off in Novikku (D11): no image is pushed on a commit or a published release
+  # until the server phase. Manual only.
+  # push:
+  #   branches:
+  #     - main
+  # release:
+  #   types:
+  #     - published
+  # NVK <--
 
 concurrency:
   group: publish-docker-image-${{ github.event.release.tag_name || github.ref }}
@@ -113,8 +117,16 @@ jobs:
 
       - name: Detect Docker Hub credentials
         id: dockerhub
+        # NVK -->
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        # NVK <--
         run: |
-          if [ -n "${{ secrets.DOCKERHUB_USERNAME }}" ] && [ -n "${{ secrets.DOCKERHUB_TOKEN }}" ]; then
+          # NVK -->
+          # if [ -n "<secret>" ] && [ -n "<secret>" ]; then
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+          # NVK <--
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"

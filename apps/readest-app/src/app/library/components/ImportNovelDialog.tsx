@@ -6,6 +6,7 @@ import Dialog from '@/components/Dialog';
 import { useTranslation } from '@/hooks/useTranslation';
 import { eventDispatcher } from '@/utils/event';
 import { downloadNovel, fetchNovelToc, isNovelImportCancelled } from '@/services/novel/novelImport';
+import { clipError } from '@/novikku/clipErrors';
 import { openWebBrowser } from '@/services/webBrowser/webBrowser';
 import { getWebBrowserOptions } from '@/services/webBrowser/webBrowserOptions';
 import type { WebBrowserPage } from '@/services/webBrowser/webBrowser';
@@ -73,7 +74,11 @@ const ImportNovelDialog: React.FC<ImportNovelDialogProps> = ({ isOpen, onClose, 
     onClose();
   };
 
-  const surfaceError = (e: unknown) => {
+  // NVK -->
+  // const surfaceError = (e: unknown) => {
+  const surfaceError = (raw: unknown) => {
+    const e = clipError(raw);
+    // NVK <--
     // Tauri's `invoke` rejects with the raw Err string from Rust; our
     // pipeline throws Error objects — surface either shape directly.
     const message =

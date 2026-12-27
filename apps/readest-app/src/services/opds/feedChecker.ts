@@ -12,6 +12,7 @@ import type {
 import { REL } from '@/types/opds';
 import { isWebAppPlatform } from '@/services/environment';
 import { fetchWithAuth } from '@/app/opds/utils/opdsReq';
+import { isReadestLink } from '@/novikku/readestHosts';
 import { resolveURL, looksLikeXMLContent, parseOPDSXML } from '@/app/opds/utils/opdsUtils';
 import { getOPDSCatalogAuth, isSameOrigin } from '@/app/opds/utils/opdsAuth';
 import { allowsSelfSignedCertAt } from '@/utils/tls';
@@ -180,6 +181,10 @@ export async function fetchFeed(
   signal?: AbortSignal,
   depth = 0,
 ): Promise<{ feed: OPDSFeed; baseURL: string } | null> {
+  // NVK -->
+  // As a feed that can't be read, so that the rest of the catalog is still checked.
+  if (isReadestLink(url)) return null;
+  // NVK <--
   return readFeed(await requestCatalog(url, catalog, signal), url, catalog, signal, depth);
 }
 

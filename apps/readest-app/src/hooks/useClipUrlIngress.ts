@@ -11,15 +11,26 @@ import { clipPageWithSignInFallback, isClipCancelled } from '@/services/send/cli
 import type { ConvertedBook } from '@/services/send/conversion/types';
 import { eventDispatcher } from '@/utils/event';
 import { createTextBookFile } from '@/utils/txt';
-import { parseAnnotationDeepLink, parseDeviceLinkDeepLink } from '@/utils/deeplink';
+import {
+  parseAnnotationDeepLink,
+  parseBookDeepLink,
+  parseDeviceLinkDeepLink,
+} from '@/utils/deeplink';
 import { parseShareDeepLink } from '@/utils/share';
 import { useTranslation } from './useTranslation';
+import { clipError } from '@/novikku/clipErrors';
+import { clipSavedPage, mayClipLink, outsideLinkRefusal } from '@/novikku/outsideClips';
+import { isReadestLink } from '@/novikku/readestHosts';
 import type { Book } from '@/types/book';
 
 interface ClipOptions {
   groupId?: string;
   groupName?: string;
   htmlFile?: string;
+  // NVK -->
+  /** The user saved this page in our share extension. */
+  saved?: boolean;
+  // NVK <--
 }
 
 interface PendingShareSave {
@@ -143,7 +154,25 @@ export function useClipUrlIngress() {
   const clipAndImport = useCallback(
     async (url: string, options: ClipOptions = {}) => {
       if (!appService) return;
-      if (inflight.current.has(url)) return;
+      // NVK -->
+      if (isReadestLink(url)) {
+        showShareError(undefined);
+        return;
+      }
+      // A page the share sheet already captured is not loaded again.
+      const refusal = options.htmlFile ? null : outsideLinkRefusal(url);
+      if (refusal) {
+        showShareError(refusal);
+        return;
+      }
+      // A link asks before anything is loaded. A page saved in our share extension
+      // does not, and is not dropped for a link to it that is being loaded.
+      if (!options.saved) {
+        if (inflight.current.has(url) || !(await mayClipLink(url))) return;
+        if (inflight.current.has(url)) return;
+      }
+      // if (inflight.current.has(url)) return;
+      // NVK <--
       inflight.current.add(url);
 
       eventDispatcher.dispatch('toast', {
@@ -164,13 +193,19 @@ export function useClipUrlIngress() {
           }
         }
         if (!book) {
-          book = await clipPageWithSignInFallback(url, _, appService);
+          // NVK -->
+          // book = await clipPageWithSignInFallback(url, _, appService);
+          book = await clipPageWithSignInFallback(url, _, appService, true);
+          // NVK <--
         }
         await saveSharedBook(book.file, book.title || url, options);
       } catch (err) {
         // The user closed the interactive sign-in capture — their call,
         // not an error worth toasting about.
-        if (!isClipCancelled(err)) showShareError(err);
+        // NVK -->
+        // if (!isClipCancelled(err)) showShareError(err);
+        if (!isClipCancelled(err)) showShareError(clipError(err));
+        // NVK <--
       } finally {
         inflight.current.delete(url);
       }
@@ -212,7 +247,11 @@ export function useClipUrlIngress() {
       //   - Custom URL scheme (fallback):
       //       novikku://clip?url=<encoded>
       const isClipUrl =
+        // NVK -->
+        // url.startsWith('readest://clip?') ||
+        // url.startsWith('readest://clip/') ||
         /^(?:novikku|readest):\/\/clip[?/]/.test(url) ||
+        // NVK <--
         /^https:\/\/web\.readest\.com\/clip(?:[/?].*)?$/i.test(url);
       if (isClipUrl) {
         try {
@@ -240,6 +279,10 @@ export function useClipUrlIngress() {
       // Reader sign-in links (https://web.readest.com/link?code=…) open the
       // /link page; useOpenDeviceLink owns that path.
       if (parseDeviceLinkDeepLink(url)) return;
+      // NVK -->
+      // A link to a book: useOpenLaunchLinks opens it.
+      if (parseBookDeepLink(url)) return;
+      // NVK <--
       void clipAndImport(url);
     };
 
@@ -299,7 +342,11 @@ export function useClipUrlIngress() {
           void importSharedText(save.textFile, save.title ?? '', options);
           continue;
         }
-        void clipAndImport(save.url, { ...options, htmlFile: save.htmlFile ?? undefined });
+        // NVK -->
+        // void clipAndImport(save.url, { ...options, htmlFile: save.htmlFile ?? undefined });
+        const page = { ...options, htmlFile: save.htmlFile ?? undefined, saved: true };
+        clipSavedPage(save.url, () => clipAndImport(save.url, page));
+        // NVK <--
       }
       return true;
     };

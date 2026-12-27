@@ -128,8 +128,9 @@ describe('the release workflow', () => {
     .split('- name: create .env.local file for Next.js')[1]!
     .split('- name: ')[0]!;
   const script = step.split('run: |')[1]!;
-  // Only the lines that write the Supabase pair; the others use `${{ }}`.
-  const guard = script.match(/# NVK -->\n([\s\S]*?)# NVK <--/)?.[1] ?? script;
+  // Only the lines that write the Supabase pair, not the step's other marked blocks.
+  const blocks = [...script.matchAll(/# NVK -->\n([\s\S]*?)# NVK <--/g)].map(([, block]) => block!);
+  const guard = blocks.find((block) => block.includes('SUPABASE')) ?? script;
 
   const envFileWith = (env: Record<string, string>) => {
     const dir = mkdtempSync(join(tmpdir(), 'nvk-release-'));

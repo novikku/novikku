@@ -16,6 +16,7 @@ import type { DownloadChapter } from './downloadChapters';
 import { SpeechSynthesisFatalError } from './providers/types';
 import type { TTSController } from './TTSController';
 import type { SectionDownloadProgress } from './TTSDownloader';
+import { isNoOnlineVoiceChosen } from '@/novikku/systemVoice';
 
 const QUEUE_KEY = 'readest_tts_download_queue';
 const QUEUE_SCHEMA_VERSION = 1;
@@ -119,6 +120,14 @@ export class TTSDownloadManager {
     this.openLibraryBook(bookHash, open).then(
       ({ release }) => release(),
       (error: unknown) => {
+        // NVK -->
+        // The chapters wait until the user has chosen an online voice.
+        if (isNoOnlineVoiceChosen(error)) {
+          this.#unopenable.add(bookHash);
+          void this.processQueue();
+          return;
+        }
+        // NVK <--
         const store = useTTSDownloadStore.getState();
         for (const row of store.itemsForBook(bookHash)) {
           if (row.status !== 'pending') continue;

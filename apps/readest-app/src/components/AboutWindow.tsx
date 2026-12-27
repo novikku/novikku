@@ -5,6 +5,9 @@ import { useEnv } from '@/context/EnvContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useNvkTranslation } from '@/novikku/i18n';
 import upstream from '@/novikku/upstream.json';
+import { UPDATER } from '@/novikku/flags';
+import { READEST_UPDATER_OFFERED } from '@/novikku/readestServices';
+import { CheckResult } from '@/novikku/updater';
 import { useSettingsStore } from '@/store/settingsStore';
 import { checkForAppUpdates, checkAppReleaseNotes } from '@/helpers/updater';
 import { CHECK_UPDATE_TIMEOUT_MS, UPDATE_ERROR_DISPLAY_MS } from '@/services/constants';
@@ -127,6 +130,10 @@ export const AboutWindow = () => {
   // back so the check can be retried without reopening the dialog.
   useEffect(() => {
     if (updateStatus !== 'error') return;
+    // NVK -->
+    // Ours has a link in it, and stays. The button is there with it.
+    if (!READEST_UPDATER_OFFERED) return;
+    // NVK <--
     const timer = setTimeout(() => setUpdateStatus(null), UPDATE_ERROR_DISPLAY_MS);
     return () => clearTimeout(timer);
   }, [updateStatus]);
@@ -168,9 +175,12 @@ export const AboutWindow = () => {
               <Image src='/icon.png' alt='App Logo' className='h-20 w-20' width={64} height={64} />
             </div>
             <div className='flex select-text flex-col items-center'>
+              {/* NVK --> */}
+              {/* <h2 className='mb-2 text-2xl font-bold'>Readest</h2> */}
               <h2 className='mb-2'>
                 <Wordmark />
               </h2>
+              {/* NVK <-- */}
               <button
                 type='button'
                 title={_('Copy')}
@@ -185,25 +195,54 @@ export const AboutWindow = () => {
               </p>
               {/* NVK <-- */}
             </div>
-            <div className='my-1 h-5'>
-              {!updateStatus && (
+            {/* NVK --> */}
+            {/* <div className='my-1 h-5'> */}
+            <div className={READEST_UPDATER_OFFERED ? 'my-1 h-5' : 'my-1 min-h-5 text-center'}>
+              {/* {!updateStatus && ( */}
+              {(READEST_UPDATER_OFFERED
+                ? !updateStatus
+                : UPDATER !== 'off' && (!updateStatus || updateStatus === 'error')) && (
+                /* NVK <-- */
                 <button
                   className='btn btn-sm btn-primary cursor-pointer p-1 text-xs'
-                  onClick={appService?.hasUpdater ? handleCheckUpdate : handleShowRecentUpdates}
+                  // NVK -->
+                  // onClick={appService?.hasUpdater ? handleCheckUpdate : handleShowRecentUpdates}
+                  onClick={
+                    appService?.hasUpdater || !READEST_UPDATER_OFFERED
+                      ? handleCheckUpdate
+                      : handleShowRecentUpdates
+                  }
+                  // NVK <--
                 >
                   {_('Check Update')}
                 </button>
               )}
               {updateStatus === 'updated' && (
                 <p className='text-neutral-content mt-2 text-xs'>
-                  {_('Already the latest version')}
+                  {/* NVK --> */}
+                  {/* {_('Already the latest version')} */}
+                  {READEST_UPDATER_OFFERED ? (
+                    _('Already the latest version')
+                  ) : (
+                    <CheckResult failed={false} />
+                  )}
+                  {/* NVK <-- */}
                 </p>
               )}
               {updateStatus === 'checking' && (
                 <p className='text-neutral-content mt-2 text-xs'>{_('Checking for updates...')}</p>
               )}
               {updateStatus === 'error' && (
-                <p className='text-error mt-2 text-xs'>{_('Error checking for updates')}</p>
+                // NVK -->
+                // <p className='text-error mt-2 text-xs'>{_('Error checking for updates')}</p>
+                <p className='text-error mt-2 text-xs'>
+                  {READEST_UPDATER_OFFERED ? (
+                    _('Error checking for updates')
+                  ) : (
+                    <CheckResult failed />
+                  )}
+                </p>
+                // NVK <--
               )}
             </div>
           </div>
@@ -236,6 +275,7 @@ export const AboutWindow = () => {
               </Link>
               .
             </p>
+            {/* NVK --> */}
             <p className='text-neutral-content text-xs'>
               Novikku is a fork of{' '}
               <Link href='https://github.com/readest/readest' className='text-blue-500 underline'>
@@ -243,6 +283,7 @@ export const AboutWindow = () => {
               </Link>
               .
             </p>
+            {/* NVK <-- */}
 
             <LegalLinks />
           </div>

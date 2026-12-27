@@ -46,7 +46,10 @@ pub async fn parse_pdf_metadata<R: tauri::Runtime>(
     app: AppHandle<R>,
     file_path: String,
 ) -> Result<ParsedPdfMetadata, String> {
-    ensure_path_allowed(&app, &file_path)?;
+    // NVK -->
+    // ensure_path_allowed(&app, &file_path)?;
+    let file_path = ensure_path_allowed(&app, &file_path)?;
+    // NVK <--
     let source = open_pdf_source(&app, &file_path)?;
     tauri::async_runtime::spawn_blocking(move || parse_pdf_metadata_file(source))
         .await
@@ -58,7 +61,11 @@ pub async fn render_pdf_cover<R: tauri::Runtime>(
     app: AppHandle<R>,
     payload: RenderPdfCoverRequest,
 ) -> Result<RenderPdfCoverResponse, String> {
-    ensure_path_allowed(&app, &payload.file_path)?;
+    // NVK -->
+    // ensure_path_allowed(&app, &payload.file_path)?;
+    let mut payload = payload;
+    payload.file_path = ensure_path_allowed(&app, &payload.file_path)?;
+    // NVK <--
     app.native_bridge()
         .render_pdf_cover(payload)
         .map_err(|e| e.to_string())
@@ -67,7 +74,10 @@ pub async fn render_pdf_cover<R: tauri::Runtime>(
 fn ensure_path_allowed<R: tauri::Runtime>(
     app: &AppHandle<R>,
     file_path: &str,
-) -> Result<(), String> {
+    // NVK -->
+    // ) -> Result<(), String> {
+) -> Result<String, String> {
+    // NVK <--
     #[cfg(feature = "webdriver")]
     let _ = (app, file_path);
 
@@ -78,12 +88,24 @@ fn ensure_path_allowed<R: tauri::Runtime>(
             // ContentResolver enforces the picker/shared-intent URI grant when
             // the descriptor is opened. It is not a filesystem path, so it
             // cannot pass through fs_scope's Path-based validation.
-            return Ok(());
+            // NVK -->
+            // return Ok(());
+            return Ok(file_path.to_string());
+            // NVK <--
         }
-        crate::transfer_file::ensure_path_allowed(app, file_path).map_err(|e| e.to_string())?;
+        // NVK -->
+        // crate::transfer_file::ensure_path_allowed(app, file_path).map_err(|e| e.to_string())?;
+        crate::transfer_file::ensure_path_allowed(app, file_path)
+            .map(|real| real.to_string_lossy().into_owned())
+            .map_err(|e| e.to_string())
+        // NVK <--
     }
 
-    Ok(())
+    // NVK -->
+    // Ok(())
+    #[cfg(feature = "webdriver")]
+    Ok(file_path.to_string())
+    // NVK <--
 }
 
 fn open_pdf_source<R: tauri::Runtime>(app: &AppHandle<R>, file_path: &str) -> Result<File, String> {

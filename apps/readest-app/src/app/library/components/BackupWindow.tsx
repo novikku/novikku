@@ -1,5 +1,6 @@
 import clsx from 'clsx';
-import React, { useEffect, useState } from 'react';
+// import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   RiCheckboxCircleFill,
   RiErrorWarningFill,
@@ -20,6 +21,11 @@ import { flushSettingsPublish } from '@/services/sync/replicaSettingsSync';
 import { broadcastGlobalSettings } from '@/utils/settingsSync';
 import { getDirFromLanguage } from '@/utils/rtl';
 import Dialog from '@/components/Dialog';
+import { useConnectionsQuestion } from '@/novikku/ConnectionsQuestion';
+import { useNvkTranslation } from '@/novikku/i18n';
+import { RestoreProblemsNotice } from '@/novikku/RestoreProblemsNotice';
+import type { RestoreProblemSummary } from '@/novikku/restoreProblems';
+import { RunControl } from '@/novikku/runControl';
 
 export const setBackupDialogVisible = (visible: boolean) => {
   const dialog = document.getElementById('backup_window');
@@ -45,6 +51,9 @@ interface BackupResult {
   booksUpdated?: number;
   libraryRestored?: boolean;
   settingsRestored?: boolean;
+  // NVK -->
+  problems?: RestoreProblemSummary;
+  // NVK <--
 }
 
 interface BackupWindowProps {
@@ -53,6 +62,9 @@ interface BackupWindowProps {
 
 export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => {
   const _ = useTranslation();
+  // NVK -->
+  const _nvk = useNvkTranslation();
+  // NVK <--
   const { appService } = useEnv();
   const setLibrary = useLibraryStore((s) => s.setLibrary);
   const setSettings = useSettingsStore((s) => s.setSettings);
@@ -67,6 +79,36 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
   const [includeLibrary, setIncludeLibrary] = useState(true);
   const [includeSettings, setIncludeSettings] = useState(true);
   const [includeCredentials, setIncludeCredentials] = useState(false);
+  // NVK -->
+  const {
+    confirmConnections,
+    connectionsQuestion,
+    skippedNotice,
+    forgetSkipped,
+    noteLeftOut,
+    cancelQuestion,
+    stillOpen,
+  } = useConnectionsQuestion(isOpen);
+  // A ref, because `Dialog` calls the `onClose` it was opened with for Escape
+  // and Back, which knows nothing of a run started since.
+  const running = useRef<RunControl | null>(null);
+  const [writing, setWriting] = useState(false);
+  const startRun = () => {
+    setWriting(false);
+    running.current = new RunControl(() => setWriting(true));
+    return running.current;
+  };
+  // Leaves the run, which can then write nothing, however long it takes to stop.
+  const cancelRun = () => {
+    if (!running.current?.cancel()) return;
+    running.current = null;
+    cancelQuestion();
+    // What was answered belongs to the run that is left.
+    forgetSkipped();
+    setStatus('idle');
+    setProgress({ current: 0, total: 0 });
+  };
+  // NVK <--
 
   const isProcessing = status === 'backing-up' || status === 'restoring';
   // Keep the screen on while a backup or restore runs, otherwise Android
@@ -81,12 +123,19 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
     setIncludeLibrary(true);
     setIncludeSettings(true);
     setIncludeCredentials(false);
+    // NVK -->
+    forgetSkipped();
+    // NVK <--
   };
 
   useEffect(() => {
     const handleCustomEvent = (event: CustomEvent) => {
       setIsOpen(event.detail.visible);
-      if (event.detail.visible) {
+      // NVK -->
+      // if (event.detail.visible) {
+      // A run in progress keeps its view.
+      if (event.detail.visible && !running.current) {
+        // NVK <--
         resetState();
       }
     };
@@ -105,6 +154,10 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
 
   const handleBackup = async () => {
     if (!appService) return;
+    // NVK -->
+    if (running.current) return;
+    const run = startRun();
+    // NVK <--
 
     setStatus('backing-up');
     setErrorMessage('');
@@ -123,9 +176,18 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
           includeCredentials: includeSettings && includeCredentials,
         },
         (current, total, currentFile) => {
-          setProgress({ current, total, currentFile });
+          // NVK -->
+          // setProgress({ current, total, currentFile });
+          if (!run.cancelled) setProgress({ current, total, currentFile });
+          // NVK <--
         },
+        // NVK -->
+        run,
+        // NVK <--
       );
+      // NVK -->
+      if (run.cancelled) return;
+      // NVK <--
       if (saved) {
         setResult({ type: 'backup' });
         setStatus('completed');
@@ -133,14 +195,24 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
         setStatus('idle');
       }
     } catch (error) {
+      // NVK -->
+      if (run.cancelled) return;
+      // NVK <--
       console.error('Backup failed:', error);
       setErrorMessage(_('Backup failed: {{error}}', { error: String(error) }));
       setStatus('error');
+      // NVK -->
+    } finally {
+      if (running.current === run) running.current = null;
+      // NVK <--
     }
   };
 
   const handleRestore = async () => {
     if (!appService) return;
+    // NVK -->
+    let run: RunControl | undefined;
+    // NVK <--
 
     try {
       const result = await selectFiles({
@@ -150,6 +222,12 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
         dialogTitle: _('Select Backup'),
       });
       if (!result.files.length) return;
+      // NVK -->
+      // The window may have been closed, or a run started, behind the picker.
+      if (!stillOpen() || running.current) return;
+      const own = startRun();
+      run = own;
+      // NVK <--
 
       setStatus('restoring');
       setErrorMessage('');
@@ -159,15 +237,36 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
         ? result.files[0].file
         : await appService.openFile(result.files[0]!.path!, 'None');
 
-      const { booksAdded, booksUpdated, libraryRestored, settingsRestored } =
+      // NVK -->
+      // const { booksAdded, booksUpdated, libraryRestored, settingsRestored } =
+      const { cancelled, leftOut, problems, ...restored } =
+        // NVK <--
         await restoreFromBackupZip(
           appService,
           zipFile,
           (current, total, currentFile) => {
-            setProgress({ current, total, currentFile });
+            // NVK -->
+            // setProgress({ current, total, currentFile });
+            if (!own.cancelled) setProgress({ current, total, currentFile });
+            // NVK <--
           },
           result.files[0]?.path,
+          // NVK -->
+          // confirmConnections,
+          (changes) => (own.cancelled ? Promise.resolve(null) : confirmConnections(changes)),
+          own,
+          // NVK <--
         );
+      // NVK -->
+      if (own.cancelled) return;
+      noteLeftOut(leftOut);
+      // Nothing else can have started meanwhile, so the view is this run's.
+      if (cancelled) {
+        setStatus('idle');
+        return;
+      }
+      const { booksAdded, booksUpdated, libraryRestored, settingsRestored } = restored;
+      // NVK <--
 
       // The restore wrote settings.json; load it so the next save doesn't
       // write the old in-memory settings back over it.
@@ -199,6 +298,9 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
         booksUpdated: Math.min(booksUpdated, booksCount),
         libraryRestored,
         settingsRestored,
+        // NVK -->
+        problems,
+        // NVK <--
       });
       setStatus('completed');
       onPullLibrary(true);
@@ -209,13 +311,26 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
         window.location.reload();
       }
     } catch (error) {
+      // NVK -->
+      if (run?.cancelled) return;
+      // NVK <--
       console.error('Restore failed:', error);
       setErrorMessage(_('Restore failed: {{error}}', { error: String(error) }));
       setStatus('error');
+      // NVK -->
+    } finally {
+      // A run that never started, or was left, leaves another alone.
+      if (run && running.current === run) running.current = null;
+      // NVK <--
     }
   };
 
   const handleClose = () => {
+    // NVK -->
+    // Escape, Back and Cancel end a run that has written nothing; after its
+    // first write they do nothing.
+    if (running.current) return cancelRun();
+    // NVK <--
     if (status === 'backing-up' || status === 'restoring') {
       return;
     }
@@ -304,7 +419,11 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
           )}
 
           {/* Progress */}
-          {isProcessing && (
+          {/* NVK --> */}
+          {connectionsQuestion}
+          {/* {isProcessing && ( */}
+          {isProcessing && !connectionsQuestion && (
+            /* NVK <-- */
             <div className='space-y-3'>
               <div className='flex items-center gap-2'>
                 <RiLoader2Line className='text-primary h-4 w-4 animate-spin' />
@@ -341,22 +460,69 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
                   total: progress.total.toLocaleString(),
                 })}
               </p>
+
+              {/* NVK --> */}
+              {writing && (
+                <p className='text-base-content/70 text-sm'>
+                  {status === 'backing-up'
+                    ? _nvk('Finishing the backup. It can no longer be cancelled.')
+                    : _nvk('Finishing the restore. It can no longer be cancelled.')}
+                </p>
+              )}
+              {/* NVK <-- */}
             </div>
           )}
 
           {/* Success State */}
           {status === 'completed' && result && (
             <div className='space-y-3'>
-              <div className='text-success flex items-center gap-2'>
+              {/* NVK --> */}
+              {/* <div className='text-success flex items-center gap-2'>
                 <RiCheckboxCircleFill className='h-5 w-5' />
                 <span className='font-medium'>
                   {result.type === 'backup'
                     ? _('Backup completed successfully!')
                     : _('Restore completed successfully!')}
                 </span>
+              </div> */}
+              <div
+                className={clsx(
+                  'flex items-center gap-2',
+                  result.problems ? 'text-warning' : 'text-success',
+                )}
+              >
+                {result.problems ? (
+                  <RiErrorWarningFill className='h-5 w-5' />
+                ) : (
+                  <RiCheckboxCircleFill className='h-5 w-5' />
+                )}
+                <span className='font-medium'>
+                  {result.type === 'backup'
+                    ? _('Backup completed successfully!')
+                    : result.problems
+                      ? _nvk('Restore finished with problems')
+                      : _('Restore completed successfully!')}
+                </span>
               </div>
-              <div className='bg-success/10 border-success/20 rounded-lg border p-3'>
-                <p className='text-success/80 text-sm'>
+              {/* NVK <-- */}
+              {/* NVK --> */}
+              {/* <div className='bg-success/10 border-success/20 rounded-lg border p-3'>
+                <p className='text-success/80 text-sm'> */}
+              <div
+                className={clsx(
+                  'rounded-lg border p-3',
+                  result.problems
+                    ? 'bg-warning/10 border-warning/20 eink-bordered'
+                    : 'bg-success/10 border-success/20',
+                )}
+              >
+                <p
+                  className={clsx(
+                    'text-sm',
+                    result.problems ? 'text-base-content/80' : 'text-success/80',
+                  )}
+                >
+                  {/* NVK <-- */}
                   {result.type === 'backup'
                     ? _('Your backup has been saved to the selected location.')
                     : [
@@ -369,6 +535,10 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
                       ]
                         .filter(Boolean)
                         .join(' ')}
+                  {/* NVK --> */}
+                  {result.type === 'restore' && skippedNotice}
+                  {result.problems && <RestoreProblemsNotice problems={result.problems} />}
+                  {/* NVK <-- */}
                 </p>
               </div>
             </div>
@@ -407,6 +577,18 @@ export const BackupWindow: React.FC<BackupWindowProps> = ({ onPullLibrary }) => 
                 </button>
               )
             )}
+            {/* NVK --> */}
+            {isProcessing && !connectionsQuestion && (
+              <button
+                type='button'
+                className='btn btn-ghost flex-1'
+                onClick={handleClose}
+                disabled={writing}
+              >
+                {_('Cancel')}
+              </button>
+            )}
+            {/* NVK <-- */}
           </div>
         </div>
       )}

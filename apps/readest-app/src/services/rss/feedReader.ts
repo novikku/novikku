@@ -27,8 +27,14 @@ export interface OpenFeedDeps extends RefreshDeps {
   refresh?: typeof refreshFeedManifest;
 }
 
-const defaultExtractFor = async (entry: FeedArticleEntry): Promise<string> =>
-  extractArticle(await guardedFetchText(entry.link), entry.link);
+// NVK -->
+// const defaultExtractFor = async (entry: FeedArticleEntry): Promise<string> =>
+//   extractArticle(await guardedFetchText(entry.link), entry.link);
+const defaultExtractFor =
+  (feedUrl: string) =>
+  async (entry: FeedArticleEntry): Promise<string> =>
+    extractArticle(await guardedFetchText(entry.link, feedUrl), entry.link);
+// NVK <--
 
 // Fetch the feed, append-only assign slots, and cache content for entries not
 // cached yet (new ones): feed-content-first, page-fetch fallback. Existing
@@ -41,7 +47,10 @@ export async function refreshFeedManifest(
   deps: RefreshDeps = {},
 ): Promise<FeedManifest> {
   const fetchAndParse = deps.fetchAndParse ?? fetchAndParseFeed;
-  const extractFor = deps.extractFor ?? defaultExtractFor;
+  // NVK -->
+  // const extractFor = deps.extractFor ?? defaultExtractFor;
+  const extractFor = deps.extractFor ?? defaultExtractFor(feedUrl);
+  // NVK <--
   const prev = await loadManifest(fs, feedHash, feedUrl, title);
   const parsed = await fetchAndParse(feedUrl);
   const manifest = assignSlots(prev, parsed);

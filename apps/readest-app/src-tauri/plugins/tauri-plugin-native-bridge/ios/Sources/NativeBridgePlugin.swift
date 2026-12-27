@@ -560,7 +560,10 @@ class WebViewLifecycleManager: NSObject {
           logger.error("WebViewLifecycleManager: Error checking WebView URL: \(error)")
           self?.recoverWebView(webView, reason: "js_error_\(reason)")
         } else if let urlString = result as? String {
-          logger.log("WebViewLifecycleManager: Current URL after \(reason): \(urlString)")
+          // NVK -->
+          // logger.log("WebViewLifecycleManager: Current URL after \(reason): \(urlString)")
+          logger.log("WebViewLifecycleManager: Current URL after \(reason): \(nvkLogURL(urlString))")
+          // NVK <--
           if urlString.contains("about:blank") || urlString.isEmpty {
             logger.warning("WebViewLifecycleManager: Detected blank WebView after \(reason)")
             self?.recoverWebView(webView, reason: reason)
@@ -578,7 +581,10 @@ class WebViewLifecycleManager: NSObject {
     if let lastURL = UserDefaults.standard.string(forKey: "tauri_last_valid_url"),
       let url = URL(string: lastURL)
     {
-      logger.log("WebViewLifecycleManager: Reloading from saved URL: \(lastURL)")
+      // NVK -->
+      // logger.log("WebViewLifecycleManager: Reloading from saved URL: \(lastURL)")
+      logger.log("WebViewLifecycleManager: Reloading from saved URL: \(nvkLogURL(lastURL))")
+      // NVK <--
       webView.load(URLRequest(url: url))
     } else {
       logger.log("WebViewLifecycleManager: No saved URL, performing standard reload")
@@ -598,7 +604,10 @@ extension WebViewLifecycleManager: WKNavigationDelegate {
     if recentlyReopened != true, let route = currentRoute, let url = URL(string: route) {
       lastRouteRecovery = Date()
       reopenedRoute = route
-      logger.log("WebViewLifecycleManager: Reloading the current route: \(route)")
+      // NVK -->
+      // logger.log("WebViewLifecycleManager: Reloading the current route: \(route)")
+      logger.log("WebViewLifecycleManager: Reloading the current route: \(nvkLogURL(route))")
+      // NVK <--
       webView.load(URLRequest(url: url))
     } else {
       recoverWebView(webView, reason: "process_terminated")

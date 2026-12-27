@@ -64,10 +64,12 @@ Tensions can occur between community members even when they are trying their bes
 Not every conflict represents a Code of Conduct violation, and this Code of Conduct reinforces
 encouraged behaviors and norms that can help avoid conflicts and minimize harm.
 
+<!-- NVK -->
 To report a possible violation, contact the Novikku maintainers through the repository's
 [private report form](https://github.com/novikku/novikku/security/advisories/new). Do not open a public GitHub issue or discussion
 for a Code of Conduct report. Include any relevant links, screenshots, logs, or other context that
 may help us understand what happened.
+<!-- /NVK -->
 
 Novikku maintainers take reports of violations seriously and will make every effort to respond in
 a timely manner. They will investigate reports by reviewing messages, logs, and recordings, or by

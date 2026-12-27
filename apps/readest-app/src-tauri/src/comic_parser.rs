@@ -22,9 +22,16 @@ const HEAD_LIMIT: u64 = 256 * 1024;
 /// `[width, height]` in pixels of each image in the archive, by entry path.
 /// Entries that are not images, or not readable, are left out.
 #[tauri::command]
-pub async fn get_comic_page_sizes(
+// NVK -->
+// pub async fn get_comic_page_sizes(
+pub async fn get_comic_page_sizes<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    // NVK <--
     file_path: String,
 ) -> Result<HashMap<String, [usize; 2]>, String> {
+    // NVK -->
+    let file_path = crate::novikku::path_check::readable(&app, &file_path)?;
+    // NVK <--
     // Off the IPC dispatch thread, like the other parsers.
     tauri::async_runtime::spawn_blocking(move || {
         let file = File::open(&file_path).map_err(|e| format!("open failed: {e}"))?;

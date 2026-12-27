@@ -22,6 +22,7 @@ import useBooksManager from '../../hooks/useBooksManager';
 import { openBookDetails } from '../../utils/bookDetails';
 import MenuItem from '@/components/MenuItem';
 import Menu from '@/components/Menu';
+import { isOAuthSyncOffered } from '@/novikku/oauthSync';
 
 interface BookMenuProps {
   menuClassName?: string;
@@ -264,7 +265,10 @@ const BookMenu: React.FC<BookMenuProps> = ({
         bookOrbitProgressSync ||
         grimmoryProgressSync ||
         settings.readwise.enabled ||
-        settings.hardcover.enabled ||
+        // NVK -->
+        // settings.hardcover.enabled ||
+        (settings.hardcover.enabled && isOAuthSyncOffered('hardcover')) ||
+        // NVK <--
         pageboundEnabled ||
         neodbEnabled ||
         obsidianEnabled ||
@@ -316,7 +320,10 @@ const BookMenu: React.FC<BookMenuProps> = ({
           </ul>
         </MenuItem>
       )}
-      {settings.hardcover.enabled && (
+      {/* NVK --> */}
+      {/* {settings.hardcover.enabled && ( */}
+      {settings.hardcover.enabled && isOAuthSyncOffered('hardcover') && (
+        // NVK <--
         <MenuItem label={_('Hardcover Sync')} detailsOpen={false} buttonClass='py-2'>
           <ul className='flex flex-col ps-1'>
             <MenuItem label={_('Push Progress')} noIcon onClick={handlePushHardcoverProgress} />

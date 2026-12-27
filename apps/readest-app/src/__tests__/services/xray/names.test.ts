@@ -46,6 +46,16 @@ describe('namePattern', () => {
     });
     const started = performance.now();
     expect(find(`Here ${names[5]} met ${names[1500]}.`, names)).toEqual([names[5], names[1500]]);
-    expect(performance.now() - started).toBeLessThan(500);
+    // NVK -->
+    // A sound pattern can take over 500 ms on a busy machine. What made it slow was
+    // a letter check after every name, so require one check and a pattern no longer
+    // than the names call for. The time limit only stops a build gone far wrong.
+    // expect(performance.now() - started).toBeLessThan(500);
+    const elapsed = performance.now() - started;
+    const { source } = namePattern(names);
+    expect(source.split('\\p{L}')).toHaveLength(2);
+    expect(source.length).toBeLessThan(2 * names.join('|').length);
+    expect(elapsed).toBeLessThan(4000);
+    // NVK <--
   });
 });

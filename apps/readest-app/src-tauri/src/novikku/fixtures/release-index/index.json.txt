@@ -1,0 +1,61 @@
+{
+  "kind": "novikku-release-index",
+  "format": 1,
+  "serial": 1766563200,
+  "releases": [
+    {
+      "version": "0.1.0",
+      "date": "2026-12-24",
+      "status": "normal",
+      "notes": [
+        "First release"
+      ],
+      "platforms": {
+        "android-arm64": {
+          "manifest": "https://github.com/novikku/novikku/releases/download/v0.1.0/latest.json",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        },
+        "darwin-aarch64": {
+          "manifest": "https://github.com/novikku/novikku/releases/download/v0.1.0/latest.json",
+          "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "version": "0.1.1",
+      "date": "2026-12-24",
+      "status": "withdrawn",
+      "notes": [
+        "Withdrawn: thử nghiệm"
+      ],
+      "platforms": {
+        "android-arm64": {
+          "manifest": "https://github.com/novikku/novikku/releases/download/v0.1.1/latest.json",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        },
+        "darwin-aarch64": {
+          "manifest": "https://github.com/novikku/novikku/releases/download/v0.1.1/latest.json",
+          "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    },
+    {
+      "version": "0.1.2",
+      "date": "2026-12-24",
+      "status": "normal",
+      "notes": [
+        "Third release"
+      ],
+      "platforms": {
+        "android-arm64": {
+          "manifest": "https://github.com/novikku/novikku/releases/download/v0.1.2/latest.json",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        },
+        "darwin-aarch64": {
+          "manifest": "https://github.com/novikku/novikku/releases/download/v0.1.2/latest.json",
+          "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      }
+    }
+  ]
+}

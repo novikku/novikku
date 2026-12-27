@@ -1,8 +1,12 @@
 name: Build with Nix
 
 on:
-  push:
-    branches: [main]
+  # NVK -->
+  # Off in Novikku (D11). Manual only, so that the file stays valid.
+  # push:
+  #   branches: [main]
+  workflow_dispatch:
+  # NVK <--
 concurrency:
   group: nix-${{ github.ref }}
   cancel-in-progress: true
@@ -12,6 +16,10 @@ permissions:
 
 jobs:
   tests:
+    # NVK -->
+    # Never in Novikku: it pulls from and can push to Readest's Cachix cache.
+    if: false
+    # NVK <--
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

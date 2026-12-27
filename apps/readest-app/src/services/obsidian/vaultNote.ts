@@ -1,3 +1,4 @@
+import { differsOnlyByOldLink } from '@/novikku/obsidianLinks';
 import { toDateKey } from '@/services/statistics/readingStats';
 
 // One Markdown note per book in an Obsidian vault, kept in step with the
@@ -179,11 +180,22 @@ export const mergeVaultNote = (
     const rendered = renderHighlight(highlight, book.title, shownDay);
     if (unit) {
       // A block written before highlights had dates is adopted like a matching one.
+      // NVK -->
+      // const undated =
+      //   !written[highlight.id] && unit.callout === renderHighlight(highlight, book.title, '');
+      // A block that only keeps an old link is adopted like a matching one, and relinked.
+      const plain = renderHighlight(highlight, book.title, '');
       const undated =
-        !written[highlight.id] && unit.callout === renderHighlight(highlight, book.title, '');
+        !written[highlight.id] &&
+        (unit.callout === plain || differsOnlyByOldLink(unit.callout, plain));
+      const oldLinked = differsOnlyByOldLink(unit.callout, rendered);
+      // NVK <--
       if (unit.callout === rendered) {
         written[highlight.id] = hash(rendered);
-      } else if (undated || untouched(highlight.id, unit)) {
+        // NVK -->
+        // } else if (undated || untouched(highlight.id, unit)) {
+      } else if (undated || oldLinked || untouched(highlight.id, unit)) {
+        // NVK <--
         const replacement = unitLines(rendered, highlight.id);
         lines.splice(unit.start, unit.idLine - unit.start + 1, ...replacement);
         written[highlight.id] = hash(rendered);

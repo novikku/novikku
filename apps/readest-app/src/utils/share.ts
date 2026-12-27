@@ -18,7 +18,7 @@ const isValidToken = (raw: unknown): raw is string => typeof raw === 'string' &&
 export const buildShareUrl = (token: string): string => `${SHARE_BASE_URL}/${token}`;
 
 // Parses both the custom-scheme and HTTPS forms used by the deeplink ingress.
-//   novikku://share/{token} (or readest://)
+//   novikku://share/{token}
 //   https://web.readest.com/s/{token}
 // Returns null on invalid input so callers can fall through to other parsers.
 export const parseShareDeepLink = (url: string): ShareDeepLink | null => {
@@ -29,7 +29,10 @@ export const parseShareDeepLink = (url: string): ShareDeepLink | null => {
   } catch {
     return null;
   }
+  // NVK -->
+  // if (parsed.protocol === 'readest:') {
   if (isAppScheme(parsed.protocol)) {
+    // NVK <--
     // For novikku://share/{token} the host portion holds the path segment
     // before the slash. Use pathname for the token; url.host == 'share'.
     if (parsed.host !== 'share') return null;

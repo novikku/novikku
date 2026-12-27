@@ -9,7 +9,11 @@ vi.mock('i18next-http-backend', () => ({
     type: 'backend',
     read: (lng: string, ns: string, callback: (error: null, data: object) => void) => {
       reads.push(`${lng}/${ns}`);
-      const data = ns === 'novikku' ? { Translated: `${lng}:Translated` } : {};
+      const strings = {
+        Translated: `${lng}:Translated`,
+        "Novikku does not open Readest's web site": `${lng}:Refused`,
+      };
+      const data = ns === 'novikku' ? strings : {};
       setTimeout(() => callback(null, data), 50);
     },
   },
@@ -39,6 +43,29 @@ beforeEach(() => {
 afterEach(() => {
   done();
   localStorage.removeItem('i18nextLng');
+});
+
+describe('a message thrown outside a component', () => {
+  it('is in the language of the app', async () => {
+    const MESSAGE = "Novikku does not open Readest's web site";
+    const actual = await vi.importActual<typeof import('i18next')>('i18next');
+    const i18n = actual.default.createInstance();
+    vi.doMock('i18next', () => ({ default: i18n }));
+    const { assertNotReadestLink } = await import('@/novikku/readestHosts');
+    const thrown = () => {
+      try {
+        assertNotReadestLink('https://web.readest.com/');
+      } catch (error) {
+        return (error as Error).message;
+      }
+      return '';
+    };
+    // Before i18next starts, and before the file has arrived.
+    expect(thrown()).toBe(MESSAGE);
+    await import('@/i18n/i18n');
+    expect(thrown()).toBe(MESSAGE);
+    await vi.waitFor(() => expect(thrown()).toBe('de:Refused'));
+  });
 });
 
 describe('_nvk loading', () => {

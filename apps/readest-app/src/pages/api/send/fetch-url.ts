@@ -3,6 +3,7 @@ import { corsAllMethods, runMiddleware } from '@/utils/cors';
 import { validateUserAndToken } from '@/utils/access';
 import { isBlockedHost } from '@/utils/network';
 import { publicFetch } from '@/utils/publicFetch';
+import { SIGN_IN_OFFERED } from '@/novikku/readestServices';
 
 const FETCH_TIMEOUT_MS = 10_000;
 const MAX_HTML_BYTES = 5 * 1024 * 1024;
@@ -15,6 +16,11 @@ export { isBlockedHost };
 
 /** GET ?url=... — fetch a remote page's HTML for client-side article extraction. */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  // NVK -->
+  // Part of Send to Readest, which Novikku does not offer.
+  if (!SIGN_IN_OFFERED) return res.status(404).end();
+  // NVK <--
+
   await runMiddleware(req, res, corsAllMethods);
 
   if (req.method !== 'GET') {

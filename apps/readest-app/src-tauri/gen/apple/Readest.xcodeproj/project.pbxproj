@@ -449,13 +449,19 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					004FF73D61EDB0623C953EBF = {
-						DevelopmentTeam = J5W48D69VR;
+						// NVK -->
+						// DevelopmentTeam = J5W48D69VR;
+						// NVK <--
 					};
 					44B76E0EA5B592540156EFE5 = {
-						DevelopmentTeam = J5W48D69VR;
+						// NVK -->
+						// DevelopmentTeam = J5W48D69VR;
+						// NVK <--
 					};
 					C2B0475E36F5AAE3634B6C0F = {
-						DevelopmentTeam = J5W48D69VR;
+						// NVK -->
+						// DevelopmentTeam = J5W48D69VR;
+						// NVK <--
 					};
 				};
 			};
@@ -584,7 +590,10 @@
 					arm64,
 				);
 				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
-				DEVELOPMENT_TEAM = J5W48D69VR;
+				// NVK -->
+				// DEVELOPMENT_TEAM = J5W48D69VR;
+				DEVELOPMENT_TEAM = "$(TAURI_APPLE_DEVELOPMENT_TEAM)";
+				// NVK <--
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
 				INFOPLIST_FILE = ShareExtension/Info.plist;
@@ -614,7 +623,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Readest_iOS/Readest_iOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEVELOPMENT_TEAM = J5W48D69VR;
+				// NVK -->
+				// DEVELOPMENT_TEAM = J5W48D69VR;
+				// NVK <--
 				EMBEDDED_CONTENT_CONTAINS_SWIFT_CODE = YES;
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
@@ -711,7 +722,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Readest_iOS/Readest_iOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEVELOPMENT_TEAM = J5W48D69VR;
+				// NVK -->
+				// DEVELOPMENT_TEAM = J5W48D69VR;
+				// NVK <--
 				EMBEDDED_CONTENT_CONTAINS_SWIFT_CODE = YES;
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
@@ -799,7 +812,10 @@
 					arm64,
 				);
 				CODE_SIGN_ENTITLEMENTS = ReadestWidget/ReadestWidget.entitlements;
-				DEVELOPMENT_TEAM = J5W48D69VR;
+				// NVK -->
+				// DEVELOPMENT_TEAM = J5W48D69VR;
+				DEVELOPMENT_TEAM = "$(TAURI_APPLE_DEVELOPMENT_TEAM)";
+				// NVK <--
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
 				INFOPLIST_FILE = ReadestWidget/Info.plist;
@@ -827,7 +843,10 @@
 					arm64,
 				);
 				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
-				DEVELOPMENT_TEAM = J5W48D69VR;
+				// NVK -->
+				// DEVELOPMENT_TEAM = J5W48D69VR;
+				DEVELOPMENT_TEAM = "$(TAURI_APPLE_DEVELOPMENT_TEAM)";
+				// NVK <--
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
 				INFOPLIST_FILE = ShareExtension/Info.plist;
@@ -855,7 +874,10 @@
 					arm64,
 				);
 				CODE_SIGN_ENTITLEMENTS = ReadestWidget/ReadestWidget.entitlements;
-				DEVELOPMENT_TEAM = J5W48D69VR;
+				// NVK -->
+				// DEVELOPMENT_TEAM = J5W48D69VR;
+				DEVELOPMENT_TEAM = "$(TAURI_APPLE_DEVELOPMENT_TEAM)";
+				// NVK <--
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
 				INFOPLIST_FILE = ReadestWidget/Info.plist;
