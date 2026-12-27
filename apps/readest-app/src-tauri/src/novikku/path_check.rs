@@ -97,6 +97,18 @@ fn fixture(path: &Path) -> bool {
             .any(|name| name.as_os_str() == "__tests__")
 }
 
+/// Where a database or a copy may be written in a build for the WebDriver tests, beside what
+/// `ensure_path_allowed` allows: their own folder, as in `capabilities-extra/webdriver.json`.
+/// `app.fs_scope()` doesn't have what a capability allows.
+pub fn is_test_sandbox<R: Runtime>(app: &AppHandle<R>, path: &str, test_build: bool) -> bool {
+    let Some(path) = test_build.then(|| resolve_request(path).ok()).flatten() else {
+        return false;
+    };
+    let mut above = path.ancestors().skip(1);
+    above.any(|folder| folder.ends_with(".readest-test-sandbox-tauri"))
+        && !is_forbidden(&app.fs_scope(), &path)
+}
+
 /// A folder for one test, in the build folder: not in the temp folder, which the page may
 /// read, and not below one named `Readest`, as the build script's own is.
 #[cfg(all(test, desktop))]
@@ -180,6 +192,39 @@ mod tests {
         assert_eq!(read("picked/Readest/Prog.app/a.epub"), [true; 6]);
         // They get as far as the file, which is no book.
         assert_eq!(read("picked/a.epub"), [false; 6]);
+    }
+
+    #[test]
+    fn only_a_test_build_writes_in_the_folder_of_the_tests() {
+        let (computer, app) = Computer::new();
+        let sandbox = "elsewhere/.readest-test-sandbox-tauri";
+        let ask = |name: &str, build| is_test_sandbox(app.handle(), &computer.path(name), build);
+        let database = format!("{sandbox}/db/a.db");
+        assert!(ask(&database, true));
+        assert!(!ask(&database, false));
+        assert_eq!(cfg!(feature = "webdriver"), {
+            let path = computer.path(&database);
+            crate::novikku::page_paths::writable(app.handle(), &path).is_ok()
+        });
+        // Closed ones stay closed, and no other folder is opened.
+        let scope = app.fs_scope();
+        let closed = format!("{sandbox}/closed");
+        scope
+            .forbid_directory(computer.path(&closed), true)
+            .unwrap();
+        let saved = format!("{sandbox}/.persisted-scope");
+        scope.forbid_file(computer.path(&saved)).unwrap();
+        for name in [
+            &format!("{closed}/a"),
+            &format!("{closed}/.a"),
+            &saved,
+            &format!("{sandbox}/../a"),
+            "elsewhere/__tests__/a",
+            "elsewhere/x.readest-test-sandbox-tauri/a",
+            "elsewhere/a",
+        ] {
+            assert!(!ask(name, true) && !ask(name, false), "{name}");
+        }
     }
 
     /// What was checked is what is opened.
