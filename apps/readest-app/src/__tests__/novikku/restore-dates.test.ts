@@ -20,8 +20,8 @@ const CONFIG_DATES = [
 ];
 const ITEM_DATES = ['createdAt', 'updatedAt', 'deletedAt'];
 const ROW_DATES = [
-  ...ITEM_DATES,
-  'fileSyncDeletionRequestedAt',
+  'createdAt',
+  'updatedAt',
   'uploadedAt',
   'downloadedAt',
   'coverDownloadedAt',

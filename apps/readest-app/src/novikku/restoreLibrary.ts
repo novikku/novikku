@@ -80,6 +80,17 @@ export function cleanBackupBooks(books: Book[], current: Book[], leftOut: Set<Le
   });
 }
 
+/**
+ * The books a restored list names: the rows that were taken, and those marked
+ * deleted, whose files, if the backup has any, are not a book the list left out.
+ */
+export const listedHashes = (taken: Book[], listed: unknown): Set<string> => {
+  const deleted = Array.isArray(listed)
+    ? listed.filter((row) => isObject(row) && !!row['deletedAt'])
+    : [];
+  return new Set([...taken, ...(deleted as Book[])].map((book) => book.hash));
+};
+
 /** A book's own stylesheets, restored only when the user ticks their row. */
 const BOOK_STYLES = ['userStylesheet', 'userUIStylesheet'] as const;
 const STYLE_CLOCK = 'userStylesheetsUpdatedAt';
@@ -369,15 +380,16 @@ function withTickedStyles(
 }
 
 /** The hashes of the books whose config a restore of these entries would write. */
-const restoredHashes = (entries: FileEntry[], listed: Book[], current: Book[]) => {
-  const hashes = new Set(listed.map((book) => book.hash));
+const restoredHashes = (entries: FileEntry[], taken: Book[], current: Book[], listed: unknown) => {
+  const hashes = new Set(taken.map((book) => book.hash));
+  const known = listedHashes(taken, listed);
   const onDevice = new Set(current.filter((book) => !book.deletedAt).map((book) => book.hash));
   const bookExts = new Set<string>(Object.values(EXTS));
   // A folder the list leaves out is restored with its book file, unless the
   // device has that book.
   for (const { filename } of entries) {
     const [hash, file, ...deeper] = filename.split('/');
-    if (!file || deeper.length || onDevice.has(hash!)) continue;
+    if (!file || deeper.length || onDevice.has(hash!) || known.has(hash!)) continue;
     if (bookExts.has(file.split('.').pop()!.toLowerCase())) hashes.add(hash!);
   }
   return hashes;
@@ -408,7 +420,7 @@ export async function findBookStyles(
   const books = cleanBackupBooks(listed as Book[], current, new Set());
   const { global } = await bookStyleRule(appService, false);
 
-  for (const hash of restoredHashes(entries, books, current)) {
+  for (const hash of restoredHashes(entries, books, current, listed)) {
     run?.check();
     const path = `${hash}/config.json`;
     const entry = configs.get(path);

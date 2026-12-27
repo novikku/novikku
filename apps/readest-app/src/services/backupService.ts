@@ -34,6 +34,7 @@ import {
   findBookStyles,
   groupByFolder,
   isSafeEntryName,
+  listedHashes,
   mergedContent,
   prepareBookConfigs,
 } from '@/novikku/restoreLibrary';
@@ -825,7 +826,10 @@ async function restoreLibraryEntries(
   }
 
   // Collect orphan hash directories: in zip but not in library.json
-  const backupHashes = new Set(backupBooks.map((b) => b.hash));
+  // NVK -->
+  // const backupHashes = new Set(backupBooks.map((b) => b.hash));
+  const backupHashes = listedHashes(backupBooks, listedBooks);
+  // NVK <--
   const orphanHashes = new Set<string>();
   for (const entry of fileEntries) {
     const slashIdx = entry.filename.indexOf('/');
