@@ -14,15 +14,44 @@ inputs:
   cache:
     description: Set to false for a build that will be published, which restores no cache
     default: 'true'
+  preinstalled:
+    description: Set to true on a Mac of our own, which has Rust and Xcode and keeps its state. Goes with cache false
+    default: 'false'
 runs:
   using: composite
   steps:
+    # The build output stays in the workspace and the pnpm store in the runner's own folder.
+    # The checkout cleans the repository, not its submodules.
+    - name: check the tools of our own Mac
+      if: inputs.preinstalled == 'true'
+      shell: bash
+      env:
+        TARGETS: ${{ inputs.targets }}
+      run: |
+        bash .github/scripts/nvk-mac-runner.sh tools ${TARGETS//,/ }
+        {
+          echo "CARGO_TARGET_DIR=$GITHUB_WORKSPACE/target"
+          echo 'CARGO_INCREMENTAL=0'
+          echo "pnpm_config_store_dir=$RUNNER_TOOL_CACHE/pnpm-store"
+        } >> "$GITHUB_ENV"
+        git submodule foreach --quiet --recursive 'git reset --quiet --hard && git clean -ffdxq'
+
     - name: initialize git submodules
       shell: bash
       run: git submodule update --init --recursive
 
+    # The pnpm action needs an npm, which GitHub's machines have.
+    - name: setup node on our own Mac
+      if: inputs.preinstalled == 'true'
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
+      with:
+        node-version: 24
+        package-manager-cache: false
+
     - name: setup pnpm
       uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        dest: ${{ inputs.preinstalled == 'true' && format('{0}/setup-pnpm', runner.temp) || '~/setup-pnpm' }}
 
     - name: setup node
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
@@ -58,6 +87,7 @@ runs:
       run: pnpm --filter @readest/readest-app setup-vendors
 
     - name: install Rust stable
+      if: inputs.preinstalled != 'true'
       uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
       with:
         targets: ${{ inputs.targets }}
