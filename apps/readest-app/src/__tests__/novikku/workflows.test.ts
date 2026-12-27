@@ -1676,18 +1676,18 @@ describe('mac-runner.yml', () => {
     }
   });
 
-  // It fails on macOS alone, and Linux CI still runs it (P0-29).
-  it('leaves this one file out of the browser tests, and no other out of any', () => {
-    const excluded = steps().flatMap((step) =>
-      [...runOf(step).matchAll(/--exclude\S*(?:\s+(\S+))?/g)].map(([, file]) => [step['id'], file]),
+  // Each file left out fails on macOS alone, and Linux CI still runs it.
+  it('leaves out one browser test file (P0-29) and one end-to-end file (P0-31), and no other', () => {
+    const lanes = Object.fromEntries(
+      LANES.map((id) => [id, runOf(steps().find((step) => step['id'] === id)!)]),
     );
-    expect(excluded).toEqual([
-      ['browser', 'src/__tests__/utils/scrollable-display-math.browser.test.ts'],
-    ]);
-    const browser = steps().find((step) => step['id'] === 'browser')!;
-    expect(runOf(browser)).toBe(
-      `pnpm test:browser --exclude ${excluded[0]![1]} 2>&1 | tee "$RUNNER_TEMP/nvk-browser.log"`,
-    );
+    const log = (id: string) => ` 2>&1 | tee "$RUNNER_TEMP/nvk-${id}.log"`;
+    expect(lanes).toEqual({
+      unit: `pnpm test --run${log('unit')}`,
+      browser: `pnpm test:browser --exclude src/__tests__/utils/scrollable-display-math.browser.test.ts${log('browser')}`,
+      e2e: `pnpm test:e2e:web --reporter=list --grep-invert 'invariants/place\\.spec\\.ts'${log('e2e')}`,
+      rust: `pnpm test:rust${log('rust')}`,
+    });
   });
 
   // Without `pipefail` a failed test before `| tee` would pass.
