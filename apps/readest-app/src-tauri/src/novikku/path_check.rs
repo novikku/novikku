@@ -44,11 +44,14 @@ pub fn without_closed<R: Runtime>(
 
 /// The real path of a file that the page asks to read, or the refusal. The page may also
 /// read in the temp folder and in the app's container on iOS (`capabilities/default.json`):
-/// packs to send, files to share and what the iOS picker hands over are there.
+/// packs to send, files to share and what the iOS picker hands over are there. A name that
+/// starts with a dot is like any other, as for the file plugin (`tauri.conf.json`).
 pub fn readable<R: Runtime>(app: &AppHandle<R>, path: &str) -> Result<String, String> {
     let allowed = ensure_path_allowed(app, path).or_else(|refused| {
         let real = resolve_request(path)?;
-        let open = !is_forbidden(&app.fs_scope(), &real) && (in_temp(app, &real) || fixture(&real));
+        let scope = app.fs_scope();
+        let open = is_granted(&scope, &real) || in_temp(app, &real) || fixture(&real);
+        let open = open && !is_forbidden(&scope, &real);
         open.then_some(real).ok_or(refused)
     });
     allowed
@@ -56,25 +59,26 @@ pub fn readable<R: Runtime>(app: &AppHandle<R>, path: &str) -> Result<String, St
         .map_err(|error| error.to_string())
 }
 
+/// Whether the scope allows `path`, which is resolved, but for its rule on names with a
+/// dot. A folder that is allowed without what is below it ends in one `*`.
+fn is_granted(scope: &Scope, path: &Path) -> bool {
+    let depth = path.components().count();
+    scope.allowed_patterns().iter().any(|pattern| {
+        let text = pattern.as_str();
+        let deep = text.ends_with("**") || Path::new(text).components().count() == depth;
+        deep && pattern.matches_path(path)
+    })
+}
+
 /// Below the temp folder, or on iOS the app's documents, where the system puts what is
-/// opened with the app. As in those patterns not by a name that starts with a dot.
+/// opened with the app.
 fn in_temp<R: Runtime>(app: &AppHandle<R>, path: &Path) -> bool {
     let documents = cfg!(target_os = "ios").then(|| app.path().document_dir());
     let folders = [Some(app.path().temp_dir()), documents];
-    folders.into_iter().flatten().flatten().any(|folder| {
-        let below = folder.canonicalize().ok().and_then(|folder| {
-            Some(
-                path.strip_prefix(folder)
-                    .ok()?
-                    .to_string_lossy()
-                    .into_owned(),
-            )
-        });
-        below.is_some_and(|below| {
-            let mut names = below.split(['/', '\\']);
-            names.all(|name| !name.is_empty() && !name.starts_with('.'))
-        })
-    })
+    let folders = folders.into_iter().flatten().flatten();
+    folders
+        .filter_map(|folder| folder.canonicalize().ok())
+        .any(|folder| path != folder && path.starts_with(folder))
 }
 
 /// The books of the WebDriver tests, as in `capabilities-extra/webdriver.json`.
@@ -83,6 +87,16 @@ fn fixture(path: &Path) -> bool {
         && path
             .components()
             .any(|name| name.as_os_str() == "__tests__")
+}
+
+/// A folder for one test, in the build folder: not in the temp folder, which the page may
+/// read, and not below one named `Readest`, as the build script's own is.
+#[cfg(all(test, desktop))]
+pub fn new_test_folder() -> std::path::PathBuf {
+    let script = Path::new(env!("OUT_DIR"));
+    let mut above = script.ancestors();
+    let build = above.find(|above| above.ends_with("build")).unwrap();
+    build.with_file_name(format!("nvk-test-{}", uuid::Uuid::new_v4()))
 }
 
 #[cfg(all(test, desktop))]
@@ -101,12 +115,12 @@ mod tests {
     const REFUSED: &str = "not in filesystem scope";
 
     /// An app with its storage in `storage`, the folder `picked` picked, and
-    /// `picked/Readest/Prog.app` closed. Below a name with a dot, so the rule for the temp
-    /// folder doesn't cover it.
+    /// `picked/Readest/Prog.app` closed. It is not in the temp folder, which the page
+    /// may read.
     struct Computer(PathBuf);
     impl Computer {
         fn new() -> (Self, App<MockRuntime>) {
-            let root = std::env::temp_dir().join(format!(".nvk-paths-{}", uuid::Uuid::new_v4()));
+            let root = new_test_folder();
             for name in ["storage", "picked/Readest/Prog.app", "elsewhere"] {
                 fs::create_dir_all(root.join(name)).unwrap();
             }
@@ -190,11 +204,39 @@ mod tests {
         fs::create_dir(&folder).unwrap();
         let ask = |path: &Path| readable(app.handle(), &path.to_string_lossy()).is_ok();
         assert!(ask(&folder.join("pack")));
-        assert!(!ask(&folder.join(".hidden")));
+        // The title of a book can start with a dot.
+        assert!(ask(&folder.join(".hack - notes.md")));
+        assert!(ask(&folder.join(".a/.hack - notes.md")));
         assert!(!ask(&std::env::temp_dir()));
         app.fs_scope().forbid_directory(&folder, true).unwrap();
         assert!(!ask(&folder.join("pack")));
+        assert!(!ask(&folder.join(".hack - notes.md")));
         fs::remove_dir(&folder).unwrap();
+    }
+
+    /// As the file plugin does with `requireLiteralLeadingDot: false`.
+    #[test]
+    fn reads_a_name_with_a_dot_where_any_other_is_read() {
+        let (computer, app) = Computer::new();
+        let ask = |name: &str| readable(app.handle(), &computer.path(name)).is_ok();
+        assert!(ask("picked/.hack 1.epub"));
+        assert!(ask("picked/.hack/1.epub"));
+        assert!(!ask("elsewhere/.hack 1.epub"));
+        // Only the files of a folder that is allowed without what is below it.
+        let scope = app.fs_scope();
+        scope
+            .allow_directory(computer.path("elsewhere"), false)
+            .unwrap();
+        assert!(ask("elsewhere/.hack 1.epub"));
+        assert!(!ask("elsewhere/below/.hack 1.epub"));
+        // Closed ones stay closed, by whatever name.
+        scope.forbid_file(computer.path("picked/.saved")).unwrap();
+        scope
+            .forbid_directory(computer.path("picked/.updater"), true)
+            .unwrap();
+        for name in [".saved", ".updater/a", ".updater/.a", "Readest/Prog.app/.a"] {
+            assert!(!ask(&format!("picked/{name}")), "{name}");
+        }
     }
 
     #[test]

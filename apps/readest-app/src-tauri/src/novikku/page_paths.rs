@@ -337,8 +337,8 @@ mod tests {
     const REFUSED: &str = "not in filesystem scope";
 
     /// An app with the permissions of the real one, its storage in `storage`, the folder
-    /// `picked` picked and `picked/Readest/Prog.app` closed. The name with a dot keeps it
-    /// out of the rule for the temp folder.
+    /// `picked` picked and `picked/Readest/Prog.app` closed. It is not
+    /// in the temp folder, which the page may read.
     struct Computer {
         root: PathBuf,
         window: WebviewWindow<MockRuntime>,
@@ -348,7 +348,7 @@ mod tests {
     }
     impl Computer {
         fn new() -> Self {
-            let root = std::env::temp_dir().join(format!(".nvk-page-{}", uuid::Uuid::new_v4()));
+            let root = super::super::path_check::new_test_folder();
             for name in [
                 "storage/Readest",
                 "storage/tts-cache",
