@@ -88,5 +88,13 @@
   "Custom styles saved with {{count}} books_other": "أنماط مخصّصة محفوظة مع {{count}} كتاب",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "يمكنه تحميل الصور والخطوط من الإنترنت، وقد يرسل ما هو معروض على الشاشة",
   "A book's settings on this device could not be read, so nothing was restored.": "تعذرت قراءة إعدادات أحد الكتب على هذا الجهاز، لذلك لم يُستعَد أي شيء.",
-  "Available": "متاح"
+  "Available": "متاح",
+  "This backup could not be read. Make sure its file is still there, then try again.": "تعذرت قراءة هذه النسخة الاحتياطية. تأكد من أن ملفها ما زال موجودًا، ثم أعد المحاولة.",
+  "Not restored because they could not be read from the backup: {{files}}": "لم تتم استعادتها لتعذر قراءتها من النسخة الاحتياطية: {{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._zero": "لم تتعذر استعادة أي كتاب بالكامل ({{count}}) بسبب تعذر قراءة بعض الملفات من النسخة الاحتياطية.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "تعذرت استعادة كتاب واحد ({{count}}) بالكامل لتعذر قراءة بعض ملفاته من النسخة الاحتياطية.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._two": "تعذرت استعادة كتابين ({{count}}) بالكامل لتعذر قراءة بعض ملفاتهما من النسخة الاحتياطية.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._few": "تعذرت استعادة {{count}} كتب بالكامل لتعذر قراءة بعض ملفاتها من النسخة الاحتياطية.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._many": "تعذرت استعادة {{count}} كتابًا بالكامل لتعذر قراءة بعض ملفاتها من النسخة الاحتياطية.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "تعذرت استعادة {{count}} كتاب بالكامل لتعذر قراءة بعض ملفاتها من النسخة الاحتياطية."
 }

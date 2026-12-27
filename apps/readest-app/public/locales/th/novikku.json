@@ -68,5 +68,8 @@
   "Custom styles saved with {{count}} books_other": "สไตล์กำหนดเองที่บันทึกกับหนังสือ {{count}} เล่ม",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "อาจโหลดรูปภาพและแบบอักษรจากอินเทอร์เน็ต และอาจส่งสิ่งที่แสดงบนหน้าจอออกไปได้",
   "A book's settings on this device could not be read, so nothing was restored.": "ไม่สามารถอ่านการตั้งค่าของหนังสือเล่มหนึ่งบนอุปกรณ์นี้ได้ จึงไม่มีการกู้คืนใด ๆ",
-  "Available": "พร้อมใช้งาน"
+  "Available": "พร้อมใช้งาน",
+  "This backup could not be read. Make sure its file is still there, then try again.": "อ่านข้อมูลสำรองนี้ไม่ได้ ตรวจสอบว่าไฟล์ยังอยู่ แล้วลองอีกครั้ง",
+  "Not restored because they could not be read from the backup: {{files}}": "ไม่ได้กู้คืนเพราะอ่านจากข้อมูลสำรองไม่ได้: {{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "กู้คืนหนังสือ {{count}} เล่มได้ไม่ครบ เพราะอ่านบางไฟล์จากข้อมูลสำรองไม่ได้"
 }

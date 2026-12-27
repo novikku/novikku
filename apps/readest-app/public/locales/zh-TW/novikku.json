@@ -68,5 +68,8 @@
   "Custom styles saved with {{count}} books_other": "隨 {{count}} 本書儲存的自訂樣式",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "可能從網路載入圖片和字型，並可能將螢幕上的內容傳送出去",
   "A book's settings on this device could not be read, so nothing was restored.": "無法讀取此裝置上某本書的設定，因此未還原任何內容。",
-  "Available": "可用"
+  "Available": "可用",
+  "This backup could not be read. Make sure its file is still there, then try again.": "無法讀取此備份。請確認備份檔案仍然存在，然後再試一次。",
+  "Not restored because they could not be read from the backup: {{files}}": "下列檔案無法從備份中讀取，未還原：{{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "有 {{count}} 本書的部分檔案無法從備份中讀取，未能完整還原。"
 }

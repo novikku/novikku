@@ -80,5 +80,11 @@
   "Custom styles saved with {{count}} books_other": "Własne style zapisane z {{count}} książkami",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "Może wczytywać obrazy i czcionki z internetu i może wysyłać na zewnątrz to, co widać na ekranie",
   "A book's settings on this device could not be read, so nothing was restored.": "Nie można odczytać ustawień jednej z książek na tym urządzeniu, więc niczego nie przywrócono.",
-  "Available": "Dostępne"
+  "Available": "Dostępne",
+  "This backup could not be read. Make sure its file is still there, then try again.": "Nie udało się odczytać tej kopii zapasowej. Upewnij się, że jej plik nadal istnieje, i spróbuj ponownie.",
+  "Not restored because they could not be read from the backup: {{files}}": "Nie przywrócono, bo nie udało się ich odczytać z kopii zapasowej: {{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "Nie udało się w pełni przywrócić {{count}} książki, bo części plików nie udało się odczytać z kopii zapasowej.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._few": "Nie udało się w pełni przywrócić {{count}} książek, bo części plików nie udało się odczytać z kopii zapasowej.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._many": "Nie udało się w pełni przywrócić {{count}} książek, bo części plików nie udało się odczytać z kopii zapasowej.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "Nie udało się w pełni przywrócić {{count}} książki, bo części plików nie udało się odczytać z kopii zapasowej."
 }

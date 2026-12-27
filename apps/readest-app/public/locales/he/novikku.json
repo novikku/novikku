@@ -76,5 +76,10 @@
   "Custom styles saved with {{count}} books_other": "סגנונות מותאמים אישית שנשמרו עם {{count}} ספרים",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "יכול לטעון תמונות וגופנים מהאינטרנט, ועלול לשלוח החוצה את מה שמוצג על המסך",
   "A book's settings on this device could not be read, so nothing was restored.": "לא ניתן היה לקרוא את ההגדרות של ספר במכשיר הזה, ולכן לא שוחזר דבר.",
-  "Available": "זמין"
+  "Available": "זמין",
+  "This backup could not be read. Make sure its file is still there, then try again.": "לא ניתן היה לקרוא את הגיבוי הזה. ודאו שהקובץ שלו עדיין קיים ונסו שוב.",
+  "Not restored because they could not be read from the backup: {{files}}": "לא שוחזרו כי לא ניתן היה לקרוא אותם מהגיבוי: {{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "ספר אחד ({{count}}) לא שוחזר במלואו כי לא ניתן היה לקרוא חלק מקבציו מהגיבוי.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._two": "{{count}} ספרים לא שוחזרו במלואם כי לא ניתן היה לקרוא חלק מקבציהם מהגיבוי.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} ספרים לא שוחזרו במלואם כי לא ניתן היה לקרוא חלק מקבציהם מהגיבוי."
 }

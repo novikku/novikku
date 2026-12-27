@@ -72,5 +72,9 @@
   "Custom styles saved with {{count}} books_other": "{{count}} पुस्तकों के साथ सहेजी गई कस्टम शैलियाँ",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "इंटरनेट से चित्र और फ़ॉन्ट लोड कर सकता है, और स्क्रीन पर दिख रही सामग्री बाहर भेज सकता है",
   "A book's settings on this device could not be read, so nothing was restored.": "इस डिवाइस पर एक पुस्तक की सेटिंग पढ़ी नहीं जा सकी, इसलिए कुछ भी पुनर्स्थापित नहीं किया गया।",
-  "Available": "उपलब्ध"
+  "Available": "उपलब्ध",
+  "This backup could not be read. Make sure its file is still there, then try again.": "यह बैकअप पढ़ा नहीं जा सका। देखें कि इसकी फ़ाइल अब भी मौजूद है, फिर दोबारा कोशिश करें।",
+  "Not restored because they could not be read from the backup: {{files}}": "बैकअप से पढ़ी न जा सकने के कारण पुनर्स्थापित नहीं हुईं: {{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}} पुस्तकें पूरी तरह पुनर्स्थापित नहीं हो सकीं क्योंकि उनकी कुछ फ़ाइलें बैकअप से पढ़ी नहीं जा सकीं।",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} पुस्तकें पूरी तरह पुनर्स्थापित नहीं हो सकीं क्योंकि उनकी कुछ फ़ाइलें बैकअप से पढ़ी नहीं जा सकीं।"
 }

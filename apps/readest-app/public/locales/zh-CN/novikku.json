@@ -68,5 +68,8 @@
   "Custom styles saved with {{count}} books_other": "随 {{count}} 本书保存的自定义样式",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "可能从互联网加载图片和字体，并可能将屏幕上的内容发送出去",
   "A book's settings on this device could not be read, so nothing was restored.": "无法读取本设备上某本书的设置，因此未恢复任何内容。",
-  "Available": "可用"
+  "Available": "可用",
+  "This backup could not be read. Make sure its file is still there, then try again.": "无法读取此备份。请确认备份文件仍然存在，然后重试。",
+  "Not restored because they could not be read from the backup: {{files}}": "以下文件无法从备份中读取，未恢复：{{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "有 {{count}} 本书的部分文件无法从备份中读取，未能完整恢复。"
 }

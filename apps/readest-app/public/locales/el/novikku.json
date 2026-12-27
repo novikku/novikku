@@ -72,5 +72,9 @@
   "Custom styles saved with {{count}} books_other": "Προσαρμοσμένα στυλ αποθηκευμένα με {{count}} βιβλία",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "Μπορεί να φορτώνει εικόνες και γραμματοσειρές από το διαδίκτυο και να στέλνει έξω ό,τι εμφανίζεται στην οθόνη",
   "A book's settings on this device could not be read, so nothing was restored.": "Δεν ήταν δυνατή η ανάγνωση των ρυθμίσεων ενός βιβλίου σε αυτήν τη συσκευή, γι’ αυτό δεν έγινε καμία επαναφορά.",
-  "Available": "Διαθέσιμο"
+  "Available": "Διαθέσιμο",
+  "This backup could not be read. Make sure its file is still there, then try again.": "Δεν ήταν δυνατή η ανάγνωση αυτού του αντιγράφου. Βεβαιωθείτε ότι το αρχείο του υπάρχει ακόμη και δοκιμάστε ξανά.",
+  "Not restored because they could not be read from the backup: {{files}}": "Δεν επαναφέρθηκαν επειδή δεν ήταν δυνατή η ανάγνωσή τους από το αντίγραφο: {{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}} βιβλίο δεν επαναφέρθηκε πλήρως επειδή ορισμένα αρχεία του δεν ήταν δυνατό να διαβαστούν από το αντίγραφο.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} βιβλία δεν επαναφέρθηκαν πλήρως επειδή ορισμένα αρχεία τους δεν ήταν δυνατό να διαβαστούν από το αντίγραφο."
 }

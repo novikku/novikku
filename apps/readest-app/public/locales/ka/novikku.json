@@ -72,5 +72,9 @@
   "Custom styles saved with {{count}} books_other": "{{count}} წიგნთან შენახული მორგებული სტილები",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "შეუძლია სურათებისა და შრიფტების ჩატვირთვა ინტერნეტიდან და შესაძლოა გარეთ გააგზავნოს ის, რაც ეკრანზეა",
   "A book's settings on this device could not be read, so nothing was restored.": "ამ მოწყობილობაზე ერთი წიგნის პარამეტრები ვერ წაიკითხა, ამიტომ არაფერი აღდგენილა.",
-  "Available": "ხელმისაწვდომი"
+  "Available": "ხელმისაწვდომი",
+  "This backup could not be read. Make sure its file is still there, then try again.": "ამ სარეზერვო ასლის წაკითხვა ვერ მოხერხდა. დარწმუნდით, რომ მისი ფაილი ისევ ადგილზეა, და სცადეთ ხელახლა.",
+  "Not restored because they could not be read from the backup: {{files}}": "არ აღდგა, რადგან სარეზერვო ასლიდან ვერ წაიკითხა: {{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}} წიგნი სრულად ვერ აღდგა, რადგან მათი ზოგიერთი ფაილი სარეზერვო ასლიდან ვერ წაიკითხა.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} წიგნი სრულად ვერ აღდგა, რადგან მათი ზოგიერთი ფაილი სარეზერვო ასლიდან ვერ წაიკითხა."
 }

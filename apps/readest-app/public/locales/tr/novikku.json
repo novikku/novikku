@@ -72,5 +72,9 @@
   "Custom styles saved with {{count}} books_other": "{{count}} kitapla kaydedilen özel stiller",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "İnternetten resim ve yazı tipi yükleyebilir ve ekrandakileri dışarıya gönderebilir",
   "A book's settings on this device could not be read, so nothing was restored.": "Bu cihazdaki bir kitabın ayarları okunamadığı için hiçbir şey geri yüklenmedi.",
-  "Available": "Kullanılabilir"
+  "Available": "Kullanılabilir",
+  "This backup could not be read. Make sure its file is still there, then try again.": "Bu yedek okunamadı. Dosyasının hâlâ yerinde olduğundan emin olup yeniden deneyin.",
+  "Not restored because they could not be read from the backup: {{files}}": "Yedekten okunamadıkları için geri yüklenmedi: {{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "Bazı dosyaları yedekten okunamadığı için {{count}} kitap tam olarak geri yüklenemedi.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "Bazı dosyaları yedekten okunamadığı için {{count}} kitap tam olarak geri yüklenemedi."
 }

@@ -72,5 +72,9 @@
   "Custom styles saved with {{count}} books_other": "سبک‌های سفارشی ذخیره‌شده با {{count}} کتاب",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "می‌تواند تصویرها و قلم‌ها را از اینترنت بارگیری کند و ممکن است آنچه روی صفحه است را بیرون بفرستد",
   "A book's settings on this device could not be read, so nothing was restored.": "تنظیمات یکی از کتاب‌ها در این دستگاه خوانده نشد، بنابراین چیزی بازیابی نشد.",
-  "Available": "در دسترس"
+  "Available": "در دسترس",
+  "This backup could not be read. Make sure its file is still there, then try again.": "این پشتیبان خوانده نشد. مطمئن شوید فایل آن هنوز سر جایش است و دوباره تلاش کنید.",
+  "Not restored because they could not be read from the backup: {{files}}": "بازیابی نشد چون از پشتیبان خوانده نشد: {{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}} کتاب کامل بازیابی نشد چون برخی از فایل‌های آن از پشتیبان خوانده نشد.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} کتاب کامل بازیابی نشد چون برخی از فایل‌های آن از پشتیبان خوانده نشد."
 }

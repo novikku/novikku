@@ -76,5 +76,10 @@
   "Custom styles saved with {{count}} books_other": "Styles personnalisés enregistrés avec {{count}} livres",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "Peut charger des images et des polices depuis Internet, et pourrait envoyer à l’extérieur ce qui est affiché à l’écran",
   "A book's settings on this device could not be read, so nothing was restored.": "Les réglages d’un livre sur cet appareil n’ont pas pu être lus, rien n’a donc été restauré.",
-  "Available": "Disponible"
+  "Available": "Disponible",
+  "This backup could not be read. Make sure its file is still there, then try again.": "Impossible de lire cette sauvegarde. Vérifiez que son fichier est toujours là, puis réessayez.",
+  "Not restored because they could not be read from the backup: {{files}}": "Non restaurés car impossibles à lire dans la sauvegarde : {{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}} livre n’a pas pu être entièrement restauré car certains de ses fichiers n’ont pas pu être lus dans la sauvegarde.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._many": "{{count}} livres n’ont pas pu être entièrement restaurés car certains de leurs fichiers n’ont pas pu être lus dans la sauvegarde.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} livres n’ont pas pu être entièrement restaurés car certains de leurs fichiers n’ont pas pu être lus dans la sauvegarde."
 }

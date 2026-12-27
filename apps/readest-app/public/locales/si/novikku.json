@@ -72,5 +72,9 @@
   "Custom styles saved with {{count}} books_other": "පොත් {{count}}ක් සමඟ සුරැකි අභිරුචි විලාස",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "අන්තර්ජාලයෙන් පින්තූර සහ අකුරු පූරණය කළ හැකි අතර, තිරයේ ඇති දේ පිටතට යැවිය හැකිය",
   "A book's settings on this device could not be read, so nothing was restored.": "මෙම උපාංගයේ පොතක සැකසුම් කියවිය නොහැකි වූ බැවින් කිසිවක් ප්‍රතිසාධනය නොකළේය.",
-  "Available": "ලබා ගත හැකි"
+  "Available": "ලබා ගත හැකි",
+  "This backup could not be read. Make sure its file is still there, then try again.": "මෙම උපස්ථය කියවීමට නොහැකි විය. එහි ගොනුව තවමත් තිබේදැයි බලා නැවත උත්සාහ කරන්න.",
+  "Not restored because they could not be read from the backup: {{files}}": "උපස්ථයෙන් කියවීමට නොහැකි වූ බැවින් ප්‍රතිසාධනය නොකළ: {{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "සමහර ගොනු උපස්ථයෙන් කියවීමට නොහැකි වූ බැවින් පොත් {{count}}ක් සම්පූර්ණයෙන් ප්‍රතිසාධනය කළ නොහැකි විය.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "සමහර ගොනු උපස්ථයෙන් කියවීමට නොහැකි වූ බැවින් පොත් {{count}}ක් සම්පූර්ණයෙන් ප්‍රතිසාධනය කළ නොහැකි විය."
 }

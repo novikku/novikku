@@ -80,5 +80,11 @@
   "Custom styles saved with {{count}} books_other": "Slogi po meri, shranjeni s {{count}} knjigami",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "Lahko nalaga slike in pisave iz interneta in bi lahko pošiljal navzven, kar je na zaslonu",
   "A book's settings on this device could not be read, so nothing was restored.": "Nastavitev ene od knjig v tej napravi ni bilo mogoče prebrati, zato ni bilo nič obnovljeno.",
-  "Available": "Na voljo"
+  "Available": "Na voljo",
+  "This backup could not be read. Make sure its file is still there, then try again.": "Te varnostne kopije ni bilo mogoče prebrati. Preverite, ali njena datoteka še obstaja, in poskusite znova.",
+  "Not restored because they could not be read from the backup: {{files}}": "Ni obnovljeno, ker ni bilo mogoče prebrati iz varnostne kopije: {{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}} knjige ni bilo mogoče v celoti obnoviti, ker nekaterih datotek ni bilo mogoče prebrati iz varnostne kopije.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._two": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker nekaterih datotek ni bilo mogoče prebrati iz varnostne kopije.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._few": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker nekaterih datotek ni bilo mogoče prebrati iz varnostne kopije.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker nekaterih datotek ni bilo mogoče prebrati iz varnostne kopije."
 }

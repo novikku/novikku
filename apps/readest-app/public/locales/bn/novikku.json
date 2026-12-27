@@ -72,5 +72,9 @@
   "Custom styles saved with {{count}} books_other": "{{count}}টি বইয়ের সঙ্গে সংরক্ষিত কাস্টম স্টাইল",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "ইন্টারনেট থেকে ছবি ও ফন্ট লোড করতে পারে, এবং স্ক্রিনে যা আছে তা বাইরে পাঠাতে পারে",
   "A book's settings on this device could not be read, so nothing was restored.": "এই ডিভাইসে একটি বইয়ের সেটিংস পড়া যায়নি, তাই কিছুই পুনরুদ্ধার করা হয়নি।",
-  "Available": "উপলব্ধ"
+  "Available": "উপলব্ধ",
+  "This backup could not be read. Make sure its file is still there, then try again.": "এই ব্যাকআপটি পড়া যায়নি। এর ফাইলটি এখনও আছে কি না দেখে আবার চেষ্টা করুন।",
+  "Not restored because they could not be read from the backup: {{files}}": "ব্যাকআপ থেকে পড়া না যাওয়ায় পুনরুদ্ধার করা হয়নি: {{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}}টি বই পুরোপুরি পুনরুদ্ধার করা যায়নি, কারণ ব্যাকআপ থেকে সেগুলোর কিছু ফাইল পড়া যায়নি।",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}}টি বই পুরোপুরি পুনরুদ্ধার করা যায়নি, কারণ ব্যাকআপ থেকে সেগুলোর কিছু ফাইল পড়া যায়নি।"
 }
