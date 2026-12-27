@@ -9,6 +9,9 @@ import { NativeTTSClient } from './NativeTTSClient';
 import { WebSpeechClient } from './WebSpeechClient';
 import { WebAudioPlayer, createAudioContext } from './WebAudioPlayer';
 import type { TTSAudioContext } from './WebAudioPlayer';
+import { onlineVoiceChosen } from '@/novikku/systemVoice';
+import { readOnAfterWord, speakSystemWord, stopSystemWord } from '@/novikku/systemWord';
+import { ONLINE_VOICE_BY_DEFAULT } from '@/novikku/readestServices';
 
 // Speaks a single dictionary word as fast as possible. Unlike the reader's
 // TTSController, this never runs EdgeTTSClient.init() (which wastes a round
@@ -67,6 +70,9 @@ const stopFallback = (): void => {
   const client = fallbackClient;
   fallbackClient = null;
   if (client) void client.shutdown().catch(() => {});
+  // NVK -->
+  stopSystemWord();
+  // NVK <--
 };
 
 // Warm (create + resume) the dedicated audio context. MUST be called
@@ -82,6 +88,9 @@ export const cancelWordPronounce = (): void => {
   requestToken++;
   getPlayer()?.abortSession();
   stopFallback();
+  // NVK -->
+  void readOnAfterWord();
+  // NVK <--
 };
 
 // Edge audio bytes: direct wss first; on failure the authenticated https proxy
@@ -161,7 +170,10 @@ export const pronounceWord = async (
 
   const player = getPlayer();
   const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
-  if (player && !isOffline) {
+  // NVK -->
+  // if (player && !isOffline) {
+  if (player && !isOffline && onlineVoiceChosen(voiceLang)) {
+    // NVK <--
     try {
       const voice = pickEdgeVoiceId(voiceLang);
       const data = await fetchEdgeAudio({
@@ -189,5 +201,12 @@ export const pronounceWord = async (
   }
 
   if (token !== requestToken) return;
-  await speakViaFallback(trimmed, voiceLang, options, token, emit);
+  // NVK -->
+  // await speakViaFallback(trimmed, voiceLang, options, token, emit);
+  if (ONLINE_VOICE_BY_DEFAULT) {
+    await speakViaFallback(trimmed, voiceLang, options, token, emit);
+  } else {
+    await speakSystemWord(trimmed, voiceLang, options.appService, emit);
+  }
+  // NVK <--
 };

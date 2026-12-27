@@ -30,6 +30,7 @@ Update this file in the same PR as any change to one of these rows. P0-01 switch
 | Sign-in (Supabase project and its proxy) | `auth-cf.readest.com`, `auth.readest.com`, Readest's Supabase project | `NEXT_PUBLIC_DEFAULT_SUPABASE_URL_BASE64` and the matching key in `.env`; `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL` | `src/utils/supabase.ts:6-49`, `.env` | off (P0-01): dead address and dummy key (do not remove the variables: the import throws); `SIGN_IN_OFFERED` | Phase 6: the self-hoster's own |
 | Supabase URL written by CI | – | Actions secrets; an empty secret fell through to the project in `.env`, Readest's before P0-01 | The `.env.local` step of `release.yml` (in the switched-off `build-tauri`), `nightly.yml` and `try-appimage.yml` | off (P0-01; the last two in P0-09a): written only when both secrets are set. Novikku's release jobs write no `.env.local` (P0-09b) | – |
 | Readest Voice (catalogue, stream, jobs) | via the web API | – | `src/services/tts/providers/readest.ts:127,226,344,527,609`, `src/services/tts/voiceLibrary.ts:35`, `src/services/tts/TTSController.ts:420,750` | off (P0-01): `READEST_VOICE_OFFERED`: no fetch, engine not offered | Phase 7: our own premium voices in the same provider list |
+| Online voices for Read Aloud (Microsoft's Edge service, not Readest's) | `api.msedgeservices.com` (WebSocket). A web build's fallback through its own `/api/tts/edge` needs a sign-in, so it is off | Microsoft's client token, in the source. Voice choice | `src/libs/edgeTTS.ts`, `src/services/tts/EdgeTTSClient.ts`, `providers/edge.ts`, `wordPronouncer.ts`, `voicePreview.ts` | live, but no longer the default (P0-27, `ONLINE_VOICE_BY_DEFAULT`): see "Online voices" below | – |
 | CJK fonts | `storage.readest.com` | Runtime `fontBaseUrl` only | `src/styles/fonts.ts:50-65` | off (P0-01): the four families load only from a `FONT_BASE_URL` a self-hoster sets, else the book falls back | Later: our own copy or another host |
 | Temporary images (server side) | `storage.readest.com` | Constant | `src/services/constants.ts:1096` | login only | Off with the web API |
 | Uploaded covers | `assets.readest.com` | Constant | `src/services/constants.ts:1099` | login only | Off with the web API |
@@ -81,6 +82,18 @@ Nearly all go through `navigateToLogin` (`src/utils/nav.ts:134`). The page is `s
 - Device sign-in links are ignored (`src/hooks/useOpenDeviceLink.ts`).
 - Notion has no row or sub-page on the web build, which reaches it through Readest's proxy. The apps keep it.
 - Texts that named a Readest account or Readest Cloud are left out or reworded: the sync provider pages, the Forget dialogs for WebDAV and S3, the "In Readest Cloud" bookshelf filter, and the Read Aloud and voice preview errors.
+
+**Online voices.** The service gets the text it speaks, the voice, a new random `muid` cookie for each request and, as any server does, the device's address. No account is sent. With the switch off (P0-27), text goes to it only after the user has chosen one of its voices. Otherwise a system voice reads: the native engine on a phone or Linux, else web speech, and of a browser's voices only one it says is on the device (`localService`), unless the user picked another. What a system engine does with the text is the operating system's business (some native system voices are themselves online).
+
+| When | What is sent |
+|---|---|
+| Every start of Read Aloud, and of a chapter audio download with one of these voices, whatever voice reads | A probe: the fixed word `test`, voice `en-US-AriaNeural`. No book text. It is made so that the voices can be listed. A library download with no online voice chosen sends not even that |
+| Reading, after the user has chosen one of these voices (in the player, in Settings, or remembered) | The book's sentences, ahead of the one being read too |
+| A looked-up word, after the user has chosen one of these voices | The word |
+| A voice preview | The sample or page text, to the voice the user taps |
+| A chapter audio download, only with one of these voices chosen: in the reader, while it is the one reading | The chapters' text. Queued chapters wait while it is not |
+
+With no voice chosen and no system voice for the book's language, nothing reads it: Read Aloud says so and does not start, and a looked-up word shows its error. A browser that lists no voice at all is tried, and the same message follows if it fails.
 
 **Web build only, not fixed:** the OPDS catalogue dialog still says a connection is "proxied through Readest servers" (`src/app/opds/components/CatalogManager.tsx:544,1064`). Read Aloud's Edge engine tries the free `wss` route first, with no account (`src/services/tts/EdgeTTSClient.ts:47-79`). The "This voice is not available here" toast fires when the engine starts, not when a voice is chosen, and only if Edge fails and the audio cache is off (it is on by default).
 

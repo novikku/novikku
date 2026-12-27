@@ -76,5 +76,7 @@
   "This backup could not be read. Make sure its file is still there, then try again.": "Den här säkerhetskopian kunde inte läsas. Kontrollera att filen finns kvar och försök igen.",
   "Not restored because they could not be read from the backup: {{files}}": "Återställdes inte eftersom de inte kunde läsas från säkerhetskopian: {{files}}",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}} bok kunde inte återställas helt eftersom några av dess filer inte kunde läsas från säkerhetskopian.",
-  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} böcker kunde inte återställas helt eftersom några av deras filer inte kunde läsas från säkerhetskopian."
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} böcker kunde inte återställas helt eftersom några av deras filer inte kunde läsas från säkerhetskopian.",
+  "This device has no voice for this book's language. Choose another voice in Settings → TTS.": "Enheten har ingen röst för bokens språk. Välj en annan röst under Inställningar → Uppläsning.",
+  "Offline audio uses an online voice. Choose one in Settings → TTS first.": "Ljud för offlinebruk använder en onlineröst. Välj först en under Inställningar → Uppläsning."
 }

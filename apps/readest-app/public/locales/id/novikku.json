@@ -71,5 +71,7 @@
   "Available": "Tersedia",
   "This backup could not be read. Make sure its file is still there, then try again.": "Cadangan ini tidak dapat dibaca. Pastikan berkasnya masih ada, lalu coba lagi.",
   "Not restored because they could not be read from the backup: {{files}}": "Tidak dipulihkan karena tidak dapat dibaca dari cadangan: {{files}}",
-  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} buku tidak dapat dipulihkan sepenuhnya karena beberapa berkasnya tidak dapat dibaca dari cadangan."
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} buku tidak dapat dipulihkan sepenuhnya karena beberapa berkasnya tidak dapat dibaca dari cadangan.",
+  "This device has no voice for this book's language. Choose another voice in Settings → TTS.": "Perangkat ini tidak memiliki suara untuk bahasa buku ini. Pilih suara lain di Pengaturan → Teks ke Suara.",
+  "Offline audio uses an online voice. Choose one in Settings → TTS first.": "Audio offline memakai suara online. Pilih dulu satu di Pengaturan → Teks ke Suara."
 }

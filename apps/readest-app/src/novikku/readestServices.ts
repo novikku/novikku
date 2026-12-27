@@ -30,3 +30,10 @@ export const DEMO_BOOKS_OFFERED: boolean = false;
  * the user has turned it on.
  */
 export const NEARBY_BOOKDROP_ON_BY_DEFAULT: boolean = false;
+
+/**
+ * Not Readest's server either (D15): an online voice reading before the user
+ * has chosen it, which sends the book's text to the voice's service. Upstream
+ * starts on Edge.
+ */
+export const ONLINE_VOICE_BY_DEFAULT: boolean = false;

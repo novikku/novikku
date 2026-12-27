@@ -76,5 +76,7 @@
   "This backup could not be read. Make sure its file is still there, then try again.": "මෙම උපස්ථය කියවීමට නොහැකි විය. එහි ගොනුව තවමත් තිබේදැයි බලා නැවත උත්සාහ කරන්න.",
   "Not restored because they could not be read from the backup: {{files}}": "උපස්ථයෙන් කියවීමට නොහැකි වූ බැවින් ප්‍රතිසාධනය නොකළ: {{files}}",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "සමහර ගොනු උපස්ථයෙන් කියවීමට නොහැකි වූ බැවින් පොත් {{count}}ක් සම්පූර්ණයෙන් ප්‍රතිසාධනය කළ නොහැකි විය.",
-  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "සමහර ගොනු උපස්ථයෙන් කියවීමට නොහැකි වූ බැවින් පොත් {{count}}ක් සම්පූර්ණයෙන් ප්‍රතිසාධනය කළ නොහැකි විය."
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "සමහර ගොනු උපස්ථයෙන් කියවීමට නොහැකි වූ බැවින් පොත් {{count}}ක් සම්පූර්ණයෙන් ප්‍රතිසාධනය කළ නොහැකි විය.",
+  "This device has no voice for this book's language. Choose another voice in Settings → TTS.": "මෙම උපාංගයේ මෙම පොතේ භාෂාවට හඬක් නැත. සැකසුම් → කියවීම තුළ වෙනත් හඬක් තෝරන්න.",
+  "Offline audio uses an online voice. Choose one in Settings → TTS first.": "නොබැඳි ශ්‍රව්‍ය මාර්ගගත හඬක් භාවිත කරයි. පළමුව සැකසුම් → කියවීම තුළ එකක් තෝරන්න."
 }

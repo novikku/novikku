@@ -86,5 +86,7 @@
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}} knjige ni bilo mogoče v celoti obnoviti, ker nekaterih datotek ni bilo mogoče prebrati iz varnostne kopije.",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._two": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker nekaterih datotek ni bilo mogoče prebrati iz varnostne kopije.",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._few": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker nekaterih datotek ni bilo mogoče prebrati iz varnostne kopije.",
-  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker nekaterih datotek ni bilo mogoče prebrati iz varnostne kopije."
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} knjig ni bilo mogoče v celoti obnoviti, ker nekaterih datotek ni bilo mogoče prebrati iz varnostne kopije.",
+  "This device has no voice for this book's language. Choose another voice in Settings → TTS.": "Ta naprava nima glasu za jezik te knjige. Izberite drug glas v Nastavitve → Branje na glas.",
+  "Offline audio uses an online voice. Choose one in Settings → TTS first.": "Zvok brez povezave uporablja spletni glas. Najprej ga izberite v Nastavitve → Branje na glas."
 }

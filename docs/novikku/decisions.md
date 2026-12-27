@@ -29,6 +29,7 @@ Paths are relative to `apps/readest-app/` unless they start with `/`. `F/` is `p
 | 2026-12-24 | A published release does not push a Docker image until the server phase (`docker-image` is manual only). Decided by the orchestrator under D11's "until the server phase"; the Maintainer can reverse it. | D11, P0-09a |
 | 2026-12-24 | The Hardcover connection is offered only with our own client ID, like Google Drive, OneDrive and Dropbox: it signs in through a client registered on Readest's own Hardcover account. Decided by the orchestrator as the same case the Maintainer already decided for the three sync providers; the Maintainer can reverse it. | P0-07 |
 | 2026-12-24 | Beyond the P0-07 brief, accepted by the orchestrator and reversible: every `readest.com` address is refused wherever the app would fetch it (the clipper, the in-app browser, the web novel importer, feeds, catalogue downloads, server addresses), and the legal links component shows nothing, so Apple's standard licence link on iOS and macOS is gone until the App Store phase. | P0-07 |
+| 2026-12-27 | Read Aloud's default voice is a system voice (the device's own speech engine). An online voice, such as Microsoft's Edge voices that Readest reads with by default, is used only after the user has chosen it, because it sends the book's text to that service. Found by the second native checkpoint. | P0-27; the privacy note |
 
 No decision in this file is open. What the Maintainer still has to do is in [plan.md](plan.md) §8, "Waiting on the Maintainer".
 
