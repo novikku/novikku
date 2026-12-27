@@ -32,6 +32,9 @@ use crate::transfer_file::{ensure_path_allowed, resolve_request, Error};
 /// test finds the commands that a merge adds.
 const UNKNOWN: &str = "not available: this command is not classified in page_paths.rs";
 
+/// The folder of `updater.rs`, wherever it is.
+const UPDATER_FOLDER: &str = "novikku-updater";
+
 type Check<R> = fn(&AppHandle<R>, &str, &Value) -> Result<(), String>;
 
 /// A plugin whose commands go through `check` first.
@@ -314,8 +317,10 @@ fn check_cover<R: Runtime>(app: &AppHandle<R>, path: &str) -> Result<(), String>
 fn check_source<R: Runtime>(app: &AppHandle<R>, uri: &str, android: bool) -> Result<(), String> {
     let refused = || format!("not a source to copy: {uri}");
     if android {
-        let content = uri.starts_with("content://");
-        return content.then_some(()).ok_or_else(refused);
+        // The app's own provider, which other apps get files from, has the cache too.
+        let path = percent_decode_str(uri).decode_utf8_lossy().to_lowercase();
+        let open = uri.starts_with("content://") && !path.contains(UPDATER_FOLDER);
+        return open.then_some(()).ok_or_else(refused);
     }
     let path = uri.strip_prefix("file://").ok_or_else(refused)?;
     let path = decode(path)?;
@@ -694,6 +699,17 @@ mod tests {
         let computer = Computer::new();
         let app = computer.window.app_handle();
         assert!(check_source(app, "content://media/1", true).is_ok());
+        // Novikku's own provider is a source too, but not of what the updater keeps.
+        let own = "content://app.novikku.fileprovider/my_cache_images";
+        assert!(check_source(app, &format!("{own}/shared/a.png"), true).is_ok());
+        for path in [
+            "novikku-updater/a.apk",
+            "%6Eovikku-updater/a",
+            "a/Novikku-Updater",
+        ] {
+            let uri = format!("{own}/{path}");
+            assert!(check_source(app, &uri, true).is_err(), "{uri}");
+        }
         for uri in ["file:///storage/a", "/storage/a", "android.resource://a/1"] {
             assert!(check_source(app, uri, true).is_err(), "{uri}");
         }
