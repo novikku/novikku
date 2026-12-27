@@ -191,6 +191,8 @@ describe.each(MARKS)('a deletion in the settings that is %s than the device’s 
     ['proofreadRules', { pattern: 'a', replacement: 'b', isRegex: false }, 'globalViewSettings'],
     ['proofreadRules', { pattern: 'a+', replacement: 'b', isRegex: true }, 'globalViewSettings'],
     ['customFonts', { path: 'mine/a.ttf', bundleDir: 'mine' }],
+    ['customTextures', { path: 'mine/a.png', bundleDir: 'mine' }],
+    ['customDictionaries', { bundleDir: 'mine', kind: 'mdict' }],
   ])('leaves %s as they are', async (key, fields, parent) => {
     const entry = (id: string, over: Loose = {}): Loose => ({
       ...fields,
