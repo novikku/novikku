@@ -656,11 +656,17 @@ async function invokeZipCommand(
   cmd: 'write_backup_zip' | 'extract_backup_zip',
   args: Record<string, unknown>,
   onProgress?: ProgressCallback,
-): Promise<void> {
+  // NVK -->
+  // ): Promise<void> {
+): Promise<unknown> {
+  // NVK <--
   const { Channel, invoke } = await import('@tauri-apps/api/core');
   const channel = new Channel<ZipProgress>();
   channel.onmessage = ({ current, total, name }) => onProgress?.(current, total, name);
-  await invoke(cmd, { ...args, onProgress: channel });
+  // NVK -->
+  // await invoke(cmd, { ...args, onProgress: channel });
+  return invoke(cmd, { ...args, onProgress: channel });
+  // NVK <--
 }
 
 const ZIP_WRITE_CONFIG: Partial<Configuration> = {
@@ -1284,7 +1290,10 @@ async function extractEntries(
     try {
       const destDir = await appService.resolveFilePath('', 'Books');
       const names = entries.map((e) => e.filename);
-      await invokeZipCommand(
+      // NVK -->
+      // await invokeZipCommand(
+      const damaged = await invokeZipCommand(
+        // NVK <--
         'extract_backup_zip',
         // NVK -->
         // { src: source, destDir, entries: names },
@@ -1292,6 +1301,9 @@ async function extractEntries(
         // NVK <--
         onProgress,
       );
+      // NVK -->
+      problems.noteDamaged(damaged);
+      // NVK <--
       return;
     } catch (error) {
       console.warn(

@@ -51,6 +51,17 @@ describe('what the native extractor is given', () => {
     );
   });
 
+  it('is not written again by the page when some entries are damaged', async () => {
+    native.invoke.mockResolvedValue([book]);
+    const { writes, books, result } = await restore([book]);
+    expect(native.invoke).toHaveBeenCalledOnce();
+    // Of the files, the page writes only the checked config, and after the rest.
+    expect(writes.filter((write) => write.includes('/'))).toEqual([`${OTHER_HASH}/config.json`]);
+    expect(books().map((row) => row.hash)).toEqual([OTHER_HASH]);
+    expect(result).toMatchObject({ booksAdded: 1 });
+    expect(result.problems).toMatchObject({ damagedBooks: 1, damagedFiles: [], unreadBooks: 0 });
+  });
+
   it('is refused as a whole, and the page then writes what it checked itself', async () => {
     native.invoke.mockRejectedValue(`${book}: not the entry that was checked`);
     const target = await restore();

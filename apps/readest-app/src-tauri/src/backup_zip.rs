@@ -16,7 +16,9 @@ use tauri_plugin_fs::{FilePath, FsExt, OpenOptions};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
-use crate::novikku::backup_entries::{copy_entry, ensure_checked, EntryCheck};
+use crate::novikku::backup_entries::{
+    copy_entry, ensure_checked, is_damage, is_damaged_archive, EntryCheck,
+};
 use crate::transfer_file::ensure_path_allowed;
 
 #[derive(Debug, serde::Deserialize)]
@@ -130,7 +132,11 @@ pub async fn extract_backup_zip<R: Runtime>(
     checks: Vec<EntryCheck>,
     // NVK <--
     on_progress: Channel<ZipProgress>,
-) -> Result<(), String> {
+    // NVK -->
+    // ) -> Result<(), String> {
+) -> Result<Vec<String>, String> {
+    // The names of the damaged entries, which are not written.
+    // NVK <--
     ensure_path_allowed(&app, &dest_dir).map_err(|e| e.to_string())?;
     // NVK -->
     crate::novikku::backup_entries::ensure_allowed(&app, &dest_dir, entries.iter())?;
@@ -224,7 +230,7 @@ fn extract_entries<R: Read + Seek>(
     entries: &[String],
     on_progress: impl FnMut(ZipProgress),
 ) -> Result<(), String> {
-    extract_checked_entries(archive, dest_dir, entries, None, on_progress)
+    extract_checked_entries(archive, dest_dir, entries, None, on_progress).map(|_| ())
 }
 
 fn extract_checked_entries<R: Read + Seek>(
@@ -236,7 +242,10 @@ fn extract_checked_entries<R: Read + Seek>(
     checks: Option<&[EntryCheck]>,
     // NVK <--
     mut on_progress: impl FnMut(ZipProgress),
-) -> Result<(), String> {
+    // NVK -->
+    // ) -> Result<(), String> {
+) -> Result<Vec<String>, String> {
+    // NVK <--
     for name in entries {
         validate_entry_name(name)?;
     }
@@ -246,6 +255,8 @@ fn extract_checked_entries<R: Read + Seek>(
     if let Some(checks) = checks {
         ensure_checked(&archive, entries, checks)?;
     }
+    // Skipped and returned, so that the rest is still extracted here.
+    let mut damaged = Vec::new();
     // NVK <--
     let total = entries.len();
     for (i, name) in entries.iter().enumerate() {
@@ -254,7 +265,17 @@ fn extract_checked_entries<R: Read + Seek>(
             total,
             name: name.clone(),
         });
-        let mut file = archive.by_name(name).map_err(|e| format!("{name}: {e}"))?;
+        // NVK -->
+        // let mut file = archive.by_name(name).map_err(|e| format!("{name}: {e}"))?;
+        let mut file = match archive.by_name(name) {
+            Err(e) if checks.is_some() && is_damaged_archive(&e) => {
+                log::warn!("Damaged in the backup: {name}: {e}");
+                damaged.push(name.clone());
+                continue;
+            }
+            file => file.map_err(|e| format!("{name}: {e}"))?,
+        };
+        // NVK <--
         let dest = dest_dir.join(name);
         let parent = dest
             .parent()
@@ -282,17 +303,27 @@ fn extract_checked_entries<R: Read + Seek>(
             .map_err(|e| format!("{}: {e}", tmp.display()))?;
         // NVK -->
         // let copied = io::copy(&mut file, &mut out).map_err(|e| format!("{name}: {e}"));
-        let copied = copy_entry(&mut file, &mut out, checks.map(|checks| &checks[i]))
-            .map_err(|e| format!("{name}: {e}"));
+        let copied = copy_entry(&mut file, &mut out, checks.map(|checks| &checks[i]));
         // NVK <--
         drop(out);
         if let Err(err) = copied {
             let _ = std::fs::remove_file(&tmp);
-            return Err(err);
+            // NVK -->
+            // return Err(err);
+            if checks.is_some() && is_damage(&err) {
+                log::warn!("Damaged in the backup: {name}: {err}");
+                damaged.push(name.clone());
+                continue;
+            }
+            return Err(format!("{name}: {err}"));
+            // NVK <--
         }
         std::fs::rename(&tmp, &dest).map_err(|e| format!("{}: {e}", dest.display()))?;
     }
-    Ok(())
+    // NVK -->
+    // Ok(())
+    Ok(damaged)
+    // NVK <--
 }
 
 #[cfg(test)]

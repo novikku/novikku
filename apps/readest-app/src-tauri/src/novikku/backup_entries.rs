@@ -9,7 +9,7 @@ use std::io::{self, ErrorKind, Read, Seek, Write};
 use std::path::Path;
 
 use tauri::{AppHandle, Runtime};
-use zip::ZipArchive;
+use zip::{result::ZipError, ZipArchive};
 
 use crate::transfer_file::ensure_path_allowed;
 
@@ -91,9 +91,26 @@ pub fn copy_entry(
     Ok(())
 }
 
+/// Whether a copy failed on the bytes of the entry. An error of the drive it is read from or
+/// written to has the system's code: it stops the extraction instead.
+pub fn is_damage(error: &io::Error) -> bool {
+    use ErrorKind::{InvalidData, InvalidInput, UnexpectedEof};
+    error.raw_os_error().is_none()
+        && matches!(error.kind(), InvalidData | InvalidInput | UnexpectedEof)
+}
+
+/// `is_damage`, for an entry that can't be opened.
+pub fn is_damaged_archive(error: &ZipError) -> bool {
+    match error {
+        ZipError::Io(error) => is_damage(error),
+        ZipError::InvalidArchive(_) => true,
+        _ => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{copy_entry, EntryCheck};
+    use super::{copy_entry, is_damage, EntryCheck};
     use crate::backup_zip::{extract_backup_zip, write_backup_zip, BackupEntry};
     use std::fs;
     use std::io::{Cursor, Read, Write};
@@ -105,7 +122,7 @@ mod tests {
         App,
     };
     use tauri_plugin_fs::FsExt;
-    use zip::{write::SimpleFileOptions, ZipArchive, ZipWriter};
+    use zip::{write::SimpleFileOptions, CompressionMethod, ZipArchive, ZipWriter};
 
     const BOOK: &str = "Readest/Books/hash/b.epub";
     /// Forbidden by the plugin that writes it.
@@ -175,7 +192,7 @@ mod tests {
         into: &Path,
         names: &[&str],
         checks: &[EntryCheck],
-    ) -> Result<(), String> {
+    ) -> Result<Vec<String>, String> {
         block_on(extract_backup_zip(
             app.handle().clone(),
             text(zip.to_path_buf()),
@@ -280,9 +297,70 @@ mod tests {
         let checks = listed(&bytes);
         assert_eq!(checks[0].size, 100_000);
         fs::write(&zip, bytes).unwrap();
-        let _ = extract(&app, &zip, &into, &[A], &checks);
+        assert_eq!(
+            extract(&app, &zip, &into, &[A], &checks),
+            Ok(vec![A.into()])
+        );
         let left = fs::read_dir(into.join("hash")).unwrap().count();
         assert_eq!(left, 0, "neither the file nor a part of it stays");
+    }
+
+    #[test]
+    fn damaged_entries_are_named_and_the_rest_extracted() {
+        let (app, folder) = app();
+        let into = folder.0.join("picked/books");
+        let zip = folder.0.join("picked/a.zip");
+        let text: Vec<u8> = (0..60_000u32).flat_map(|i| (i * i).to_le_bytes()).collect();
+        let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+        let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+        for (name, content, options) in [
+            ("hash/stored", &b"stored bytes"[..], stored),
+            ("hash/deflated", &text, SimpleFileOptions::default()),
+            ("hash/header", b"no header", stored),
+            (A, b"a good book", stored),
+        ] {
+            writer.start_file(name, options).unwrap();
+            writer.write_all(content).unwrap();
+        }
+        let bytes = writer.finish().unwrap().into_inner();
+        let checks = listed(&bytes);
+
+        let mut bytes = replaced(bytes, b"stored bytes", b"stored bytez");
+        let find = |bytes: &[u8], text: &[u8]| {
+            let found = bytes.windows(text.len()).position(|part| part == text);
+            found.unwrap()
+        };
+        // The first block of the stream gets a type that does not exist.
+        let at = find(&bytes, b"hash/deflated") + "hash/deflated".len();
+        bytes[at..at + 100].fill(0xff);
+        let at = find(&bytes, b"hash/header") - 30;
+        bytes[at] = 0;
+        fs::write(&zip, bytes).unwrap();
+        // The device has a good copy of one.
+        fs::create_dir_all(into.join("hash")).unwrap();
+        fs::write(into.join("hash/stored"), "good").unwrap();
+
+        let names = ["hash/stored", "hash/deflated", "hash/header", A];
+        let damaged = extract(&app, &zip, &into, &names, &checks);
+        assert_eq!(damaged.unwrap(), names[..3]);
+        assert_eq!(fs::read(into.join(A)).unwrap(), b"a good book");
+        assert_eq!(fs::read(into.join("hash/stored")).unwrap(), b"good");
+        let left = fs::read_dir(into.join("hash")).unwrap().count();
+        assert_eq!(left, 2, "no damaged file, nor a part of one, is written");
+    }
+
+    #[test]
+    fn an_error_of_the_drive_is_not_damage() {
+        use std::io::{Error, ErrorKind};
+        assert!(is_damage(&Error::new(
+            ErrorKind::InvalidData,
+            "Invalid checksum"
+        )));
+        assert!(!is_damage(&Error::from(ErrorKind::StorageFull)));
+        // What the system reports, whatever kind it is given: 5 is EIO, 22 is EINVAL.
+        for code in [5, 22] {
+            assert!(!is_damage(&Error::from_raw_os_error(code)));
+        }
     }
 
     #[test]

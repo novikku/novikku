@@ -103,6 +103,11 @@ export class RestoreProblems {
     return entries.filter(({ filename }) => !this.has(filename));
   }
 
+  /** The names of the entries that the native extractor found damaged and did not write. */
+  noteDamaged(names: unknown): void {
+    if (Array.isArray(names)) for (const name of names) this.damaged.add(String(name));
+  }
+
   /** Why nothing of a backup can be restored. */
   unusableError(): Error {
     return this.damaged.size ? damagedError() : tooLargeError();
