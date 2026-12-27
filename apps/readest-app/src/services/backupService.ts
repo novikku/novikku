@@ -39,6 +39,7 @@ import {
   prepareBookConfigs,
 } from '@/novikku/restoreLibrary';
 import { RestoreProblems, type RestoreProblemSummary } from '@/novikku/restoreProblems';
+import { cleanStatistics } from '@/novikku/restoreHistory';
 import { checkArchiveSize, checkedEntry, listEntries } from '@/novikku/restoreLimits';
 import type { RunControl } from '@/novikku/runControl';
 import type { LeftOut } from '@/novikku/restoreValues';
@@ -1228,7 +1229,11 @@ export async function restoreFromBackupZip(
         new TextDecoder().decode(data),
       );
       const stats = await StatisticsDb.open(appService);
-      await stats.applyRemoteEvents(books, events);
+      // NVK -->
+      // await stats.applyRemoteEvents(books, events);
+      const taken = cleanStatistics(books, events);
+      await stats.applyRemoteEvents(taken.books, taken.events);
+      // NVK <--
     } catch (error) {
       console.warn('Failed to restore statistics from backup:', error);
     }
