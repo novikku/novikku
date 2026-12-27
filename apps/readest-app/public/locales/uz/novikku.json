@@ -72,5 +72,9 @@
   "Custom styles saved with {{count}} books_other": "{{count}} ta kitob bilan saqlangan maxsus uslublar",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "Internetdan rasm va shriftlarni yuklashi hamda ekrandagi maʼlumotlarni tashqariga yuborishi mumkin",
   "A book's settings on this device could not be read, so nothing was restored.": "Ushbu qurilmadagi kitob sozlamalarini oʻqib boʻlmadi, shu sababli hech narsa tiklanmadi.",
-  "Available": "Mavjud"
+  "Available": "Mavjud",
+  "This backup could not be read. Make sure its file is still there, then try again.": "Bu zaxira nusxani o‘qib bo‘lmadi. Uning fayli joyida ekanini tekshirib, qayta urinib ko‘ring.",
+  "Not restored because they could not be read from the backup: {{files}}": "Zaxira nusxadan o‘qib bo‘lmagani uchun tiklanmadi: {{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "Ba’zi fayllarini zaxira nusxadan o‘qib bo‘lmagani uchun {{count}} ta kitob to‘liq tiklanmadi.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "Ba’zi fayllarini zaxira nusxadan o‘qib bo‘lmagani uchun {{count}} ta kitob to‘liq tiklanmadi."
 }

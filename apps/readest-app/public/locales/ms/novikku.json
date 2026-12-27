@@ -68,5 +68,8 @@
   "Custom styles saved with {{count}} books_other": "Gaya tersuai yang disimpan bersama {{count}} buku",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "Boleh memuatkan gambar dan fon dari internet, dan mungkin menghantar keluar apa yang dipaparkan pada skrin",
   "A book's settings on this device could not be read, so nothing was restored.": "Tetapan sebuah buku pada peranti ini tidak dapat dibaca, jadi tiada apa-apa dipulihkan.",
-  "Available": "Tersedia"
+  "Available": "Tersedia",
+  "This backup could not be read. Make sure its file is still there, then try again.": "Sandaran ini tidak dapat dibaca. Pastikan failnya masih ada, kemudian cuba lagi.",
+  "Not restored because they could not be read from the backup: {{files}}": "Tidak dipulihkan kerana tidak dapat dibaca daripada sandaran: {{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} buku tidak dapat dipulihkan sepenuhnya kerana sebahagian failnya tidak dapat dibaca daripada sandaran."
 }

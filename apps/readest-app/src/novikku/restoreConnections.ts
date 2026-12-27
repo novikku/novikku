@@ -10,6 +10,7 @@ import { NEODB_DEFAULT_SERVER, READWISE_API_BASE_URL } from '@/services/constant
 import { DEFAULT_AI_SETTINGS } from '@/services/ai/constants';
 import { isKindOffered } from './offeredKinds';
 import { keepSafeSettings } from './restoreSafety';
+import { keepUnlisted } from './settingsTypes';
 import { isObject, keepOwn, type LeftOut, type Loose, putBack } from './restoreValues';
 import type { AIProviderName } from '@/services/ai/types';
 import type { SystemSettings } from '@/types/settings';
@@ -418,19 +419,9 @@ const readEntry = (list: List, entry: Loose) => {
 };
 
 /**
- * A deleted entry is not asked about, but the app can still look one up by its
- * id, so it is restored only for a connection the device already knows.
+ * The entries of one list that would connect somewhere the device doesn't. One
+ * marked deleted is the device's own: the merge takes no deletion from a backup.
  */
-const dropUnknownDeleted = (list: List, current: SystemSettings, entries: unknown) => {
-  if (!Array.isArray(entries)) return entries;
-  const known = new Set(entriesOf(current[list.key]).map((e) => readEntry(list, e).signature));
-  return entries.filter(
-    (entry) =>
-      !isObject(entry) || !entry['deletedAt'] || known.has(readEntry(list, entry).signature),
-  );
-};
-
-/** The entries of one list that would connect somewhere the device doesn't. */
 const listChanges = (list: List, current: SystemSettings, merged: SystemSettings) => {
   const own = entriesOf(current[list.key])
     .filter((entry) => !entry['deletedAt'])
@@ -611,7 +602,7 @@ export function keepDeviceConnections(
     const asked = new Map(
       listChanges(list, current, written).map(({ change, entry }) => [entry, change]),
     );
-    for (const entry of entriesOf(dropUnknownDeleted(list, current, written[list.key]))) {
+    for (const entry of entriesOf(written[list.key])) {
       const change = asked.get(entry);
       if (change && (change.blocked || !approved.has(change.id))) continue;
       const at = kept.findIndex((existing) => existing['id'] === entry['id']);
@@ -621,17 +612,11 @@ export function keepDeviceConnections(
     }
     out[list.key] = kept;
   }
-  for (const list of LISTS) {
-    if (out[list.key] !== undefined) {
-      out[list.key] = dropUnknownDeleted(list, current, out[list.key]);
-    }
-  }
   for (const { kind, key } of STYLES) {
     if (!kinds.has(kind)) continue;
     const view = out['globalViewSettings'] as Loose;
     const ownView = (own['globalViewSettings'] ?? {}) as Loose;
     putBack(view, ownView, key);
-    if (kind === 'bookStyle') putBack(view, ownView, 'userStylesheetsUpdatedAt');
   }
 
   for (const [kind, slice, fields] of SENDS) {
@@ -654,6 +639,7 @@ export function keepDeviceConnections(
   }
 
   keepSafeSettings(current, result, leftOut);
+  keepUnlisted(out, own);
   return result;
 }
 

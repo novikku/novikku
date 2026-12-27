@@ -34,11 +34,13 @@ import {
   findBookStyles,
   groupByFolder,
   isSafeEntryName,
+  listedHashes,
   mergedContent,
   prepareBookConfigs,
 } from '@/novikku/restoreLibrary';
 import { RestoreProblems, type RestoreProblemSummary } from '@/novikku/restoreProblems';
-import { checkArchiveSize, listEntries } from '@/novikku/restoreLimits';
+import { cleanStatistics, cleanVocabulary } from '@/novikku/restoreHistory';
+import { checkArchiveSize, checkedEntry, listEntries } from '@/novikku/restoreLimits';
 import type { RunControl } from '@/novikku/runControl';
 import type { LeftOut } from '@/novikku/restoreValues';
 
@@ -656,11 +658,17 @@ async function invokeZipCommand(
   cmd: 'write_backup_zip' | 'extract_backup_zip',
   args: Record<string, unknown>,
   onProgress?: ProgressCallback,
-): Promise<void> {
+  // NVK -->
+  // ): Promise<void> {
+): Promise<unknown> {
+  // NVK <--
   const { Channel, invoke } = await import('@tauri-apps/api/core');
   const channel = new Channel<ZipProgress>();
   channel.onmessage = ({ current, total, name }) => onProgress?.(current, total, name);
-  await invoke(cmd, { ...args, onProgress: channel });
+  // NVK -->
+  // await invoke(cmd, { ...args, onProgress: channel });
+  return invoke(cmd, { ...args, onProgress: channel });
+  // NVK <--
 }
 
 const ZIP_WRITE_CONFIG: Partial<Configuration> = {
@@ -819,7 +827,10 @@ async function restoreLibraryEntries(
   }
 
   // Collect orphan hash directories: in zip but not in library.json
-  const backupHashes = new Set(backupBooks.map((b) => b.hash));
+  // NVK -->
+  // const backupHashes = new Set(backupBooks.map((b) => b.hash));
+  const backupHashes = listedHashes(backupBooks, listedBooks);
+  // NVK <--
   const orphanHashes = new Set<string>();
   for (const entry of fileEntries) {
     const slashIdx = entry.filename.indexOf('/');
@@ -942,6 +953,7 @@ async function restoreLibraryEntries(
     problems,
     tick,
     styles,
+    mergeBookConfigs,
   );
   // NVK <--
 
@@ -1022,11 +1034,24 @@ async function restoreLibraryEntries(
     // NVK <--
     try {
       const filePath = await appService.resolveFilePath(bookEntry.filename, 'Books');
-      const imported = await appService.importBook(filePath, currentBooks, { overwrite: true });
-      if (imported) {
+      // NVK -->
+      // const imported = await appService.importBook(filePath, currentBooks, { overwrite: true });
+      // if (imported) {
+      //   currentBooksMap.set(imported.hash, imported);
+      //   booksAdded++;
+      // }
+      // The import takes books of one title and author for the same book, keeps
+      // one and removes the others: it is only shown the row of this folder.
+      const row = currentBooksMap.get(getBookDirOfPath(bookEntry.filename)!);
+      const imported = await appService.importBook(filePath, row ? [row] : [], {
+        overwrite: true,
+      });
+      if (imported && (imported === row || !currentBooksMap.has(imported.hash))) {
+        if (imported !== row) currentBooks.push(imported);
         currentBooksMap.set(imported.hash, imported);
         booksAdded++;
       }
+      // NVK <--
     } catch (error) {
       console.warn(`Failed to import orphan book from ${bookEntry.filename}:`, error);
     }
@@ -1218,7 +1243,11 @@ export async function restoreFromBackupZip(
         new TextDecoder().decode(data),
       );
       const stats = await StatisticsDb.open(appService);
-      await stats.applyRemoteEvents(books, events);
+      // NVK -->
+      // await stats.applyRemoteEvents(books, events);
+      const taken = cleanStatistics(books, events);
+      await stats.applyRemoteEvents(taken.books, taken.events);
+      // NVK <--
     } catch (error) {
       console.warn('Failed to restore statistics from backup:', error);
     }
@@ -1233,7 +1262,10 @@ export async function restoreFromBackupZip(
       // const data = await vocabularyEntry.getData!(new Uint8ArrayWriter());
       const data = await problems.readOrThrow(vocabularyEntry);
       // NVK <--
-      const backup = parseVocabularyFile(new TextDecoder().decode(data));
+      // NVK -->
+      // const backup = parseVocabularyFile(new TextDecoder().decode(data));
+      const backup = cleanVocabulary(parseVocabularyFile(new TextDecoder().decode(data)));
+      // NVK <--
       // Let pending saves finish first, so none lands over the restored list.
       await useVocabularyStore.getState().flush();
       const merged = new Map((await readVocabularyFile(appService)).map((e) => [e.id, e]));
@@ -1284,11 +1316,20 @@ async function extractEntries(
     try {
       const destDir = await appService.resolveFilePath('', 'Books');
       const names = entries.map((e) => e.filename);
-      await invokeZipCommand(
+      // NVK -->
+      // await invokeZipCommand(
+      const damaged = await invokeZipCommand(
+        // NVK <--
         'extract_backup_zip',
-        { src: source, destDir, entries: names },
+        // NVK -->
+        // { src: source, destDir, entries: names },
+        { src: source, destDir, entries: names, checks: entries.map(checkedEntry) },
+        // NVK <--
         onProgress,
       );
+      // NVK -->
+      problems.noteDamaged(damaged);
+      // NVK <--
       return;
     } catch (error) {
       console.warn(

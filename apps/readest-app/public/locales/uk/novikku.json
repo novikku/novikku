@@ -80,5 +80,11 @@
   "Custom styles saved with {{count}} books_other": "Власні стилі, збережені з {{count}} книжками",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "Може завантажувати зображення та шрифти з інтернету й надсилати назовні те, що видно на екрані",
   "A book's settings on this device could not be read, so nothing was restored.": "Не вдалося прочитати налаштування однієї з книжок на цьому пристрої, тому нічого не відновлено.",
-  "Available": "Доступно"
+  "Available": "Доступно",
+  "This backup could not be read. Make sure its file is still there, then try again.": "Не вдалося прочитати цю резервну копію. Переконайтеся, що її файл на місці, і спробуйте ще раз.",
+  "Not restored because they could not be read from the backup: {{files}}": "Не відновлено, бо їх не вдалося прочитати з резервної копії: {{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "Не вдалося повністю відновити {{count}} книгу: частину файлів не вдалося прочитати з резервної копії.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._few": "Не вдалося повністю відновити {{count}} книги: частину файлів не вдалося прочитати з резервної копії.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._many": "Не вдалося повністю відновити {{count}} книг: частину файлів не вдалося прочитати з резервної копії.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "Не вдалося повністю відновити {{count}} книги: частину файлів не вдалося прочитати з резервної копії."
 }

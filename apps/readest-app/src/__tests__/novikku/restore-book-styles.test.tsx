@@ -330,6 +330,17 @@ it.each([
   expect(view(HASH)['userStylesheetsUpdatedAt']).toBe(5);
 });
 
+it('does not count a book whose row in the backup is marked deleted', async () => {
+  const rows = [bookRow(NEW_HASH, { deletedAt: 3 }), bookRow(THIRD)];
+  const zip = await zipOf({
+    'library.json': JSON.stringify(rows),
+    [configOf(NEW_HASH)]: stored(STYLED),
+    [`${NEW_HASH}/book.epub`]: 'x',
+    [configOf(THIRD)]: stored(STYLED),
+  });
+  expect((await run(memoryDevice(), zip, false)).asked).toMatchObject([{ count: 1 }]);
+});
+
 it('counts the folder of a book the device has deleted', async () => {
   const target = memoryDevice({ books: [bookRow(HASH, { deletedAt: 3 })] });
   const zip = await backupOf({ [configOf(HASH)]: stored(STYLED), [`${HASH}/book.epub`]: 'x' }, []);

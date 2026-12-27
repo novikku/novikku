@@ -72,5 +72,9 @@
   "Custom styles saved with {{count}} books_other": "{{count}} könyvvel mentett egyéni stílusok",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "Képeket és betűtípusokat tölthet be az internetről, és elküldheti, ami a képernyőn látható",
   "A book's settings on this device could not be read, so nothing was restored.": "Egy könyv beállításait nem sikerült beolvasni ezen az eszközön, ezért semmi sem lett visszaállítva.",
-  "Available": "Elérhető"
+  "Available": "Elérhető",
+  "This backup could not be read. Make sure its file is still there, then try again.": "Ezt a biztonsági mentést nem sikerült beolvasni. Ellenőrizze, hogy a fájlja még a helyén van-e, majd próbálja újra.",
+  "Not restored because they could not be read from the backup: {{files}}": "Nem lettek visszaállítva, mert nem sikerült beolvasni őket a biztonsági mentésből: {{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}} könyvet nem sikerült teljesen visszaállítani, mert néhány fájlját nem sikerült beolvasni a biztonsági mentésből.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} könyvet nem sikerült teljesen visszaállítani, mert néhány fájlját nem sikerült beolvasni a biztonsági mentésből."
 }

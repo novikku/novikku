@@ -1,7 +1,7 @@
 /** The fields of a restored library row (P0-16). */
 import { isStrangePrivateFeed } from './restoreFeeds';
 import { cutRowTexts } from './restoreText';
-import { isObject, type LeftOut, type Loose, putBack } from './restoreValues';
+import { capDates, isObject, type LeftOut, type Loose, putBack } from './restoreValues';
 
 type Check = (value: unknown) => boolean;
 
@@ -68,6 +68,23 @@ const FORMATS = [
   'M4B',
 ];
 
+const ROW_DATES = [
+  'createdAt',
+  'updatedAt',
+  'deletedAt',
+  'fileSyncDeletionRequestedAt',
+  'uploadedAt',
+  'downloadedAt',
+  'coverDownloadedAt',
+  'coverUpdatedAt',
+  'syncedAt',
+  'lastUpdated',
+  'groupUpdatedAt',
+  'readingStatusUpdatedAt',
+  'metadataUpdatedAt',
+  'absDownloadedAt',
+];
+
 const ROW: Record<string, Check> = {
   url: text,
   filePath: text,
@@ -87,25 +104,7 @@ const ROW: Record<string, Check> = {
   progress: (value) => Array.isArray(value) && value.length === 2 && value.every(num),
   metadata: isObject,
   ...Object.fromEntries(
-    [
-      'createdAt',
-      'updatedAt',
-      'deletedAt',
-      'fileSyncDeletionRequestedAt',
-      'uploadedAt',
-      'downloadedAt',
-      'coverDownloadedAt',
-      'coverUpdatedAt',
-      'syncedAt',
-      'lastUpdated',
-      'groupUpdatedAt',
-      'readingStatusUpdatedAt',
-      'metadataUpdatedAt',
-      'absDownloadedAt',
-      'pageCount',
-      'duration',
-      'episodeCount',
-    ].map((key) => [key, num]),
+    [...ROW_DATES, 'pageCount', 'duration', 'episodeCount'].map((key) => [key, num]),
   ),
 };
 
@@ -170,12 +169,19 @@ const isRemote = (address: unknown) => {
   }
 };
 
-/** The row as it may be restored over `own`, or null without a title or a format. */
+/**
+ * The row as it may be restored over `own`, or null without a title or a format.
+ * A restore never deletes: a row that is marked deleted leaves the device as it is.
+ */
 export function cleanRow(book: Loose, own: Loose | undefined, leftOut: Set<LeftOut>): Loose | null {
+  if (num(book['deletedAt']) && book['deletedAt']) return own ? { ...own } : null;
   if (isStrangePrivateFeed(book, own, leftOut)) return null;
   const row: Loose = { ...book };
   if (!text(row['title']) || !FORMATS.includes(row['format'] as string)) return null;
   dropWrong(row, ROW);
+  capDates(row, ROW_DATES);
+  // A sync acts on it: only the device asks for a removal.
+  putBack(row, own, 'fileSyncDeletionRequestedAt');
   canonicalLanguage(row, 'primaryLanguage');
   // The app reads these without looking, so a dropped one gets a blank.
   if (book['author'] !== undefined) row['author'] ??= '';

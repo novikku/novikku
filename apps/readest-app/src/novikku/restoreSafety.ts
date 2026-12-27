@@ -6,7 +6,14 @@ import { isPlainFont, keepPlainCss } from './restoreCss';
 import type { AIProviderName } from '@/services/ai/types';
 import type { SystemSettings } from '@/types/settings';
 import { isPlainSegment } from './restoreLibrary';
-import { isObject, keepOwn, keepPlainRules, type LeftOut, type Loose } from './restoreValues';
+import {
+  capDates,
+  isObject,
+  keepOwn,
+  keepPlainRules,
+  type LeftOut,
+  type Loose,
+} from './restoreValues';
 
 /** Lists of files the app opens, and the settings that say where each one is. */
 const FILE_LISTS = [
@@ -17,6 +24,9 @@ const FILE_LISTS = [
 
 /** Set while the app runs, never saved; each would be used as an address. */
 const RUNTIME_FIELDS = ['blobUrl', 'url', 'loaded', 'error'];
+
+/** A sync compares them. An entry marked deleted never gets here (`withoutDeletions`). */
+const FILE_DATES = ['addedAt', 'downloadedAt'];
 
 /** A plain name, also once its percent escapes are read, as iOS reads them. */
 const isPlainFileName = (name: unknown) => {
@@ -79,6 +89,7 @@ const safeFiles = (
     if (!safe) return device.filter((mine) => mine['id'] === entry['id']);
     const copy = { ...entry };
     for (const field of RUNTIME_FIELDS) delete copy[field];
+    capDates(copy, FILE_DATES);
     return [copy];
   });
 };
@@ -160,6 +171,9 @@ export function keepSafeSettings(
   const own = current as unknown as Loose;
 
   for (const [path, kind] of DEVICE_ONLY) keepDeviceValue(own, out, path, kind, leftOut);
+  // A sync compares it for every book without one of its own. The app dates only
+  // a book's own stylesheets, so nothing is lost and nothing is named.
+  keepDeviceValue(own, out, 'globalViewSettings.userStylesheetsUpdatedAt', 'bookStyles', new Set());
 
   // Only a provider the app knows.
   const ai = out['aiSettings'];

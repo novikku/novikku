@@ -379,7 +379,7 @@ describe('every kind of connection', () => {
     expect(unread).toEqual([]);
   });
 
-  // A deleted entry is restored only for a connection the device knows.
+  // A restore never deletes: a deleted entry is not taken, and raises no question.
   it('drops a deleted entry that names a server the device never had', async () => {
     const mine = { id: '1', name: 'Mine', url: 'https://abs.home.example', accessToken: 'mine' };
     const own = device({ absServers: [mine] });
@@ -391,11 +391,14 @@ describe('every kind of connection', () => {
     expect(saved.absServers).toEqual([mine]);
   });
 
-  it('keeps the deletion of an entry the device has', async () => {
+  it('does not take the deletion of an entry the device has', async () => {
     const mine = { id: '1', name: 'Mine', url: 'https://abs.home.example', accessToken: 'mine' };
     const gone = { ...mine, deletedAt: 5 };
-    const { saved } = await restore(device({ absServers: [mine] }), { absServers: [gone] });
-    expect(saved.absServers).toEqual([gone]);
+    const confirm = vi.fn(declineAll);
+    const own = device({ absServers: [mine] });
+    const { saved } = await restore(own, { absServers: [gone] }, confirm);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(saved.absServers).toEqual([mine]);
   });
 
   it('keeps the device lists, and adds only the approved entries', () => {
@@ -722,6 +725,32 @@ describe('a list with something declined', () => {
     );
     expect(saved.opdsCatalogs).toEqual([renamed]);
     expect(saved.customTranslators).toEqual([local]);
+  });
+});
+
+describe('a server of the device that the backup does not list', () => {
+  const mine = { id: '1', name: 'Mine', url: 'https://abs.home.example', accessToken: 'mine' };
+  const theirs = { id: '2', name: 'x', url: 'https://abs.sender.example', accessToken: 'made-up' };
+  const own = device({ absServers: [mine] });
+
+  it.each([
+    ['ticked', approveAll, [theirs, mine]],
+    ['declined', declineAll, [mine]],
+  ])('stays when another one is %s, and raises no row', async (_label, answer, expected) => {
+    const confirm = vi.fn(answer);
+    const { saved } = await restore(own, { absServers: [theirs] }, confirm);
+    expect(confirm.mock.calls[0]![0]).toMatchObject([{ kind: 'audiobookshelf', isNew: true }]);
+    expect(confirm.mock.calls[0]![0]).toHaveLength(1);
+    expect(saved.absServers).toEqual(expected);
+  });
+
+  // The books of a server name it by its id.
+  it('stays when the backup has the same server under another id', async () => {
+    const again = { ...mine, id: '3', name: 'Same server' };
+    const confirm = vi.fn(declineAll);
+    const { saved } = await restore(own, { absServers: [again] }, confirm);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(saved.absServers).toEqual([again, mine]);
   });
 });
 

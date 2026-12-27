@@ -76,5 +76,10 @@
   "Custom styles saved with {{count}} books_other": "Stiluri personalizate salvate cu {{count}} de cărți",
   "Can load pictures and fonts from the internet, and could send out what is on screen": "Poate încărca imagini și fonturi de pe internet și ar putea trimite în exterior ceea ce se vede pe ecran",
   "A book's settings on this device could not be read, so nothing was restored.": "Setările unei cărți de pe acest dispozitiv nu au putut fi citite, așa că nu s-a restaurat nimic.",
-  "Available": "Disponibil"
+  "Available": "Disponibil",
+  "This backup could not be read. Make sure its file is still there, then try again.": "Această copie de rezervă nu a putut fi citită. Verificați că fișierul ei există încă, apoi încercați din nou.",
+  "Not restored because they could not be read from the backup: {{files}}": "Nerestaurate deoarece nu au putut fi citite din copia de rezervă: {{files}}",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}} carte nu a putut fi restaurată complet deoarece unele fișiere ale ei nu au putut fi citite din copia de rezervă.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._few": "{{count}} cărți nu au putut fi restaurate complet deoarece unele fișiere ale lor nu au putut fi citite din copia de rezervă.",
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} de cărți nu au putut fi restaurate complet deoarece unele fișiere ale lor nu au putut fi citite din copia de rezervă."
 }

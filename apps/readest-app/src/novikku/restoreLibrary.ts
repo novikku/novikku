@@ -15,12 +15,15 @@ import { damagedError, deviceUnreadableError, RestoreProblems } from './restoreP
 import { cleanRow } from './restoreRows';
 import { checkViewSettings, isPlainColour, isPlainName } from './restoreCss';
 import {
+  capDates,
   isObject,
   keepOwn,
   keepPlainRules,
   type LeftOut,
   type Loose,
   putBack,
+  ruleKey,
+  withoutDeletions,
 } from './restoreValues';
 import type { RunControl } from './runControl';
 import { dropWrongViewTypes } from './settingsTypes';
@@ -78,6 +81,17 @@ export function cleanBackupBooks(books: Book[], current: Book[], leftOut: Set<Le
     return row ? [row as unknown as Book] : [];
   });
 }
+
+/**
+ * The books a restored list names: the rows that were taken, and those marked
+ * deleted, whose files, if the backup has any, are not a book the list left out.
+ */
+export const listedHashes = (taken: Book[], listed: unknown): Set<string> => {
+  const deleted = Array.isArray(listed)
+    ? listed.filter((row) => isObject(row) && !!row['deletedAt'])
+    : [];
+  return new Set([...taken, ...(deleted as Book[])].map((book) => book.hash));
+};
 
 /** A book's own stylesheets, restored only when the user ticks their row. */
 const BOOK_STYLES = ['userStylesheet', 'userUIStylesheet'] as const;
@@ -157,8 +171,12 @@ const cleanViewSettings = (
   // taken: it decides which device's stylesheet wins a sync.
   if (taken.length) view[STYLE_CLOCK] = Date.now();
   if (view['proofreadRules'] !== undefined) {
+    // `view` is a copy.
+    for (const rule of [view['proofreadRules']].flat()) {
+      if (isObject(rule)) capDates(rule, ITEM_DATES);
+    }
     view['proofreadRules'] = keepPlainRules(
-      view['proofreadRules'],
+      withoutDeletions(view['proofreadRules'], device['proofreadRules'], ruleKey),
       device['proofreadRules'],
       leftOut,
     );
@@ -180,13 +198,27 @@ const cleanViewSettings = (
   return view;
 };
 
+/** The dates of a note, and of a proofreading rule. A deletion is not taken. */
+const ITEM_DATES = ['createdAt', 'updatedAt'];
+
+/** The clock of the reading position, and what a sync has already passed. */
+const CONFIG_DATES = [
+  'updatedAt',
+  'lastSyncedAtConfig',
+  'lastSyncedAtNotes',
+  'lastPushedAtConfig',
+  'lastPushedAtNotes',
+];
+
 /** A note's colour and style are written into a style sheet. */
-const cleanNotes = (notes: unknown) => {
+const cleanNotes = (notes: unknown, own: unknown) => {
   if (!Array.isArray(notes)) return undefined;
-  return notes.filter(isObject).map((note) => {
+  const taken = withoutDeletions(notes, own) as unknown[];
+  return taken.filter(isObject).map((note) => {
     const clean = { ...note };
     if (clean['color'] !== undefined && !isPlainColour(clean['color'])) delete clean['color'];
     if (clean['style'] !== undefined && !isPlainName(clean['style'])) delete clean['style'];
+    capDates(clean, ITEM_DATES);
     return clean;
   });
 };
@@ -249,7 +281,8 @@ export function cleanBookConfig(
     else config[key] = value;
   };
   set('viewSettings', cleanViewSettings(config['viewSettings'], own.viewSettings, leftOut, styles));
-  set('booknotes', cleanNotes(config['booknotes']));
+  set('booknotes', cleanNotes(config['booknotes'], own.booknotes));
+  capDates(config, CONFIG_DATES);
   if (config['audiobook'] !== undefined && !same(config['audiobook'], own.audiobook)) {
     if (!isOwnAudiobook(config['audiobook'], hash)) set('audiobook', own.audiobook);
   }
@@ -285,9 +318,14 @@ const cleaned = <T>(config: unknown, clean: () => T): T => {
   throw damagedError();
 };
 
+type MergeConfigs = (
+  current: Partial<BookConfig>,
+  backup: Partial<BookConfig>,
+) => Partial<BookConfig>;
+
 /**
- * A backup's config as it is written over `before`, the device's: checked, or
- * `before` itself when it can't be read.
+ * A backup's config as it is written over `before`, the device's: checked, and
+ * merged with `before` when there is one, or `before` itself when it can't be read.
  */
 async function restoredContent(
   entry: FileEntry,
@@ -296,17 +334,29 @@ async function restoredContent(
   leftOut: Set<LeftOut>,
   problems: RestoreProblems,
   styles: BookStyleRule,
+  merge?: MergeConfigs,
 ): Promise<string | ArrayBuffer | null> {
   const data = await problems.read(entry);
   const restored = data && parse(data);
   if (restored === undefined) return before;
-  const own = (before && parse(before)) || {};
+  const device = before === null ? undefined : parse(before);
+  const own: Partial<BookConfig> = isObject(device) ? device : {};
   return cleaned(restored, () => {
-    const before = own as Partial<BookConfig>;
-    const clean = cleanBookConfig(restored, before, hash, leftOut, styles);
+    const clean = cleanBookConfig(restored, own, hash, leftOut, styles);
+    if (merge && isObject(device)) return mergedJson(clean, own, merge, styles);
     return same(clean, restored) ? (data!.slice().buffer as ArrayBuffer) : JSON.stringify(clean);
   });
 }
+
+const mergedJson = (
+  clean: Partial<BookConfig>,
+  own: Partial<BookConfig>,
+  merge: MergeConfigs,
+  styles: BookStyleRule,
+) => {
+  const merged = merge(own, clean);
+  return JSON.stringify(styles.take ? withTickedStyles(merged, clean, own) : merged);
+};
 
 /**
  * A known book's config, read again and merged with `own` as it is written, so
@@ -315,7 +365,7 @@ async function restoredContent(
 export async function mergedContent(
   entry: FileEntry,
   own: Partial<BookConfig>,
-  merge: (current: Partial<BookConfig>, backup: Partial<BookConfig>) => Partial<BookConfig>,
+  merge: MergeConfigs,
   leftOut: Set<LeftOut>,
   problems: RestoreProblems,
   styles: BookStyleRule = NONE_TICKED,
@@ -327,8 +377,7 @@ export async function mergedContent(
   if (restored === undefined) throw damagedError();
   return cleaned(restored, () => {
     const clean = cleanBookConfig(restored, own, hash, leftOut, styles);
-    const merged = merge(own, clean);
-    return JSON.stringify(styles.take ? withTickedStyles(merged, clean, own) : merged);
+    return mergedJson(clean, own, merge, styles);
   });
 }
 
@@ -350,15 +399,16 @@ function withTickedStyles(
 }
 
 /** The hashes of the books whose config a restore of these entries would write. */
-const restoredHashes = (entries: FileEntry[], listed: Book[], current: Book[]) => {
-  const hashes = new Set(listed.map((book) => book.hash));
+const restoredHashes = (entries: FileEntry[], taken: Book[], current: Book[], listed: unknown) => {
+  const hashes = new Set(taken.map((book) => book.hash));
+  const known = listedHashes(taken, listed);
   const onDevice = new Set(current.filter((book) => !book.deletedAt).map((book) => book.hash));
   const bookExts = new Set<string>(Object.values(EXTS));
   // A folder the list leaves out is restored with its book file, unless the
   // device has that book.
   for (const { filename } of entries) {
     const [hash, file, ...deeper] = filename.split('/');
-    if (!file || deeper.length || onDevice.has(hash!)) continue;
+    if (!file || deeper.length || onDevice.has(hash!) || known.has(hash!)) continue;
     if (bookExts.has(file.split('.').pop()!.toLowerCase())) hashes.add(hash!);
   }
   return hashes;
@@ -389,7 +439,7 @@ export async function findBookStyles(
   const books = cleanBackupBooks(listed as Book[], current, new Set());
   const { global } = await bookStyleRule(appService, false);
 
-  for (const hash of restoredHashes(entries, books, current)) {
+  for (const hash of restoredHashes(entries, books, current, listed)) {
     run?.check();
     const path = `${hash}/config.json`;
     const entry = configs.get(path);
@@ -433,8 +483,8 @@ export function groupByFolder(entries: FileEntry[]): (folder: string) => FileEnt
 /**
  * Takes every book's config out of the entries to be extracted, and returns
  * what writes it once all the other files are in place: the checked config of
- * the backup, else the one the device had, else none. The config on disk is
- * always one the page wrote.
+ * the backup, merged with the one the device had, else the device's, else none.
+ * The config on disk is always one the page wrote.
  */
 export async function prepareBookConfigs(
   appService: AppService,
@@ -446,6 +496,8 @@ export async function prepareBookConfigs(
   /** Called as each config is checked. */
   onCheck?: (name: string) => void,
   styles: BookStyleRule = NONE_TICKED,
+  /** For a config on disk whose book is not in the library. */
+  merge?: MergeConfigs,
 ): Promise<(complete?: boolean) => Promise<void>> {
   const configs = new Map<string, FileEntry>();
   const hashes = new Set<string>();
@@ -478,7 +530,7 @@ export async function prepareBookConfigs(
       onCheck?.(entry.filename);
       // Cleaned now by what will write it, so that nothing can fail once the
       // restore writes, and again as it is written: one config is held at a time.
-      content = () => restoredContent(entry, before, hash, leftOut, problems, styles);
+      content = () => restoredContent(entry, before, hash, leftOut, problems, styles, merge);
       await content();
     }
     writes.push({ path, content });
