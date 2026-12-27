@@ -13,7 +13,7 @@ vi.unmock('@/novikku/readestServices');
 const h = vi.hoisted(() => {
   // What the engines, shared by the word and the reading, were asked to do.
   const log: string[] = [];
-  const speech = { starts: true, hang: false };
+  const speech = { starts: true, hang: false, lang: '', markLang: '', markVoice: '' };
   const client = (name: string) => ({
     name,
     initialized: false,
@@ -22,7 +22,8 @@ const h = vi.hoisted(() => {
       this.initialized = speech.starts;
       return this.initialized;
     },
-    setPrimaryLang: () => {},
+    setPrimaryLang: (lang: string) => void (speech.lang = lang),
+    getVoiceIdFromLang: async (lang: string) => `${lang}-voice`,
     getAllVoices: async () => [{ id: 'a', name: 'A', lang: 'en-US' }],
     getVoices: async () => [],
     stop: async () => void log.push(`${name} stop`),
@@ -32,7 +33,14 @@ const h = vi.hoisted(() => {
       if (speech.hang) await new Promise((resolve) => signal.addEventListener('abort', resolve));
       yield { code: 'end' };
     },
-    speakMark: async function* (_mark: unknown, _preload: boolean, signal: AbortSignal) {
+    speakMark: async function* (
+      mark: { language: string },
+      _preload: boolean,
+      signal: AbortSignal,
+      voice?: string,
+    ) {
+      speech.markLang = mark.language;
+      speech.markVoice = voice ?? '';
       log.push(`${name} says the word`);
       if (speech.hang) await new Promise((resolve) => signal.addEventListener('abort', resolve));
       yield { code: 'end' };
@@ -200,5 +208,54 @@ describe('a word looked up during Read Aloud', () => {
     await flush();
     expect(h.log.filter((entry) => entry === 'reading starts')).toHaveLength(1);
     expect(h.log.at(-1)).toBe('reading starts');
+  });
+
+  // The popup is closed after the word far more often than during it, and a
+  // browser's stop empties the queue the reading is back on.
+  it('leaves the reading alone when the popup closes after the word', async () => {
+    reading('playing');
+    await pronounceWord('hello', 'en', {});
+    await flush();
+    cancelWordPronounce();
+    await flush();
+    expect(h.log).toEqual(['reading stops', 'web-speech says the word', 'reading starts']);
+  });
+
+  it('leaves the reading alone when a second word follows the first', async () => {
+    reading('playing');
+    await pronounceWord('hello', 'en', {});
+    await flush();
+    await pronounceWord('world', 'en', {});
+    await flush();
+    const one = ['reading stops', 'web-speech says the word', 'reading starts'];
+    expect(h.log).toEqual([...one, ...one]);
+  });
+
+  it('leaves the reading alone after pause, word, Play and close', async () => {
+    const controller = reading('paused');
+    await pronounceWord('hello', 'en', {});
+    await flush();
+    await controller.start();
+    cancelWordPronounce();
+    await flush();
+    expect(h.log.at(-1)).toBe('reading starts');
+  });
+
+  it('gives the phone the voice for the word alone', async () => {
+    await pronounceWord('hello', 'en', { appService: phoneApp });
+    expect(h.speech.markVoice).toBe('en-voice');
+  });
+});
+
+describe('the language of a looked-up word', () => {
+  // As books declare it. A book that names none is read with an English voice,
+  // as the rest of the app takes it.
+  it.each(['eng', 'und', 'English', 'en-GB'])('speaks a book tagged %s', async (tag) => {
+    const onStatus = vi.fn();
+    await pronounceWord('hello', tag, {}, onStatus);
+    expect(onStatus).toHaveBeenLastCalledWith('ended');
+    expect(h.speech.lang).toBe('en');
+    await pronounceWord('hello', tag, { appService: phoneApp });
+    expect(h.speech.markLang).toBe('en');
   });
 });

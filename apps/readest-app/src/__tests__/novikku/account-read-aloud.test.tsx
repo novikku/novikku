@@ -162,7 +162,7 @@ it('says nothing of the online engine failing while a system voice reads', async
 
 it('says the device has no voice for the language of the book', async () => {
   expect(await toasts('tts-no-voice')).toEqual([
-    "This device has no voice for this book's language. Choose another voice in Settings > TTS.",
+    "This device has no voice for this book's language. Choose another voice in Settings → TTS.",
   ]);
 });
 

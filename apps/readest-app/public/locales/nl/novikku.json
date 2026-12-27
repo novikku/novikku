@@ -77,6 +77,6 @@
   "Not restored because they could not be read from the backup: {{files}}": "Niet hersteld omdat ze niet uit de back-up konden worden gelezen: {{files}}",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}} boek kon niet volledig worden hersteld omdat enkele bestanden ervan niet uit de back-up konden worden gelezen.",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} boeken konden niet volledig worden hersteld omdat enkele bestanden ervan niet uit de back-up konden worden gelezen.",
-  "This device has no voice for this book's language. Choose another voice in Settings > TTS.": "Dit apparaat heeft geen stem voor de taal van dit boek. Kies een andere stem bij Instellingen > Spraak.",
-  "Offline audio uses an online voice. Choose one in Settings > TTS first.": "Offline audio gebruikt een online stem. Kies er eerst een bij Instellingen > Spraak."
+  "This device has no voice for this book's language. Choose another voice in Settings → TTS.": "Dit apparaat heeft geen stem voor de taal van dit boek. Kies een andere stem bij Instellingen → Spraak.",
+  "Offline audio uses an online voice. Choose one in Settings → TTS first.": "Offline audio gebruikt een online stem. Kies er eerst een bij Instellingen → Spraak."
 }

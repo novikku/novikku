@@ -77,6 +77,6 @@
   "Not restored because they could not be read from the backup: {{files}}": "Zaxira nusxadan o‘qib bo‘lmagani uchun tiklanmadi: {{files}}",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "Ba’zi fayllarini zaxira nusxadan o‘qib bo‘lmagani uchun {{count}} ta kitob to‘liq tiklanmadi.",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "Ba’zi fayllarini zaxira nusxadan o‘qib bo‘lmagani uchun {{count}} ta kitob to‘liq tiklanmadi.",
-  "This device has no voice for this book's language. Choose another voice in Settings > TTS.": "Bu qurilmada ushbu kitob tili uchun ovoz yoʻq. Sozlamalar > TTS boʻlimida boshqa ovoz tanlang.",
-  "Offline audio uses an online voice. Choose one in Settings > TTS first.": "Oflayn audio onlayn ovozdan foydalanadi. Avval Sozlamalar > TTS boʻlimida bittasini tanlang."
+  "This device has no voice for this book's language. Choose another voice in Settings → TTS.": "Bu qurilmada ushbu kitob tili uchun ovoz yoʻq. Sozlamalar → TTS boʻlimida boshqa ovoz tanlang.",
+  "Offline audio uses an online voice. Choose one in Settings → TTS first.": "Oflayn audio onlayn ovozdan foydalanadi. Avval Sozlamalar → TTS boʻlimida bittasini tanlang."
 }

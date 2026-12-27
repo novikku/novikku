@@ -2,6 +2,7 @@ import type { TTSClient, TTSMessageEvent } from '@/services/tts/TTSClient';
 import type { TTSController } from '@/services/tts/TTSController';
 import { WebSpeechClient } from '@/services/tts/WebSpeechClient';
 import type { AppService } from '@/types/system';
+import { getPrimaryLanguage } from '@/utils/book';
 import { genSSMLRaw } from '@/utils/ssml';
 import { systemVoiceFor } from './systemVoice';
 
@@ -61,6 +62,8 @@ export const speakSystemWord = async (
   appService: AppService | null | undefined,
   emit: (status: 'playing' | 'ended' | 'error') => void,
 ): Promise<void> => {
+  // A book's tag as written: `eng`, `English`, and `und` read as English.
+  const language = getPrimaryLanguage(lang);
   const speech = new AbortController();
   speaking = speech;
   const { signal } = speech;
@@ -73,7 +76,7 @@ export const speakSystemWord = async (
     const nativeClient = native ? await loadNativeClient() : null;
     const client: TTSClient = nativeClient ?? new WebSpeechClient();
     if (!client.initialized) await client.init();
-    const voice = await systemVoiceFor(client, lang);
+    const voice = await systemVoiceFor(client, language);
     if (signal.aborted) return;
     if (voice === 'missing') {
       emit('error');
@@ -81,12 +84,14 @@ export const speakSystemWord = async (
     }
     let events: AsyncIterable<TTSMessageEvent>;
     if (nativeClient) {
-      // speakMark leaves the session's language and highlight alone, and stops
-      // itself when aborted.
-      const mark = { offset: 0, name: 'word', text: word, language: lang };
-      events = nativeClient.speakMark(mark, false, signal);
+      // With its voice named, speakMark leaves the session's voice, language and
+      // highlight alone. It stops itself when aborted.
+      const mark = { offset: 0, name: 'word', text: word, language };
+      const wordVoice = await nativeClient.getVoiceIdFromLang(language);
+      if (signal.aborted) return;
+      events = nativeClient.speakMark(mark, false, signal, wordVoice);
     } else {
-      client.setPrimaryLang(lang);
+      client.setPrimaryLang(language);
       events = client.speak(genSSMLRaw(word), signal);
       signal.addEventListener('abort', () => void client.stop(), { once: true });
     }
@@ -102,6 +107,8 @@ export const speakSystemWord = async (
   } catch {
     emit('error');
   } finally {
+    // Over: closing the popup must not stop a queue the reading is back on.
+    if (speaking === speech) speaking = null;
     // A word that was cancelled or replaced leaves this to whoever did it.
     if (!signal.aborted) await readOnAfterWord();
   }

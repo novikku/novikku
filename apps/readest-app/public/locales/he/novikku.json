@@ -82,6 +82,6 @@
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "ספר אחד ({{count}}) לא שוחזר במלואו כי לא ניתן היה לקרוא חלק מקבציו מהגיבוי.",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._two": "{{count}} ספרים לא שוחזרו במלואם כי לא ניתן היה לקרוא חלק מקבציהם מהגיבוי.",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} ספרים לא שוחזרו במלואם כי לא ניתן היה לקרוא חלק מקבציהם מהגיבוי.",
-  "This device has no voice for this book's language. Choose another voice in Settings > TTS.": "אין במכשיר הזה קול לשפת הספר. בחרו קול אחר תחת הגדרות > הקראה.",
-  "Offline audio uses an online voice. Choose one in Settings > TTS first.": "שמע לא מקוון משתמש בקול מקוון. בחרו קודם קול תחת הגדרות > הקראה."
+  "This device has no voice for this book's language. Choose another voice in Settings → TTS.": "אין במכשיר הזה קול לשפת הספר. בחרו קול אחר תחת הגדרות ← הקראה.",
+  "Offline audio uses an online voice. Choose one in Settings → TTS first.": "שמע לא מקוון משתמש בקול מקוון. בחרו קודם קול תחת הגדרות ← הקראה."
 }

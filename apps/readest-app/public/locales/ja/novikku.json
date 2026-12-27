@@ -72,6 +72,6 @@
   "This backup could not be read. Make sure its file is still there, then try again.": "このバックアップを読み取れませんでした。ファイルがまだあることを確認して、もう一度お試しください。",
   "Not restored because they could not be read from the backup: {{files}}": "バックアップから読み取れなかったため復元されませんでした：{{files}}",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "バックアップから一部のファイルを読み取れなかったため、{{count}}冊の本を完全には復元できませんでした。",
-  "This device has no voice for this book's language. Choose another voice in Settings > TTS.": "この端末には、この本の言語の音声がありません。設定 > 読み上げで別の音声を選択してください。",
-  "Offline audio uses an online voice. Choose one in Settings > TTS first.": "オフライン音声にはオンライン音声を使用します。先に設定 > 読み上げで選択してください。"
+  "This device has no voice for this book's language. Choose another voice in Settings → TTS.": "この端末には、この本の言語の音声がありません。設定 → 読み上げで別の音声を選択してください。",
+  "Offline audio uses an online voice. Choose one in Settings → TTS first.": "オフライン音声にはオンライン音声を使用します。先に設定 → 読み上げで選択してください。"
 }

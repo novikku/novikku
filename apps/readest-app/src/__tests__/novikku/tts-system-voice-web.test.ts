@@ -1,13 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TTSUtils } from '@/services/tts/TTSUtils';
+import { NativeTTSClient } from '@/services/tts/NativeTTSClient';
 import { WebSpeechClient } from '@/services/tts/WebSpeechClient';
 
 /** A browser lists online voices beside the system's own: only a pick uses one. */
 
 vi.unmock('@/novikku/readestServices');
 
-const voice = (name: string, localService: boolean) =>
-  ({ name, voiceURI: name, lang: 'en-US', localService }) as SpeechSynthesisVoice;
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: async () => ({
+    voices: [
+      { id: 'english', name: 'English', lang: 'en-US' },
+      { id: 'bokmal', name: 'Bokmal', lang: 'nb-NO' },
+    ],
+  }),
+  addPluginListener: vi.fn(),
+}));
+
+const voice = (name: string, localService: boolean, lang = 'en-US') =>
+  ({ name, voiceURI: name, lang, localService }) as SpeechSynthesisVoice;
 
 const client = async (...voices: SpeechSynthesisVoice[]) => {
   vi.stubGlobal('speechSynthesis', { getVoices: () => voices, cancel: () => {} });
@@ -33,5 +44,28 @@ describe('the web voice taken when none is remembered', () => {
   it('is the online one the user picked', async () => {
     TTSUtils.setPreferredVoice('web-speech', 'en', online.voiceURI);
     expect(await (await client(online, local)).getVoiceIdFromLang('en')).toBe(online.voiceURI);
+  });
+});
+
+describe('a passage in a language with no voice on the device', () => {
+  // Spoken first, there is no voice yet to carry on with, and an utterance
+  // with none lets the browser choose, which may be an online one.
+  it('is given a voice of the device rather than none', async () => {
+    const speech = await client(voice('Thomas en ligne', false, 'fr-FR'), local);
+    expect(await speech.getVoiceIdFromLang('fr')).toBe('Zira');
+  });
+});
+
+describe('a Norwegian book', () => {
+  const bokmal = voice('Nora', true, 'nb-NO');
+
+  it.each(['no', 'nn'])('tagged %s takes the nb-NO voice of the browser', async (tag) => {
+    const speech = await client(local, bokmal);
+    expect(await speech.getVoiceIdFromLang(tag)).toBe('Nora');
+  });
+
+  it.each(['no', 'nn'])('tagged %s takes the nb-NO voice of the phone', async (tag) => {
+    const speech = new NativeTTSClient();
+    expect(await speech.getVoiceIdFromLang(tag)).toBe('bokmal');
   });
 });

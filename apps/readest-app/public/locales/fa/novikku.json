@@ -77,6 +77,6 @@
   "Not restored because they could not be read from the backup: {{files}}": "بازیابی نشد چون از پشتیبان خوانده نشد: {{files}}",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}} کتاب کامل بازیابی نشد چون برخی از فایل‌های آن از پشتیبان خوانده نشد.",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} کتاب کامل بازیابی نشد چون برخی از فایل‌های آن از پشتیبان خوانده نشد.",
-  "This device has no voice for this book's language. Choose another voice in Settings > TTS.": "این دستگاه صدایی برای زبان این کتاب ندارد. صدای دیگری را در تنظیمات > تبدیل متن به گفتار انتخاب کنید.",
-  "Offline audio uses an online voice. Choose one in Settings > TTS first.": "صدای آفلاین از یک صدای برخط استفاده می‌کند. ابتدا یکی را در تنظیمات > تبدیل متن به گفتار انتخاب کنید."
+  "This device has no voice for this book's language. Choose another voice in Settings → TTS.": "این دستگاه صدایی برای زبان این کتاب ندارد. صدای دیگری را در تنظیمات ← تبدیل متن به گفتار انتخاب کنید.",
+  "Offline audio uses an online voice. Choose one in Settings → TTS first.": "صدای آفلاین از یک صدای برخط استفاده می‌کند. ابتدا یکی را در تنظیمات ← تبدیل متن به گفتار انتخاب کنید."
 }

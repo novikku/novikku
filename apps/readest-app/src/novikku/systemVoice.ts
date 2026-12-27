@@ -1,6 +1,6 @@
 import type { TTSClient } from '@/services/tts/TTSClient';
 import { TTSUtils } from '@/services/tts/TTSUtils';
-import { speechLangCode } from '@/utils/lang';
+import { normalizedLangCode, speechLangCode } from '@/utils/lang';
 import { ONLINE_VOICE_BY_DEFAULT } from './readestServices';
 
 /**
@@ -22,6 +22,26 @@ export const systemDefault = (started: TTSClient[], webSpeech: TTSClient): TTSCl
 export const onlineVoiceChosen = (lang: string) =>
   ONLINE_VOICE_BY_DEFAULT || TTSUtils.getPreferredClient(lang) === 'edge-tts';
 
+// Norwegian, and its two written forms: a voice of one reads them all.
+const NORWEGIAN = ['nb', 'nn', 'no'];
+
+const spokenCode = (lang: string) => {
+  const code = speechLangCode(lang);
+  return NORWEGIAN.includes(code) ? 'no' : code;
+};
+
+/**
+ * The tag to look for voices of `lang` under: a Norwegian book takes the form
+ * the device has a voice in, its own first.
+ */
+export const voiceLangFor = (lang: string, voices: { lang: string; localService?: boolean }[]) => {
+  if (ONLINE_VOICE_BY_DEFAULT || spokenCode(lang) !== 'no') return lang;
+  const onDevice = voices
+    .filter((voice) => voice.localService !== false)
+    .map((voice) => normalizedLangCode(TTSUtils.normalizeVoiceLang(voice.lang)));
+  return [normalizedLangCode(lang), ...NORWEGIAN].find((code) => onDevice.includes(code)) ?? lang;
+};
+
 /** `unknown`: a browser that lists no voice at all, which may only be early. */
 export type SystemVoiceState = 'found' | 'missing' | 'unknown';
 
@@ -33,7 +53,7 @@ export const systemVoiceFor = async (
   client: TTSClient,
   lang: string,
 ): Promise<SystemVoiceState> => {
-  const code = speechLangCode(lang);
+  const code = spokenCode(lang);
   if (ONLINE_VOICE_BY_DEFAULT || !code || !isSystemClient(client)) return 'found';
   if (!client.initialized) return 'missing';
   let voices: { lang: string; disabled?: boolean }[];
@@ -51,7 +71,7 @@ export const systemVoiceFor = async (
     // The native engines answer once they have started: empty is empty.
     if (!voices.length && client.name === 'web-speech') return 'unknown';
   }
-  return voices.some((voice) => !voice.disabled && speechLangCode(voice.lang) === code)
+  return voices.some((voice) => !voice.disabled && spokenCode(voice.lang) === code)
     ? 'found'
     : 'missing';
 };
@@ -69,6 +89,13 @@ export const onDeviceVoice = <Voice extends { id: string }>(
     : candidates?.find((voice) =>
         browserVoices.some((listed) => listed.id === voice.id && listed.localService),
       );
+
+/**
+ * The last resort where no voice of the language is on the device: an utterance
+ * with no voice set lets the browser choose one, which may be online.
+ */
+export const anyDeviceVoice = (browserVoices: { id: string; localService: boolean }[]) =>
+  ONLINE_VOICE_BY_DEFAULT ? undefined : browserVoices.find((voice) => voice.localService)?.id;
 
 /** An audio download speaks with the engine that reads, or not at all. */
 export const offlineAudioAllowed = (downloader: TTSClient, reading: TTSClient) =>

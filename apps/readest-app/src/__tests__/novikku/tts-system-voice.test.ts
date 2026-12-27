@@ -267,6 +267,12 @@ describe('starting on a system engine', () => {
     expect(await read(await start(desktop))).not.toContain('tts-no-voice');
   });
 
+  it.each(['no', 'nn', 'nb'])('counts a Norwegian voice for a book tagged %s', async (tag) => {
+    engines.voices = [{ id: 'n', name: 'N', lang: 'nb-NO' }];
+    const controller = await start(phone);
+    expect(await read(controller, tag)).not.toContain('tts-no-voice');
+  });
+
   it('asks nothing of the online engine the user chose', async () => {
     engines.voices = french;
     TTSUtils.setPreferredClient('edge-tts');

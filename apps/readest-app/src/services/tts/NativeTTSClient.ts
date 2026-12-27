@@ -8,6 +8,7 @@ import { TTSCapabilities, TTSClient, TTSMessageEvent } from './TTSClient';
 import { TTSGranularity, TTSMark, TTSVoice, TTSVoicesGroup } from './types';
 import { TTSUtils } from './TTSUtils';
 import { TTSController } from './TTSController';
+import { voiceLangFor } from '@/novikku/systemVoice';
 
 type TTSEventPayload = {
   utteranceId: string;
@@ -249,7 +250,10 @@ export class NativeTTSClient implements TTSClient {
     const preferredVoice = this.#voices.find((v) => v.id === preferredVoiceId);
     const defaultVoice = preferredVoice
       ? preferredVoice
-      : (await this.getVoices(lang))[0]?.voices[0] || null;
+      : // NVK -->
+        // : (await this.getVoices(lang))[0]?.voices[0] || null;
+        (await this.getVoices(voiceLangFor(lang, await this.getAllVoices())))[0]?.voices[0] || null;
+    // NVK <--
     return defaultVoice?.id || '';
   }
 

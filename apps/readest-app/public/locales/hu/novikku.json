@@ -77,6 +77,6 @@
   "Not restored because they could not be read from the backup: {{files}}": "Nem lettek visszaállítva, mert nem sikerült beolvasni őket a biztonsági mentésből: {{files}}",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}} könyvet nem sikerült teljesen visszaállítani, mert néhány fájlját nem sikerült beolvasni a biztonsági mentésből.",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} könyvet nem sikerült teljesen visszaállítani, mert néhány fájlját nem sikerült beolvasni a biztonsági mentésből.",
-  "This device has no voice for this book's language. Choose another voice in Settings > TTS.": "Ezen az eszközön nincs hang a könyv nyelvéhez. Válasszon másik hangot itt: Beállítások > TTS.",
-  "Offline audio uses an online voice. Choose one in Settings > TTS first.": "Az offline hanganyag online hangot használ. Előbb válasszon egyet itt: Beállítások > TTS."
+  "This device has no voice for this book's language. Choose another voice in Settings → TTS.": "Ezen az eszközön nincs hang a könyv nyelvéhez. Válasszon másik hangot itt: Beállítások → TTS.",
+  "Offline audio uses an online voice. Choose one in Settings → TTS first.": "Az offline hanganyag online hangot használ. Előbb válasszon egyet itt: Beállítások → TTS."
 }

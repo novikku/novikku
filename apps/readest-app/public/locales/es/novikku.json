@@ -82,6 +82,6 @@
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}} libro no se pudo restaurar por completo porque algunos de sus archivos no se pudieron leer de la copia.",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._many": "{{count}} libros no se pudieron restaurar por completo porque algunos de sus archivos no se pudieron leer de la copia.",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} libros no se pudieron restaurar por completo porque algunos de sus archivos no se pudieron leer de la copia.",
-  "This device has no voice for this book's language. Choose another voice in Settings > TTS.": "Este dispositivo no tiene ninguna voz para el idioma de este libro. Elige otra voz en Configuraciones > Lectura en voz alta.",
-  "Offline audio uses an online voice. Choose one in Settings > TTS first.": "El audio sin conexión usa una voz en línea. Elige primero una en Configuraciones > Lectura en voz alta."
+  "This device has no voice for this book's language. Choose another voice in Settings → TTS.": "Este dispositivo no tiene ninguna voz para el idioma de este libro. Elige otra voz en Configuraciones → Lectura en voz alta.",
+  "Offline audio uses an online voice. Choose one in Settings → TTS first.": "El audio sin conexión usa una voz en línea. Elige primero una en Configuraciones → Lectura en voz alta."
 }

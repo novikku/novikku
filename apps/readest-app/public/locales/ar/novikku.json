@@ -97,6 +97,6 @@
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._few": "تعذرت استعادة {{count}} كتب بالكامل لتعذر قراءة بعض ملفاتها من النسخة الاحتياطية.",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._many": "تعذرت استعادة {{count}} كتابًا بالكامل لتعذر قراءة بعض ملفاتها من النسخة الاحتياطية.",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "تعذرت استعادة {{count}} كتاب بالكامل لتعذر قراءة بعض ملفاتها من النسخة الاحتياطية.",
-  "This device has no voice for this book's language. Choose another voice in Settings > TTS.": "لا يوجد على هذا الجهاز صوت للغة هذا الكتاب. اختر صوتًا آخر من الإعدادات > تحويل النص إلى كلام.",
-  "Offline audio uses an online voice. Choose one in Settings > TTS first.": "يستخدم الصوت دون اتصال صوتًا عبر الإنترنت. اختر واحدًا أولًا من الإعدادات > تحويل النص إلى كلام."
+  "This device has no voice for this book's language. Choose another voice in Settings → TTS.": "لا يوجد على هذا الجهاز صوت للغة هذا الكتاب. اختر صوتًا آخر من الإعدادات ← تحويل النص إلى كلام.",
+  "Offline audio uses an online voice. Choose one in Settings → TTS first.": "يستخدم الصوت دون اتصال صوتًا عبر الإنترنت. اختر واحدًا أولًا من الإعدادات ← تحويل النص إلى كلام."
 }

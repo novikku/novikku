@@ -85,6 +85,6 @@ it('says in the library to choose an online voice first', async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   render(createElement(LibraryAudioDialog, { books: [{ hash: 'a' } as Book], onClose: () => {} }));
   expect((await screen.findByRole('alert')).textContent).toBe(
-    'Offline audio uses an online voice. Choose one in Settings > TTS first.',
+    'Offline audio uses an online voice. Choose one in Settings → TTS first.',
   );
 });

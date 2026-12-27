@@ -82,6 +82,6 @@
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}} livre n’a pas pu être entièrement restauré car certains de ses fichiers n’ont pas pu être lus dans la sauvegarde.",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._many": "{{count}} livres n’ont pas pu être entièrement restaurés car certains de leurs fichiers n’ont pas pu être lus dans la sauvegarde.",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}} livres n’ont pas pu être entièrement restaurés car certains de leurs fichiers n’ont pas pu être lus dans la sauvegarde.",
-  "This device has no voice for this book's language. Choose another voice in Settings > TTS.": "Cet appareil n'a aucune voix pour la langue de ce livre. Choisissez une autre voix dans Paramètres > Synthèse vocale.",
-  "Offline audio uses an online voice. Choose one in Settings > TTS first.": "L'audio hors ligne utilise une voix en ligne. Choisissez-en d'abord une dans Paramètres > Synthèse vocale."
+  "This device has no voice for this book's language. Choose another voice in Settings → TTS.": "Cet appareil n'a aucune voix pour la langue de ce livre. Choisissez une autre voix dans Paramètres → Synthèse vocale.",
+  "Offline audio uses an online voice. Choose one in Settings → TTS first.": "L'audio hors ligne utilise une voix en ligne. Choisissez-en d'abord une dans Paramètres → Synthèse vocale."
 }
