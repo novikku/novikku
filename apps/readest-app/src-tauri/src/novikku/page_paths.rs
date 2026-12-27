@@ -6,7 +6,7 @@
 //! The arguments are read with the plugin's own types, so that both read them alike. What
 //! can't be read is refused.
 
-use std::{borrow::Cow, path::Path};
+use std::{borrow::Cow, io::ErrorKind, path::Path};
 
 use percent_encoding::percent_decode_str;
 use serde::de::DeserializeOwned;
@@ -183,11 +183,12 @@ fn check_bridge<R: Runtime>(
         "copy_uri_to_path" => {
             let copy: CopyURIRequest = argument(arguments, "payload")?;
             check_source(app, &copy.uri, cfg!(target_os = "android"))?;
+            writable(app, &copy.dst)?;
             // The copy may take the place of what is there.
-            if Path::new(&copy.dst).is_dir() {
-                return Err(format!("is a folder: {}", copy.dst));
+            match Path::new(&copy.dst).is_dir() {
+                true => Err(format!("is a folder: {}", copy.dst)),
+                false => Ok(()),
             }
-            writable(app, &copy.dst)
         }
         "save_image_to_gallery" => {
             let image: SaveImageToGalleryRequest = argument(arguments, "payload")?;
@@ -328,12 +329,13 @@ fn check_source<R: Runtime>(app: &AppHandle<R>, uri: &str, android: bool) -> Res
     open.then_some(()).ok_or_else(refused)
 }
 
-/// Whether the scope forbids `path`, or it is no path to ask about. One that can't be
-/// looked up is not among the closed ones: those are the app's own.
+/// Whether the scope forbids `path`, or it is no path to ask about. One that the app is not
+/// permitted to look up is not among the closed ones: those are the app's own.
 fn is_closed<R: Runtime>(app: &AppHandle<R>, path: &str) -> bool {
     match resolve_request(path) {
         Ok(path) => is_forbidden(&app.fs_scope(), &path),
-        Err(error) => matches!(error, Error::Forbidden(_)),
+        Err(Error::Io(error)) => error.kind() != ErrorKind::PermissionDenied,
+        Err(_) => true,
     }
 }
 
@@ -677,6 +679,20 @@ mod tests {
         let answer = check_source(computer.window.app_handle(), &uri, false);
         mode(0o755);
         assert_eq!(answer, Ok(()));
+
+        // Any other failure is one: iOS drops the slash after a file's name.
+        let app = computer.window.app_handle();
+        let updater = computer.root.join("storage/novikku-updater");
+        fs::create_dir_all(&updater).unwrap();
+        app.fs_scope().forbid_directory(&updater, true).unwrap();
+        let saved = computer.path("storage/.persisted-scope");
+        app.fs_scope().forbid_file(&saved).unwrap();
+        for file in [saved, computer.path("storage/novikku-updater/a")] {
+            fs::write(&file, "").unwrap();
+            for uri in [format!("file://{file}"), format!("file://{file}/")] {
+                assert!(check_source(app, &uri, false).is_err(), "{uri}");
+            }
+        }
     }
 
     #[test]
@@ -694,6 +710,13 @@ mod tests {
         assert!(!copy("elsewhere", "storage/a.epub"));
         assert!(!copy("elsewhere/a.epub", "storage/Readest"));
         assert!(!copy("elsewhere/a.epub", "storage"));
+        // Nor does it tell what is a folder elsewhere.
+        let payload = json!({ "uri": "file:///a", "dst": computer.path("elsewhere") });
+        let answer = computer.call(
+            "native-bridge|copy_uri_to_path",
+            json!({ "payload": payload }),
+        );
+        assert!(answer.unwrap_err().contains(REFUSED));
     }
 
     #[test]
