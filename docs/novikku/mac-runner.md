@@ -61,8 +61,10 @@ A branch named `try/<task>-red` is expected to fail, for example to show that a 
 | `EXPECTED RED`, and no error | Tests failed, and nothing else did. Read the names: they should be the new tests |
 | `Not red` | No test failed, so the branch does not show what it was made for |
 | `Not the expected red` | Format, lint or the app build failed. That does not count |
-| `Broken` | A test step failed by something other than a test: a file that does not load, a hook, an unhandled error, code that does not compile. That does not count, even beside a failing test |
+| `Broken` | A test step failed by something other than a test: a file that does not load, a `beforeAll` or `afterAll` of Vitest, an unhandled error, an interrupted end-to-end test, code that does not compile. That does not count, even beside a failing test |
 | `Not run` | A test step had no chance to run |
+
+Some hooks look like a test: Vitest reports a failing `beforeEach`, and Playwright a failing `beforeAll`, as a failed test, so the verdict calls them the expected red. The failing names and their errors are what shows that the right test failed for the right reason.
 
 ## What the log shows
 
@@ -78,4 +80,4 @@ A job installs Node and pnpm with the pinned set-up actions, inside the runner's
 - The Chromium of the Playwright version in `pnpm-lock.yaml`, again after every update of Playwright: `npx playwright@<version> install chromium`
 - Enough free disk for three Rust builds. They are deleted at the end of a job
 
-Outside its own folder a job writes only to the usual caches, such as `~/.cargo/registry`. It stops the processes that stand in its own checkout and no others. The runner's folder needs a path in plain ASCII without a backslash, or the clean-up fails and says so. If something else holds port 3000, the end-to-end tests don't start and the error names the port.
+Outside its own folder a job writes only to the usual caches, such as `~/.cargo/registry`. It stops the processes that stand in its own checkout and no others. The runner's folder needs a path in plain ASCII without a backslash, or a job stops at the tool check and says so. If something else holds port 3000, the end-to-end tests don't start and the error names the port.

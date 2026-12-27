@@ -11,9 +11,22 @@ set -u
 # The title shows on the page of the run only; the log has the text alone.
 error() { echo "::error title=$1::$1: $2"; }
 
+# lsof writes other bytes, and a backslash, in a form of its own: `stop` would find nothing.
+plain_path() {
+  local LC_ALL=C
+  case $1 in
+    *[!\ -~]* | *\\*)
+      error 'Workspace path' 'the path of the workspace has a character that is not plain ASCII, or a backslash, so what this checkout starts cannot be found. Move the runner to another folder'
+      return 1
+      ;;
+  esac
+}
+
 # Works in the bash 3.2 of macOS.
 tools() {
   local missing=0 wanted have target
+  # Before the job starts anything that the clean-up could not stop.
+  plain_path "$(cd "${GITHUB_WORKSPACE:-.}" && pwd -P)" || missing=1
   lacks() {
     error 'Missing tool' "$1 is not on the runner. Wanted: $2. A job installs no large tool; see docs/novikku/mac-runner.md"
     missing=1
@@ -58,11 +71,7 @@ standing_in() {
 stop() {
   local here signal pid pids
   here=$(cd "${GITHUB_WORKSPACE:?}" && pwd -P) || return 1
-  # lsof writes other bytes, and a backslash, in a form of its own: nothing would match.
-  if LC_ALL=C grep -q -e '[^ -~]' -e '[\]' <<<"$here"; then
-    error 'Workspace path' 'the path of the workspace has a character that is not plain ASCII, or a backslash, so what this checkout started cannot be found. Move the runner to another folder'
-    return 1
-  fi
+  plain_path "$here" || return 1
   # Where macOS keeps it. The PATH of a service may leave that folder out.
   if [ ! -x /usr/sbin/lsof ]; then
     error 'Missing tool' '/usr/sbin/lsof is not on the runner, so what this checkout started cannot be found'
@@ -111,7 +120,7 @@ judge() {
       ;;
     e2e)
       awk '/^    \[[a-z]+\] › / && last ~ /^  [0-9]+ failed$/ { found = 1 } { last = $0 } END { exit !found }' <<<"$2" && red=1
-      grep -qE '^  [0-9]+ errors? (was|were) not a part of any test' <<<"$2" && broken=1
+      grep -qE '^  [0-9]+ (interrupted$|errors? (was|were) not a part of any test)' <<<"$2" && broken=1
       ;;
     rust)
       grep '^test result: ' <<<"$2" | tail -n 1 | grep -qE '^test result: FAILED\. .* [1-9][0-9]* failed;' && red=1
@@ -188,7 +197,7 @@ verdict() {
   fi
   [ -z "$red" ] || echo "Tests failed in${red}. Something else went wrong too:"
   [ -z "$checks" ] || error 'Not the expected red' "${checks:1} failed. That does not count as the failure this branch is for"
-  [ -z "$broken" ] || error Broken "${broken:1} failed by something other than a test, such as a file that does not load, a hook, an unhandled error or code that does not compile. That does not count"
+  [ -z "$broken" ] || error Broken "${broken:1} failed by something other than a test, such as a file that does not load, a beforeAll of Vitest, an unhandled error or code that does not compile. That does not count"
   [ -z "$missing" ] || error 'Not run' "${missing:1}, so this branch shows nothing about it"
   [ -n "$red$broken$missing" ] || error 'Not red' 'this is a -red branch and no test failed'
   return 1

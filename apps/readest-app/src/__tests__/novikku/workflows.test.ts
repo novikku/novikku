@@ -211,7 +211,7 @@ const jobCalls = (all: Workflows) =>
 const expression = (what: string) => new RegExp(`\\$\\{\\{(?:(?!\\}\\}).)*(${what})`, 'is');
 const interpolated = (all: Workflows) => {
   const secret = expression('\\bsecrets\\b');
-  const context = expression('\\benv\\s*[.[]|\\bgithub\\.token\\b');
+  const context = expression('\\benv\\s*[.[]|\\bgithub\\s*(?:\\.|\\[\\s*[\'\"])\\s*token\\b');
   return scripts(all)
     .filter(
       // `build-args` is Docker's, not a program: it may read `env`.
@@ -226,7 +226,9 @@ const WIDE_SECRETS = ['upload-to-r2.yml upload-to-r2'];
 /** Secrets every step of a job or of a workflow would see. */
 const wideSecrets = (all: Workflows) => {
   const holds = (env: Node | undefined) =>
-    expression('\\bsecrets\\b|\\bgithub\\.token\\b').test(JSON.stringify(env ?? null));
+    expression('\\bsecrets\\b|\\bgithub\\s*(?:\\.|\\[\\s*[\'\"])\\s*token\\b').test(
+      JSON.stringify(env ?? null),
+    );
   return Object.entries(all).flatMap(([file, workflow]) => [
     ...(holds(workflow['env']) ? [file] : []),
     ...jobsOf(workflow)
@@ -920,7 +922,9 @@ const lenient = (all = workflows) =>
 /** Scripts with text of the event in them, which whoever made the event chose. */
 const eventText = (all = workflows) =>
   scripts(all)
-    .filter(({ script }) => expression('\\bgithub\\.(event|head_ref)\\b').test(script))
+    .filter(({ script }) =>
+      expression('\\bgithub\\s*(?:\\.|\\[\\s*[\'\"])\\s*(?:event|head_ref)\\b').test(script),
+    )
     .map(({ where }) => where);
 /** Actions named by something that can be moved. */
 const unpinned = (all = workflows) =>
@@ -1255,16 +1259,20 @@ const is = (value: Node | undefined, wanted: Node) =>
   JSON.stringify(value) === JSON.stringify(wanted);
 const broken = (rules: Record<string, boolean>) =>
   Object.keys(rules).filter((rule) => !rules[rule]);
-const NOT_ON_THE_MAC = [
+// The conditions that keep a step off the Mac. An input of nvk-setup exists in that action
+// only: in a job it is empty, and `inputs.cache != 'false'` holds.
+const JOB_OFF = [
+  "runner.environment != 'self-hosted'",
+  "${{ runner.environment != 'self-hosted' }}",
+];
+const SETUP_OFF = [
   "inputs.preinstalled != 'true'",
   "inputs.cache != 'false'",
   "inputs.android == 'true'",
   "runner.os == 'Windows'",
-  "runner.environment != 'self-hosted'",
 ];
-/** The steps of a job or an action that the Mac runs. */
-const onTheMac = (steps: Mapping[]) =>
-  steps.filter((step) => !NOT_ON_THE_MAC.includes(String(step['if'])));
+const onTheMac = (steps: Mapping[], off: string[]) =>
+  steps.filter((step) => !off.includes(String(step['if'])));
 const MAC_ACTIONS = [
   'actions/checkout',
   'actions/setup-node',
@@ -1285,7 +1293,7 @@ const stepRules = (steps: Mapping[], allowed = ''): Record<string, boolean> => {
       ),
     'stops nothing by its name or port': !/\b(kill|pkill|killall|pgrep|fuser)\b/.test(program),
     'prints no environment':
-      !/\bprintenv\b|process\.env\b(?![.[])|(^|[;&|({])\s*(env|set|export|export -p|declare( -[a-z]+)?|typeset|compgen -[ev])\s*($|[;&|)}>])/m.test(
+      !/\bprintenv\b|\bps\s+[a-z]*e[a-z]*(\s|$)|\bps\s[^\n|;]*-[A-Za-z]*E|process\.env\b(?![.[])|(^|[;&|({])\s*(env( -\w+)*|set|export|export -p|declare( -[a-z]+)?|typeset|compgen -[ev])\s*($|[;&|)}>])/m.test(
         program,
       ),
     'writes no expression into a script': steps.every(
@@ -1310,7 +1318,7 @@ const macProblems = (all: Workflows, change: Partial<ReturnType<typeof macParts>
     const [file, id] = where.split(' ') as [string, string];
     const workflow = all[file]!;
     const job = Object.fromEntries(jobsOf(workflow))[id]!;
-    const steps = onTheMac(stepsOf(job));
+    const steps = onTheMac(stepsOf(job), JOB_OFF);
     const last = steps.at(-1)!;
     const text = JSON.stringify(workflow);
     return broken({
@@ -1319,20 +1327,23 @@ const macProblems = (all: Workflows, change: Partial<ReturnType<typeof macParts>
       'may only read the code': is(job['permissions'] ?? workflow['permissions'], {
         contents: 'read',
       }),
-      'names no secret': !/\bsecrets\b|github\.token|GITHUB_TOKEN/i.test(text),
+      'names no secret': !/\bsecrets\b|github(\.|\[')token|GITHUB_TOKEN/i.test(text),
       'dumps no context': !/\btoJSON\b/i.test(text),
       'keeps no login in the checkout': steps
         .filter((step) => String(step['uses']).startsWith('actions/checkout@'))
         .every(
           (step) => (step['with'] as Mapping | undefined)?.['persist-credentials'] === 'false',
         ),
+      'sets up no Android': steps.every(
+        (step) => !('android' in ((step['with'] ?? {}) as Mapping)),
+      ),
       'has a timeout': /^\d+$/.test(String(job['timeout-minutes'])),
       'always cleans up last':
         last['if'] === CLEAN_IF[where] && runOf(last).includes(`${MAC_SCRIPT}" clean`),
     }).map((rule) => `${where}: ${rule}`);
   });
   const own = all['mac-runner.yml']!;
-  const setupSteps = onTheMac(setup);
+  const setupSteps = onTheMac(setup, SETUP_OFF);
   const setupText = setupSteps.map(runOf).join('\n');
   const withs = setupSteps.map((step) => (step['with'] ?? {}) as Mapping);
   return [
@@ -1357,7 +1368,7 @@ const macProblems = (all: Workflows, change: Partial<ReturnType<typeof macParts>
         ),
       ),
     }).map((rule) => `nvk-setup: ${rule}`),
-    ...broken(stepRules(onTheMac(check))).map((rule) => `nvk-check: ${rule}`),
+    ...broken(stepRules(check)).map((rule) => `nvk-check: ${rule}`),
     ...broken(stepRules([{ run: script }], KILL)).map((rule) => `script: ${rule}`),
   ];
 };
@@ -1448,6 +1459,10 @@ describe("the Maintainer's Mac", () => {
     ['prints no environment', 'set'],
     ['prints no environment', 'export -p'],
     ['prints no environment', 'node -p process.env'],
+    ['prints no environment', 'env -0'],
+    ['prints no environment', 'ps eww'],
+    ['prints no environment', 'ps -E -o command'],
+    ['prints no environment', 'ps -axE'],
     ['sends nothing by itself', 'curl -T target/a https://example.com'],
   ];
   const EXPRESSION: [string, string] = [
@@ -1508,6 +1523,48 @@ describe("the Maintainer's Mac", () => {
     ),
   )('the check sees that %s no longer %s (%s)', (where, rule, from, to) => {
     expect(macProblems(inJob(where, from, to))).toEqual([`${where}: ${rule}`]);
+  });
+
+  // An input of nvk-setup is empty in a job, so the condition holds there.
+  it.each(
+    Object.keys(OWN_MAC).flatMap((where) =>
+      ["inputs.preinstalled != 'true'", "inputs.cache != 'false'"].map(
+        (condition) => [where, condition] as const,
+      ),
+    ),
+  )('the check sees a step of %s that "if: %s" does not keep off the Mac', (where, condition) => {
+    const all = inJob(
+      where,
+      '\n    steps:\n',
+      `\n    steps:\n      - run: sudo purge\n        if: ${condition}\n`,
+    );
+    expect(macProblems(all)).toEqual([`${where}: has no sudo`]);
+  });
+
+  it.each([
+    "runner.environment != 'self-hosted'",
+    "${{ runner.environment != 'self-hosted' }}",
+  ])('leaves alone a step that "if: %s" keeps off the Mac', (condition) => {
+    const all = inJob(
+      'nvk-builds.yml macos',
+      '\n    steps:\n',
+      `\n    steps:\n      - run: sudo purge\n        if: ${condition}\n`,
+    );
+    expect(macProblems(all)).toEqual([]);
+  });
+
+  it.each(['token', 'head_ref'])('the check sees github[%j] in a script', (name) => {
+    const steps = `      - run: echo "\${{ github['${name}'] }}"`;
+    expect([...interpolated(withSteps(steps)), ...eventText(withSteps(steps))]).toHaveLength(1);
+  });
+
+  it.each(Object.keys(OWN_MAC))('the check sees that %s sets up Android', (where) => {
+    const all = inJob(
+      where,
+      '          cache-key:',
+      "          android: 'true'\n          cache-key:",
+    );
+    expect(macProblems(all)).toEqual([`${where}: sets up no Android`]);
   });
 
   it.each([
@@ -1725,6 +1782,14 @@ describe.skipIf(process.platform === 'win32')('the script of the Mac', () => {
       'an error outside the tests, beside a failing test',
       `${LOGS.e2e}  1 error was not a part of any test, see above for details\n`,
     ],
+    [
+      'e2e',
+      'an interrupted test, beside a failing one',
+      LOGS.e2e.replace(
+        '  2 passed',
+        '  1 interrupted\n    [chromium] › e2e/tests/d.spec.ts:3:1 › x ───\n  2 passed',
+      ),
+    ],
     ['rust', 'code that does not compile', 'error: could not compile `Readest`\n'],
     ['rust', 'a line of another tool', '      Tests  1 failed (1)\n'],
     [
@@ -1818,6 +1883,18 @@ describe.skipIf(process.platform === 'win32')('the script of the Mac', () => {
     expect(stdout).toMatch(/: cargo is not on the runner\. Wanted: Rust stable, 1\.\d+ or newer/);
     for (const tool of ['git', 'cargo', 'rustfmt', 'clippy', 'xcodebuild'])
       expect(stdout).toMatch(new RegExp(`::error title=Missing tool::Missing tool: ${tool}\\b`));
+    expect(status).toBe(1);
+  });
+
+  // Its clean-up would fail, and leave a server behind for the next job.
+  it.each([
+    'é',
+    '\\',
+  ])('stops a job before it starts in a workspace with %s in its path', (name) => {
+    const checkout = join(tempDir(), `a${name}b`);
+    mkdirSync(checkout);
+    const { status, stdout } = run(['tools'], { GITHUB_WORKSPACE: checkout });
+    expect(stdout).toMatch(/::error title=Workspace path::/);
     expect(status).toBe(1);
   });
 
