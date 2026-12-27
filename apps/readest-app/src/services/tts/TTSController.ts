@@ -79,7 +79,15 @@ import {
   stripInlineReadingAnnotations,
   stripInlineReadingAnnotationsFromSSML,
 } from './inlineAnnotations';
-import { reportMissingSystemVoice, systemDefault } from '@/novikku/systemVoice';
+import {
+  isSystemClient,
+  offlineAudioAllowed,
+  requireOnlineVoice,
+  systemDefault,
+  systemVoiceFor,
+  type SystemVoiceState,
+} from '@/novikku/systemVoice';
+import { ONLINE_VOICE_BY_DEFAULT } from '@/novikku/readestServices';
 
 // App-wide monotonic sequence for 'tts-position' events. A fresh TTSController
 // is constructed per `tts-speak`, so a per-instance counter would restart at 0
@@ -395,6 +403,10 @@ export class TTSController extends EventTarget {
   ttsTargetLang: string = '';
   // The clients whose init succeeded, in priority order.
   #availableClients: TTSClient[] = [];
+  // NVK -->
+  // Whether the system engine has a voice, asked as reading first starts.
+  #systemVoice: SystemVoiceState | null = null;
+  // NVK <--
 
   options: TTSHighlightOptions = { style: 'highlight', color: 'gray' };
 
@@ -480,7 +492,11 @@ export class TTSController extends EventTarget {
     if (this.#terminated) return;
     this.#terminated = true;
     // NVK -->
-    if (reason === 'error') void reportMissingSystemVoice(this, this.ttsClient, this.ttsLang);
+    // A browser that listed no voice, and could not speak: say why, before the
+    // listener goes with the session.
+    if (reason === 'error' && this.#systemVoice === 'unknown' && isSystemClient(this.ttsClient)) {
+      this.dispatchEvent(new CustomEvent('tts-no-voice'));
+    }
     // NVK <--
     stopAudioKeepAlive();
     queueMicrotask(() => {
@@ -738,7 +754,10 @@ export class TTSController extends EventTarget {
     }
     // NVK -->
     // this.ttsClient = availableClients[0] || this.ttsWebClient;
-    this.ttsClient = systemDefault(availableClients) ?? availableClients[0] ?? this.ttsWebClient;
+    this.ttsClient =
+      systemDefault(availableClients, this.ttsWebClient) ??
+      availableClients[0] ??
+      this.ttsWebClient;
     // NVK <--
     const preferredClientName = TTSUtils.getPreferredClient();
     if (preferredClientName) {
@@ -1474,10 +1493,17 @@ export class TTSController extends EventTarget {
   // playback session, media overlay, or the system speech engine.
   async initDownloads(lang: string) {
     const preferred = TTSUtils.getPreferredClient(lang);
+    // NVK -->
+    requireOnlineVoice(preferred);
+    // NVK <--
     const storage = this.#cacheStore?.canStoreDownloads();
     this.ttsLang = lang;
     for (const client of [this.ttsReadestClient, this.ttsCustomClient, this.ttsEdgeClient]) {
-      if (client !== this.ttsEdgeClient && client.name !== preferred) continue;
+      // NVK -->
+      // if (client !== this.ttsEdgeClient && client.name !== preferred) continue;
+      const exempt = ONLINE_VOICE_BY_DEFAULT && client === this.ttsEdgeClient;
+      if (!exempt && client.name !== preferred) continue;
+      // NVK <--
       const [available, initialized] = await Promise.all([
         storage,
         withinEngineTimeout(client.init(), false),
@@ -1512,6 +1538,9 @@ export class TTSController extends EventTarget {
   }
 
   canDownload(): boolean {
+    // NVK -->
+    if (!offlineAudioAllowed(this.#downloadClient(), this.ttsClient)) return false;
+    // NVK <--
     return this.#downloadClient().canDownload();
   }
 
@@ -1574,7 +1603,10 @@ export class TTSController extends EventTarget {
 
   getTTSDownloader(): TTSDownloader | null {
     const client = this.#downloadClient();
-    if (!client.canDownload()) return null;
+    // NVK -->
+    // if (!client.canDownload()) return null;
+    if (!client.canDownload() || !offlineAudioAllowed(client, this.ttsClient)) return null;
+    // NVK <--
     const enumerator: SectionEnumerator = {
       enumerateSection: (sectionIndex: number) => this.#listSection(sectionIndex, client),
     };
@@ -2806,6 +2838,18 @@ export class TTSController extends EventTarget {
   async speak(ssml: string | Promise<string>, oneTime = false, oneTimeCallback?: () => void) {
     this.#syncSilentAudio();
     await this.initViewTTS();
+    // NVK -->
+    if (!ONLINE_VOICE_BY_DEFAULT && !this.#systemVoice) {
+      this.#systemVoice = await systemVoiceFor(this.ttsClient, this.ttsTargetLang || this.ttsLang);
+      if (this.#systemVoice === 'missing') {
+        this.dispatchEvent(new CustomEvent('tts-no-voice'));
+        this.#terminate('error');
+        await this.stop();
+        oneTimeCallback?.();
+        return;
+      }
+    }
+    // NVK <--
     this.#speak(ssml, oneTime)
       .then(() => {
         if (oneTime && oneTimeCallback) {
@@ -3057,7 +3101,7 @@ export class TTSController extends EventTarget {
       // NVK -->
       // this.ttsClient = this.ttsEdgeClient.initialized ? this.ttsEdgeClient : this.ttsWebClient;
       this.ttsClient =
-        systemDefault(this.#availableClients) ??
+        systemDefault(this.#availableClients, this.ttsWebClient) ??
         (this.ttsEdgeClient.initialized ? this.ttsEdgeClient : this.ttsWebClient);
       // NVK <--
     }

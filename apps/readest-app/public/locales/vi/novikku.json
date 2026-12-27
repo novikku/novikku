@@ -76,5 +76,7 @@
   "This backup could not be read. Make sure its file is still there, then try again.": "Không thể đọc bản sao lưu này. Hãy kiểm tra xem tệp của nó còn ở đó không rồi thử lại.",
   "Not restored because they could not be read from the backup: {{files}}": "Không được khôi phục vì không đọc được từ bản sao lưu: {{files}}",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "Không thể khôi phục đầy đủ {{count}} cuốn sách vì không đọc được một số tệp của chúng từ bản sao lưu.",
-  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "Không thể khôi phục đầy đủ {{count}} cuốn sách vì không đọc được một số tệp của chúng từ bản sao lưu."
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "Không thể khôi phục đầy đủ {{count}} cuốn sách vì không đọc được một số tệp của chúng từ bản sao lưu.",
+  "This device has no voice for this book's language. Choose another voice in Settings > TTS.": "Thiết bị này không có giọng đọc cho ngôn ngữ của sách. Hãy chọn giọng khác trong Cài đặt > Đọc văn bản.",
+  "Offline audio uses an online voice. Choose one in Settings > TTS first.": "Âm thanh ngoại tuyến dùng giọng đọc trực tuyến. Trước hết hãy chọn một giọng trong Cài đặt > Đọc văn bản."
 }

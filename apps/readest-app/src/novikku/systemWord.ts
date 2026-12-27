@@ -1,0 +1,108 @@
+import type { TTSClient, TTSMessageEvent } from '@/services/tts/TTSClient';
+import type { TTSController } from '@/services/tts/TTSController';
+import { WebSpeechClient } from '@/services/tts/WebSpeechClient';
+import type { AppService } from '@/types/system';
+import { genSSMLRaw } from '@/utils/ssml';
+import { systemVoiceFor } from './systemVoice';
+
+/**
+ * A looked-up word in a system voice. A running Read Aloud on a system engine
+ * shares that engine's speech queue, so it stops for the word and reads on
+ * after it.
+ */
+
+// Loaded when first needed: both bring the app's stores with them, which the
+// pronouncer must not.
+const loadSessions = () => import('@/services/tts/TTSSessionManager');
+const loadNativeClient = async () =>
+  (await import('@/services/tts/voicePreview')).getNativeClient();
+
+let speaking: AbortController | null = null;
+// The session that was playing when a word stopped it.
+let interrupted: Promise<TTSController | null> = Promise.resolve(null);
+
+export const stopSystemWord = () => {
+  speaking?.abort();
+  speaking = null;
+};
+
+export const readOnAfterWord = async () => {
+  const held = interrupted;
+  interrupted = Promise.resolve(null);
+  const controller = await held;
+  // Not if it was closed, or played by hand, meanwhile.
+  if (controller?.state === 'stop-paused') await controller.start();
+};
+
+const holdReading = () => {
+  interrupted = interrupted.then(async (was) => {
+    const { asTTSController, ttsSessionManager } = await loadSessions();
+    const controller = asTTSController(ttsSessionManager.getActiveSession()?.controller);
+    // An engine with its own audio clock has its own player too.
+    if (!controller || controller.ttsClient.getCapabilities().mediaClock) return was;
+    if (controller.state === 'playing') {
+      await controller.suspend();
+      return controller;
+    }
+    if (controller.state === 'paused') {
+      await controller.stop();
+      controller.state = 'stop-paused';
+      // A browser's queue stays paused when it is emptied.
+      await controller.ttsClient.resume();
+    }
+    return was;
+  });
+  return interrupted;
+};
+
+export const speakSystemWord = async (
+  word: string,
+  lang: string,
+  appService: AppService | null | undefined,
+  emit: (status: 'playing' | 'ended' | 'error') => void,
+): Promise<void> => {
+  const speech = new AbortController();
+  speaking = speech;
+  const { signal } = speech;
+  // Where TTSController has a native engine; a phone's browser has none.
+  const native = !!(appService?.isAndroidApp || appService?.isIOSApp || appService?.isLinuxApp);
+  try {
+    await holdReading();
+    if (signal.aborted) return;
+    // The session's native client where it has one: never shut down here.
+    const nativeClient = native ? await loadNativeClient() : null;
+    const client: TTSClient = nativeClient ?? new WebSpeechClient();
+    if (!client.initialized) await client.init();
+    const voice = await systemVoiceFor(client, lang);
+    if (signal.aborted) return;
+    if (voice === 'missing') {
+      emit('error');
+      return;
+    }
+    let events: AsyncIterable<TTSMessageEvent>;
+    if (nativeClient) {
+      // speakMark leaves the session's language and highlight alone, and stops
+      // itself when aborted.
+      const mark = { offset: 0, name: 'word', text: word, language: lang };
+      events = nativeClient.speakMark(mark, false, signal);
+    } else {
+      client.setPrimaryLang(lang);
+      events = client.speak(genSSMLRaw(word), signal);
+      signal.addEventListener('abort', () => void client.stop(), { once: true });
+    }
+    emit('playing');
+    for await (const event of events) {
+      if (signal.aborted) return;
+      if (event.code === 'error') {
+        emit('error');
+        return;
+      }
+    }
+    emit('ended');
+  } catch {
+    emit('error');
+  } finally {
+    // A word that was cancelled or replaced leaves this to whoever did it.
+    if (!signal.aborted) await readOnAfterWord();
+  }
+};

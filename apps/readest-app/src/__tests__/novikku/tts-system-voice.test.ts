@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TTSController } from '@/services/tts/TTSController';
 import type { TTSClient, TTSMessageEvent } from '@/services/tts/TTSClient';
 import { TTSUtils } from '@/services/tts/TTSUtils';
+import { BookTTSCacheStore } from '@/services/tts/providers/bookCacheStore';
 import type { AppService } from '@/types/system';
 import type { FoliateView } from '@/types/view';
 
@@ -31,6 +32,8 @@ const engines = vi.hoisted(() => ({
 const fakeClient = (name: string) => ({
   name,
   initialized: false,
+  pause: vi.fn(async () => true),
+  resume: vi.fn(async () => true),
   init: vi.fn(async function (this: { initialized: boolean }) {
     this.initialized = !!engines.starts[name];
     return this.initialized;
@@ -43,12 +46,16 @@ const fakeClient = (name: string) => ({
   setPrimaryLang: vi.fn(),
   setRate: vi.fn(async () => {}),
   setVoice: vi.fn(async () => {}),
-  getAllVoices: vi.fn(async () => []),
+  getAllVoices: vi.fn(async () => engines.voices),
   getVoices: vi.fn(async () => [{ id: name, name, voices: engines.voices }]),
   getCapabilities: vi.fn(() => ({ wordBoundaries: false, mediaClock: false })),
   getGranularities: vi.fn(() => ['sentence']),
   getVoiceId: vi.fn(() => ''),
   getSpeakingLang: vi.fn(() => 'en'),
+  // What an audio download asks of an engine.
+  providerLabel: name,
+  canDownload: vi.fn(() => true),
+  selectDownloadVoice: vi.fn(async () => ({ id: 'a', name: 'A', lang: 'en-US' })),
 });
 
 vi.mock('@/services/tts/EdgeTTSClient', () => ({
@@ -101,6 +108,12 @@ beforeEach(() => {
   readest.onlineByDefault = false;
   engines.starts = { 'edge-tts': true, 'native-tts': true, 'web-speech': true };
   engines.voices = [{ id: 'a', name: 'A', lang: 'en-US' }];
+  vi.spyOn(BookTTSCacheStore.prototype, 'canStoreDownloads').mockResolvedValue(true);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('the engine Read Aloud starts on', () => {
@@ -140,12 +153,11 @@ describe('the engine Read Aloud starts on', () => {
     expect(controller.ttsClient.name).toBe('edge-tts');
   });
 
-  it('is the online engine where no system engine starts', async () => {
+  it('is not the online one even where no system engine starts', async () => {
     engines.starts['native-tts'] = false;
     engines.starts['web-speech'] = false;
     const controller = await start(phone);
-    expect(controller.ttsClient.name).toBe('edge-tts');
-    await speakOnce(controller);
+    expect(controller.ttsClient.name).toBe('web-speech');
   });
 });
 
@@ -161,34 +173,147 @@ describe('a chosen engine with no voice for the book language', () => {
     expect(await fallBackFrom(await start(desktop))).toBe('web-speech');
   });
 
-  it('gives way to the online engine only where there is no system one', async () => {
+  it('gives way to web speech, not the online engine, where no system engine starts', async () => {
     engines.starts['native-tts'] = false;
     engines.starts['web-speech'] = false;
-    expect(await fallBackFrom(await start(phone))).toBe('edge-tts');
+    expect(await fallBackFrom(await start(phone))).toBe('web-speech');
   });
 });
 
-describe('a system engine that fails', () => {
-  const fail = async (controller: TTSController) => {
-    const missing = vi.fn();
-    const ended = vi.fn();
-    controller.addEventListener('tts-no-voice', missing);
-    controller.addEventListener('tts-session-ended', ended);
-    await controller.setLang('en');
-    controller.error('Voice not found: ');
-    await vi.waitFor(() => expect(ended).toHaveBeenCalled());
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    return missing;
-  };
+// Starts reading as the player does, and returns what the controller said.
+const read = async (controller: TTSController, targetLang = '') => {
+  const events: string[] = [];
+  for (const name of ['tts-no-voice', 'tts-session-ended']) {
+    controller.addEventListener(name, () => events.push(name));
+  }
+  controller.setLang('en');
+  controller.speak('<speak xml:lang="en"><mark name="0"/>Once upon a time.</speak>', true);
+  controller.setTargetLang(targetLang);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  return events;
+};
 
-  it('says so when it has no voice for the book language', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    engines.voices = [];
-    expect(await fail(await start(phone))).toHaveBeenCalledTimes(1);
+const french = [{ id: 'f', name: 'F', lang: 'fr-FR' }];
+
+const browserVoices = (...voices: { lang: string; localService: boolean }[]) =>
+  vi.stubGlobal('speechSynthesis', {
+    getVoices: () => voices.map((v, i) => ({ ...v, name: `v${i}`, voiceURI: `v${i}` })),
   });
 
-  it('says nothing of voices when it has one', async () => {
+describe('starting on a system engine', () => {
+  it.each([
+    ['the native engine', phone],
+    ['web speech', desktop],
+  ])('does not start %s without a voice for the book language', async (_, appService) => {
+    engines.voices = french;
+    const controller = await start(appService);
+    expect(await read(controller)).toEqual(['tts-no-voice', 'tts-session-ended']);
+    expect(controller.ttsClient.speak).not.toHaveBeenCalled();
+  });
+
+  it('does not start where no system engine started', async () => {
+    engines.starts['web-speech'] = false;
+    const controller = await start(desktop);
+    expect(await read(controller)).toEqual(['tts-no-voice', 'tts-session-ended']);
+    expect(controller.ttsEdgeClient.speak).not.toHaveBeenCalled();
+  });
+
+  it('does not start a native engine with no voice at all', async () => {
+    engines.voices = [];
+    expect(await read(await start(phone))).toContain('tts-no-voice');
+  });
+
+  it('starts when there is a voice for the language', async () => {
+    const controller = await start(phone);
+    expect(await read(controller)).not.toContain('tts-no-voice');
+    expect(controller.ttsClient.speak).toHaveBeenCalled();
+  });
+
+  it('asks for a voice of the language it reads a translation in', async () => {
+    engines.voices = french;
+    const controller = await start(phone);
+    expect(await read(controller, 'fr')).not.toContain('tts-no-voice');
+  });
+
+  it('starts while the web voice list has not loaded, and says so if it then fails', async () => {
+    engines.voices = [];
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(await fail(await start(phone))).not.toHaveBeenCalled();
+    const controller = await start(desktop);
+    expect(await read(controller)).not.toContain('tts-no-voice');
+    expect(controller.ttsClient.speak).toHaveBeenCalled();
+    const events: string[] = [];
+    for (const name of ['tts-no-voice', 'tts-session-ended']) {
+      controller.addEventListener(name, () => events.push(name));
+    }
+    controller.error(new Error('synthesis-failed'));
+    await vi.waitFor(() => expect(events).toContain('tts-session-ended'));
+    expect(events).toEqual(['tts-no-voice', 'tts-session-ended']);
+  });
+
+  it('counts the web voices that loaded late', async () => {
+    engines.voices = [];
+    browserVoices({ lang: 'en_US', localService: true });
+    expect(await read(await start(desktop))).not.toContain('tts-no-voice');
+  });
+
+  it('does not count a web voice that is online', async () => {
+    browserVoices({ lang: 'en-US', localService: false }, { lang: 'fr-FR', localService: true });
+    expect(await read(await start(desktop))).toContain('tts-no-voice');
+  });
+
+  it('counts an online web voice the user picked', async () => {
+    browserVoices({ lang: 'en-US', localService: false });
+    TTSUtils.setPreferredVoice('web-speech', 'en', 'v0');
+    expect(await read(await start(desktop))).not.toContain('tts-no-voice');
+  });
+
+  it('asks nothing of the online engine the user chose', async () => {
+    engines.voices = french;
+    TTSUtils.setPreferredClient('edge-tts');
+    expect(await read(await start(phone))).not.toContain('tts-no-voice');
+  });
+});
+
+describe('downloading audio while reading', () => {
+  it('is not offered on a system voice', async () => {
+    const controller = await start(phone);
+    expect(controller.canDownload()).toBe(false);
+    expect(controller.getTTSDownloader()).toBeNull();
+  });
+
+  it('is offered once the online voice is the one reading', async () => {
+    TTSUtils.setPreferredClient('edge-tts');
+    const controller = await start(phone);
+    expect(controller.canDownload()).toBe(true);
+    expect(controller.getTTSDownloader()).not.toBeNull();
+  });
+});
+
+describe('downloading audio from the library', () => {
+  const download = async () => {
+    const controller = new TTSController(desktop, view);
+    const outcome = await controller.initDownloads('en').then(
+      (speaker) => speaker.provider,
+      (error: Error) => error.message,
+    );
+    return { outcome, edge: vi.mocked(controller.ttsEdgeClient.init) };
+  };
+
+  it('contacts no online voice when none has been chosen', async () => {
+    const { outcome, edge } = await download();
+    expect(outcome).toBe('No online voice chosen');
+    expect(edge).not.toHaveBeenCalled();
+  });
+
+  it('downloads with the online voice the user chose', async () => {
+    TTSUtils.setPreferredClient('edge-tts', 'en');
+    expect((await download()).outcome).toBe('edge-tts');
+  });
+
+  it('does not turn to the online voice when the chosen service fails to start', async () => {
+    TTSUtils.setPreferredClient('custom-tts', 'en');
+    const { outcome, edge } = await download();
+    expect(outcome).toBe('Audio downloads unavailable');
+    expect(edge).not.toHaveBeenCalled();
   });
 });

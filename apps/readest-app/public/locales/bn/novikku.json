@@ -76,5 +76,7 @@
   "This backup could not be read. Make sure its file is still there, then try again.": "এই ব্যাকআপটি পড়া যায়নি। এর ফাইলটি এখনও আছে কি না দেখে আবার চেষ্টা করুন।",
   "Not restored because they could not be read from the backup: {{files}}": "ব্যাকআপ থেকে পড়া না যাওয়ায় পুনরুদ্ধার করা হয়নি: {{files}}",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "{{count}}টি বই পুরোপুরি পুনরুদ্ধার করা যায়নি, কারণ ব্যাকআপ থেকে সেগুলোর কিছু ফাইল পড়া যায়নি।",
-  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}}টি বই পুরোপুরি পুনরুদ্ধার করা যায়নি, কারণ ব্যাকআপ থেকে সেগুলোর কিছু ফাইল পড়া যায়নি।"
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "{{count}}টি বই পুরোপুরি পুনরুদ্ধার করা যায়নি, কারণ ব্যাকআপ থেকে সেগুলোর কিছু ফাইল পড়া যায়নি।",
+  "This device has no voice for this book's language. Choose another voice in Settings > TTS.": "এই ডিভাইসে এই বইয়ের ভাষার কোনো কণ্ঠ নেই। সেটিংস > টেক্সট টু স্পিচ থেকে অন্য কণ্ঠ বেছে নিন।",
+  "Offline audio uses an online voice. Choose one in Settings > TTS first.": "অফলাইন অডিও একটি অনলাইন কণ্ঠ ব্যবহার করে। আগে সেটিংস > টেক্সট টু স্পিচ থেকে একটি বেছে নিন।"
 }

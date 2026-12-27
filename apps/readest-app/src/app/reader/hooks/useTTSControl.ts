@@ -13,7 +13,8 @@ import { proofreadTransformer } from '@/services/transformers/proofread';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useNvkTranslation } from '@/novikku/i18n';
 import { SIGN_IN_OFFERED } from '@/novikku/readestServices';
-import { VOICE_UNAVAILABLE } from '@/novikku/voiceLabel';
+import { NO_SYSTEM_VOICE, VOICE_UNAVAILABLE } from '@/novikku/voiceLabel';
+import { onlineVoiceChosen } from '@/novikku/systemVoice';
 import {
   ensureSharedAudioContext,
   TTSController,
@@ -147,8 +148,16 @@ export const useTTSControl = ({ bookKey, onRequestHidePanel }: UseTTSControlProp
   const [supportsLyrics, setSupportsLyrics] = useState(false);
   const [supportsNarrationTimeSkip, setSupportsNarrationTimeSkip] = useState(false);
   const [loopState, setLoopState] = useState<TTSLoopState>('off');
+  // NVK -->
+  // Renders again when the engine changes: whether audio can be downloaded
+  // depends on it.
+  const [, setReadingEngine] = useState('');
+  // NVK <--
   const syncClientCapabilities = useCallback(() => {
     const controller = ttsControllerRef.current;
+    // NVK -->
+    setReadingEngine(controller?.ttsClient?.name ?? '');
+    // NVK <--
     setAudioTransport(controller?.usesAudioTransport() ?? false);
     setStepsByPage(controller?.stepsByPage() ?? false);
     setSupportsLyrics(controller?.supportsLyrics() ?? false);
@@ -468,6 +477,10 @@ export const useTTSControl = ({ bookKey, onRequestHidePanel }: UseTTSControlProp
       return;
     }
     const handleNeedAuth = () => {
+      // NVK -->
+      // The online engine failing is no news while a system voice reads.
+      if (!onlineVoiceChosen(getBookData(bookKey)?.book?.primaryLanguage ?? '')) return;
+      // NVK <--
       eventDispatcher.dispatch('toast', {
         // NVK -->
         // message: _('Please log in to use advanced TTS features'),
@@ -482,7 +495,7 @@ export const useTTSControl = ({ bookKey, onRequestHidePanel }: UseTTSControlProp
     // NVK -->
     const handleNoVoice = () => {
       eventDispatcher.dispatch('toast', {
-        message: _nvk(VOICE_UNAVAILABLE),
+        message: _nvk(NO_SYSTEM_VOICE),
         type: 'error',
         timeout: 5000,
       });

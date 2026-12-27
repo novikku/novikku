@@ -1,49 +1,59 @@
-import { NativeTTSClient } from '@/services/tts/NativeTTSClient';
 import type { TTSClient } from '@/services/tts/TTSClient';
 import { TTSUtils } from '@/services/tts/TTSUtils';
-import { WebSpeechClient } from '@/services/tts/WebSpeechClient';
+import { speechLangCode } from '@/utils/lang';
 import { ONLINE_VOICE_BY_DEFAULT } from './readestServices';
 
 /**
- * An online voice gets the book's text, so until the user chooses one, a system
- * voice reads (docs/novikku/decisions.md).
+ * An online voice gets the book's text, so it reads only once the user has
+ * chosen it (docs/novikku/decisions.md). Until then a system voice does, and
+ * where the system has none, nothing does.
  */
 
-const isSystemClient = (client: TTSClient) =>
+export const isSystemClient = (client: TTSClient) =>
   client.name === 'native-tts' || client.name === 'web-speech';
 
 /**
- * The engine to take when the user has chosen none, of those that started, in
- * Readest's order. Undefined when there is no system one: Readest's rule then
- * applies, so that Read Aloud still works.
+ * The engine to take when the user has chosen none: a system one of those that
+ * started, else web speech, which then says it has no voice.
  */
-export const systemDefault = (started: TTSClient[]): TTSClient | undefined =>
-  ONLINE_VOICE_BY_DEFAULT ? undefined : started.find(isSystemClient);
+export const systemDefault = (started: TTSClient[], webSpeech: TTSClient): TTSClient | undefined =>
+  ONLINE_VOICE_BY_DEFAULT ? undefined : (started.find(isSystemClient) ?? webSpeech);
+
+export const onlineVoiceChosen = (lang: string) =>
+  ONLINE_VOICE_BY_DEFAULT || TTSUtils.getPreferredClient(lang) === 'edge-tts';
+
+/** `unknown`: a browser that lists no voice at all, which may only be early. */
+export type SystemVoiceState = 'found' | 'missing' | 'unknown';
 
 /**
- * Says so, as a 'tts-no-voice' event, when a session failed on a system engine
- * that has no voice for the book's language.
+ * Whether the system engine `client` has a voice for `lang`. 'found' for any
+ * other engine, which is not the system's to answer for.
  */
-export const reportMissingSystemVoice = async (
-  target: EventTarget,
+export const systemVoiceFor = async (
   client: TTSClient,
   lang: string,
-) => {
-  if (ONLINE_VOICE_BY_DEFAULT || !lang || !isSystemClient(client)) return;
-  const groups = await client.getVoices(lang);
-  if (groups.every((group) => group.voices.length === 0)) {
-    target.dispatchEvent(new CustomEvent('tts-no-voice'));
+): Promise<SystemVoiceState> => {
+  const code = speechLangCode(lang);
+  if (ONLINE_VOICE_BY_DEFAULT || !code || !isSystemClient(client)) return 'found';
+  if (!client.initialized) return 'missing';
+  let voices: { lang: string; disabled?: boolean }[];
+  // A browser lists its voices when it likes, and the client keeps the list it
+  // had at start: ask the browser again, which also says which are online.
+  const live =
+    client.name === 'web-speech' ? (window.speechSynthesis?.getVoices?.() ?? []) : undefined;
+  if (live?.length) {
+    const picked = TTSUtils.getPreferredVoice(client.name, lang);
+    voices = live
+      .filter((voice) => voice.localService || (voice.voiceURI || voice.name) === picked)
+      .map((voice) => ({ lang: TTSUtils.normalizeVoiceLang(voice.lang) }));
+  } else {
+    voices = await client.getAllVoices();
+    // The native engines answer once they have started: empty is empty.
+    if (!voices.length && client.name === 'web-speech') return 'unknown';
   }
-};
-
-// Kept: each new native client that starts adds a listener to the plugin.
-let nativeProbe: NativeTTSClient | null = null;
-
-/** Whether a looked-up word may be sent to the online voice. */
-export const onlineWordVoiceAllowed = async (lang: string, isMobile: boolean) => {
-  if (ONLINE_VOICE_BY_DEFAULT || TTSUtils.getPreferredClient(lang) === 'edge-tts') return true;
-  const client = isMobile ? (nativeProbe ??= new NativeTTSClient()) : new WebSpeechClient();
-  return !(client.initialized || (await client.init().catch(() => false)));
+  return voices.some((voice) => !voice.disabled && speechLangCode(voice.lang) === code)
+    ? 'found'
+    : 'missing';
 };
 
 /**
@@ -59,3 +69,20 @@ export const onDeviceVoice = <Voice extends { id: string }>(
     : candidates?.find((voice) =>
         browserVoices.some((listed) => listed.id === voice.id && listed.localService),
       );
+
+/** An audio download speaks with the engine that reads, or not at all. */
+export const offlineAudioAllowed = (downloader: TTSClient, reading: TTSClient) =>
+  ONLINE_VOICE_BY_DEFAULT || downloader === reading;
+
+const NO_ONLINE_VOICE_CHOSEN = 'No online voice chosen';
+const ONLINE_ENGINES = ['edge-tts', 'readest-tts', 'custom-tts'];
+
+/** A library download has no engine reading: `preferred` must be an online one. */
+export const requireOnlineVoice = (preferred: string | null) => {
+  if (!ONLINE_VOICE_BY_DEFAULT && !ONLINE_ENGINES.includes(preferred ?? '')) {
+    throw new Error(NO_ONLINE_VOICE_CHOSEN);
+  }
+};
+
+export const isNoOnlineVoiceChosen = (error: unknown) =>
+  error instanceof Error && error.message === NO_ONLINE_VOICE_CHOSEN;

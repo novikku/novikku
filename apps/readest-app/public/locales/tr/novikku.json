@@ -76,5 +76,7 @@
   "This backup could not be read. Make sure its file is still there, then try again.": "Bu yedek okunamadı. Dosyasının hâlâ yerinde olduğundan emin olup yeniden deneyin.",
   "Not restored because they could not be read from the backup: {{files}}": "Yedekten okunamadıkları için geri yüklenmedi: {{files}}",
   "{{count}} books could not be fully restored because some of their files could not be read from the backup._one": "Bazı dosyaları yedekten okunamadığı için {{count}} kitap tam olarak geri yüklenemedi.",
-  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "Bazı dosyaları yedekten okunamadığı için {{count}} kitap tam olarak geri yüklenemedi."
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "Bazı dosyaları yedekten okunamadığı için {{count}} kitap tam olarak geri yüklenemedi.",
+  "This device has no voice for this book's language. Choose another voice in Settings > TTS.": "Bu cihazda bu kitabın dili için ses yok. Ayarlar > Sesli Okuma bölümünden başka bir ses seçin.",
+  "Offline audio uses an online voice. Choose one in Settings > TTS first.": "Çevrimdışı ses, çevrimiçi bir ses kullanır. Önce Ayarlar > Sesli Okuma bölümünden bir ses seçin."
 }

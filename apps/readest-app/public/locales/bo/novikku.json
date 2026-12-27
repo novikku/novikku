@@ -71,5 +71,7 @@
   "Available": "ཐོབ་རུང་།",
   "This backup could not be read. Make sure its file is still there, then try again.": "གྲབས་ཉར་འདི་ཀློག་མ་ཐུབ། དེའི་ཡིག་ཆ་ད་དུང་ཡོད་མེད་ལ་བལྟས་ནས་ཡང་བསྐྱར་ཚོད་ལྟ་གནང་རོགས།",
   "Not restored because they could not be read from the backup: {{files}}": "གྲབས་ཉར་ནས་ཀློག་མ་ཐུབ་པས་སླར་གསོ་མ་བྱས་པ། {{files}}",
-  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "གྲབས་ཉར་ནས་ཡིག་ཆ་འགའ་ཤས་ཀློག་མ་ཐུབ་པས་དཔེ་དེབ་ {{count}} ཆ་ཚང་སླར་གསོ་མ་ཐུབ།"
+  "{{count}} books could not be fully restored because some of their files could not be read from the backup._other": "གྲབས་ཉར་ནས་ཡིག་ཆ་འགའ་ཤས་ཀློག་མ་ཐུབ་པས་དཔེ་དེབ་ {{count}} ཆ་ཚང་སླར་གསོ་མ་ཐུབ།",
+  "This device has no voice for this book's language. Choose another voice in Settings > TTS.": "སྒྲིག་ཆས་འདི་ལ་དེབ་འདིའི་སྐད་ཡིག་གི་སྒྲ་མེད། སྒྲིག་སྟངས། > ཡི་གེ་ནས་སྒྲ ནང་ནས་སྒྲ་གཞན་ཞིག་འདེམས་རོགས།",
+  "Offline audio uses an online voice. Choose one in Settings > TTS first.": "དྲ་མེད་སྒྲ་ཡིས་དྲ་ཐོག་གི་སྒྲ་བེད་སྤྱོད་བྱེད། ཐོག་མར་ སྒྲིག་སྟངས། > ཡི་གེ་ནས་སྒྲ ནང་ནས་གཅིག་འདེམས་རོགས།"
 }

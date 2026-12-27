@@ -1,17 +1,53 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TTSUtils } from '@/services/tts/TTSUtils';
-import { pronounceWord } from '@/services/tts/wordPronouncer';
+import { cancelWordPronounce, pronounceWord } from '@/services/tts/wordPronouncer';
 
-/** A looked-up word is sent to the online voice only if the user chose it. */
+/**
+ * A looked-up word is sent to the online voice only if the user chose it, and
+ * speaking it with a system voice does not break a running Read Aloud.
+ */
 
 vi.unmock('@/novikku/readestServices');
 
-const h = vi.hoisted(() => ({
-  online: vi.fn(async () => ({ data: new ArrayBuffer(8), boundaries: [] })),
-  system: vi.fn(),
-  systemStarts: true,
-}));
+const h = vi.hoisted(() => {
+  // What the engines, shared by the word and the reading, were asked to do.
+  const log: string[] = [];
+  const speech = { starts: true, hang: false };
+  const client = (name: string) => ({
+    name,
+    initialized: false,
+    init: async function (this: { initialized: boolean }) {
+      if (name === 'native-broken') throw new Error('plugin not found');
+      this.initialized = speech.starts;
+      return this.initialized;
+    },
+    setPrimaryLang: () => {},
+    getAllVoices: async () => [{ id: 'a', name: 'A', lang: 'en-US' }],
+    getVoices: async () => [],
+    stop: async () => void log.push(`${name} stop`),
+    shutdown: async () => void log.push(`${name} shutdown`),
+    speak: async function* (_ssml: string, signal: AbortSignal) {
+      log.push(`${name} says the word`);
+      if (speech.hang) await new Promise((resolve) => signal.addEventListener('abort', resolve));
+      yield { code: 'end' };
+    },
+    speakMark: async function* (_mark: unknown, _preload: boolean, signal: AbortSignal) {
+      log.push(`${name} says the word`);
+      if (speech.hang) await new Promise((resolve) => signal.addEventListener('abort', resolve));
+      yield { code: 'end' };
+    },
+  });
+  return {
+    log,
+    speech,
+    client,
+    native: 'native-tts',
+    online: vi.fn(async () => ({ data: new ArrayBuffer(8), boundaries: [] })),
+    session: null as null | { controller: unknown },
+    sessionNative: null as unknown,
+  };
+});
 
 vi.mock('@/libs/edgeTTS', () => ({
   EdgeSpeechTTS: class {
@@ -29,49 +65,140 @@ vi.mock('@/services/tts/WebAudioPlayer', () => ({
     endSession = vi.fn();
   },
 }));
-const fakeSystemClient = vi.hoisted(
-  () =>
-    class {
-      initialized = false;
-      init = async () => (this.initialized = h.systemStarts);
-      setPrimaryLang = vi.fn();
-      speak = async function* () {
-        h.system();
-        yield { code: 'end' };
-      };
-      shutdown = async () => {};
+vi.mock('@/services/tts/WebSpeechClient', () => ({
+  WebSpeechClient: class {
+    constructor() {
+      Object.assign(this, h.client('web-speech'));
+    }
+  },
+}));
+vi.mock('@/services/tts/NativeTTSClient', () => ({
+  NativeTTSClient: class {
+    constructor() {
+      Object.assign(this, h.client(h.native));
+    }
+  },
+}));
+vi.mock('@/services/tts/voicePreview', () => ({ getNativeClient: () => h.sessionNative }));
+vi.mock('@/services/tts/TTSSessionManager', () => ({
+  asTTSController: (source: unknown) => source,
+  ttsSessionManager: { getActiveSession: () => h.session },
+}));
+
+// A reading session on a system engine, whose speech queue the word shares.
+const reading = (state: 'playing' | 'paused') => {
+  const controller = {
+    state: state as string,
+    ttsLang: 'en',
+    ttsClient: {
+      getCapabilities: () => ({ mediaClock: false }),
+      resume: async () => void h.log.push('speech queue unpaused'),
     },
-);
-vi.mock('@/services/tts/WebSpeechClient', () => ({ WebSpeechClient: fakeSystemClient }));
-vi.mock('@/services/tts/NativeTTSClient', () => ({ NativeTTSClient: fakeSystemClient }));
+    suspend: async () => {
+      h.log.push('reading stops');
+      controller.state = 'stop-paused';
+    },
+    stop: async () => {
+      h.log.push('reading stops');
+      controller.state = 'stopped';
+    },
+    start: async () => {
+      h.log.push('reading starts');
+      controller.state = 'playing';
+    },
+  };
+  h.session = { controller };
+  return controller;
+};
+
+const phoneApp = { isMobile: true, isAndroidApp: true } as never;
+const flush = () => new Promise((resolve) => setTimeout(resolve, 10));
 
 beforeEach(() => {
+  cancelWordPronounce();
   localStorage.clear();
   vi.clearAllMocks();
-  h.systemStarts = true;
+  h.log.length = 0;
+  h.speech.starts = true;
+  h.speech.hang = false;
+  h.native = 'native-tts';
+  h.session = null;
+  h.sessionNative = h.client('native-tts');
   vi.stubGlobal('AudioContext', vi.fn());
 });
 
 describe('pronouncing a looked-up word', () => {
   it.each([
-    ['desktop', false],
-    ['a phone', true],
-  ])('uses the system voice on %s when nothing has been chosen', async (_, isMobile) => {
-    await pronounceWord('hello', 'en', { appService: { isMobile } as never });
+    ['desktop', {}, 'web-speech'],
+    ['the phone app', { appService: phoneApp }, 'native-tts'],
+    // A browser on a phone has no native engine, whatever the screen says.
+    ['a phone browser', { appService: { isMobile: true } as never }, 'web-speech'],
+  ])('uses the system voice on %s when nothing has been chosen', async (_, options, engine) => {
+    if (engine === 'web-speech') h.native = 'native-broken';
+    await pronounceWord('hello', 'en', options);
+    expect(h.log).toContain(`${engine} says the word`);
     expect(h.online).not.toHaveBeenCalled();
-    expect(h.system).toHaveBeenCalledTimes(1);
   });
 
   it('uses the online voice once the user has chosen it', async () => {
     TTSUtils.setPreferredClient('edge-tts', 'en');
     await pronounceWord('hello', 'en', {});
     expect(h.online).toHaveBeenCalledTimes(1);
-    expect(h.system).not.toHaveBeenCalled();
   });
 
-  it('uses the online voice where no system engine starts', async () => {
-    h.systemStarts = false;
+  it('does not use the online voice even where no system engine starts', async () => {
+    h.speech.starts = false;
+    const onStatus = vi.fn();
+    await pronounceWord('hello', 'en', {}, onStatus);
+    expect(h.online).not.toHaveBeenCalled();
+    expect(onStatus).toHaveBeenLastCalledWith('error');
+  });
+});
+
+describe('a word looked up during Read Aloud', () => {
+  it.each([
+    ['on desktop', {}, 'web-speech'],
+    ['on a phone', { appService: phoneApp }, 'native-tts'],
+  ])('stops the reading %s, and reads on after the word', async (_, options, engine) => {
+    const controller = reading('playing');
+    await pronounceWord('hello', 'en', options);
+    await flush();
+    expect(h.log).toEqual(['reading stops', `${engine} says the word`, 'reading starts']);
+    expect(controller.state).toBe('playing');
+  });
+
+  it('leaves a paused reading paused, with the speech queue free', async () => {
+    const controller = reading('paused');
     await pronounceWord('hello', 'en', {});
-    expect(h.online).toHaveBeenCalledTimes(1);
+    await flush();
+    expect(h.log).toEqual(['reading stops', 'speech queue unpaused', 'web-speech says the word']);
+    expect(controller.state).toBe('stop-paused');
+  });
+
+  it.each([
+    ['desktop', {}, 'web-speech'],
+    ['a phone', { appService: phoneApp }, 'native-tts'],
+  ])('reads on when the popup closes mid-word, on %s', async (_, options, engine) => {
+    reading('playing');
+    h.speech.hang = true;
+    void pronounceWord('hello', 'en', options);
+    await flush();
+    cancelWordPronounce();
+    await flush();
+    const after = h.log.slice(h.log.indexOf(`${engine} says the word`) + 1);
+    // Nothing stops the queue again once the reading is back on it.
+    expect(after.at(-1)).toBe('reading starts');
+  });
+
+  it('reads on only after the last of two words', async () => {
+    reading('playing');
+    h.speech.hang = true;
+    void pronounceWord('hello', 'en', {});
+    await flush();
+    h.speech.hang = false;
+    await pronounceWord('world', 'en', {});
+    await flush();
+    expect(h.log.filter((entry) => entry === 'reading starts')).toHaveLength(1);
+    expect(h.log.at(-1)).toBe('reading starts');
   });
 });
