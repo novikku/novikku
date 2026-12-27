@@ -28,6 +28,10 @@ use tauri_plugin_turso::LoadOptions;
 use super::path_check::{is_forbidden, readable};
 use crate::transfer_file::{ensure_path_allowed, resolve_request, Error};
 
+/// A command that this file doesn't know may take a path, so the plugin doesn't get it. A
+/// test finds the commands that a merge adds.
+const UNKNOWN: &str = "not available: this command is not classified in page_paths.rs";
+
 type Check<R> = fn(&AppHandle<R>, &str, &Value) -> Result<(), String>;
 
 /// A plugin whose commands go through `check` first.
@@ -141,7 +145,8 @@ fn check_database<R: Runtime>(
         "batch" => argument::<Vec<String>>(arguments, "queries")?
             .iter()
             .try_for_each(|query| check_statement(query)),
-        _ => Ok(()),
+        "close" | "ping" | "get_config" => Ok(()),
+        _ => Err(UNKNOWN.into()),
     }
 }
 
@@ -206,7 +211,87 @@ fn check_bridge<R: Runtime>(
             let widget: UpdateReadingWidgetRequest = argument(arguments, "payload")?;
             check_cover(app, &widget.cover_path)
         }
-        _ => Ok(()),
+        // They name a file or a folder, and only the app's own code calls them.
+        "install_package" | "open_web_browser" | "render_pdf_cover" => {
+            Err(format!("not for the page: {command}"))
+        }
+        // The first one takes a file name, which the plugin checks.
+        "read_share_clip_html"
+        | "anki_add_notes"
+        | "anki_list_decks"
+        | "anki_list_note_types"
+        | "anki_note_type"
+        | "anki_read_deck"
+        | "anki_request_permission"
+        | "anki_set_entries"
+        | "anki_status"
+        | "anki_update_tags"
+        | "anki_upgrade_note_type"
+        | "auth_with_custom_tab"
+        | "auth_with_safari"
+        | "capture_webview_region"
+        | "checkPermissions"
+        | "check_permissions"
+        | "clear_secure_item"
+        | "clear_sync_passphrase"
+        | "clip_url"
+        | "cover_webview_region"
+        | "get_bookshelf_widget_instances"
+        | "get_external_sdcard_path"
+        | "get_lookup_apps"
+        | "get_reading_widget_instances"
+        | "get_safe_area_insets"
+        | "get_screen_brightness"
+        | "get_secure_item"
+        | "get_status_bar_height"
+        | "get_storefront_region_code"
+        | "get_sync_passphrase"
+        | "get_sys_fonts_list"
+        | "get_system_color_scheme"
+        | "has_ambient_light_sensor"
+        | "iap_fetch_products"
+        | "iap_initialize"
+        | "iap_is_available"
+        | "iap_purchase_product"
+        | "iap_restore_purchases"
+        | "icloud_container_status"
+        | "intercept_keys"
+        | "is_eink_refresh_supported"
+        | "is_sync_keychain_available"
+        | "lock_screen_orientation"
+        | "on_device_llm_cancel"
+        | "on_device_llm_generate"
+        | "on_device_llm_status"
+        | "open_external_url"
+        | "paper_curl"
+        | "query_pen_capabilities"
+        | "refresh_eink_screen"
+        | "register_listener"
+        | "remove_listener"
+        | "requestPermissions"
+        | "request_manage_storage_permission"
+        | "request_permissions"
+        | "select_directory"
+        | "set_bookshelf_widget_catalog"
+        | "set_lookup_app"
+        | "set_multicast_lock"
+        | "set_reading_widget_catalog"
+        | "set_screen_brightness"
+        | "set_screen_wake_lock"
+        | "set_secure_item"
+        | "set_selection_suppressed"
+        | "set_sync_passphrase"
+        | "set_system_ui_visibility"
+        | "set_web_browser_status"
+        | "show_file_picker"
+        | "show_lookup_popover"
+        | "start_ambient_light_updates"
+        | "start_raw_drawing"
+        | "stop_ambient_light_updates"
+        | "stop_raw_drawing"
+        | "uncover_webview_region"
+        | "use_background_audio" => Ok(()),
+        _ => Err(UNKNOWN.into()),
     }
 }
 
@@ -243,14 +328,42 @@ fn check_speech<R: Runtime>(
     command: &str,
     arguments: &Value,
 ) -> Result<(), String> {
-    if command == "update_media_library" {
-        let library: UpdateMediaLibraryRequest = argument(arguments, "payload")?;
-        return check_car_library(app, &library.books_json);
+    match command {
+        "update_media_library" => {
+            let library: UpdateMediaLibraryRequest = argument(arguments, "payload")?;
+            check_car_library(app, &library.books_json)
+        }
+        "playout_control" => check_player(app, argument(arguments, "payload")?),
+        "checkPermissions"
+        | "check_permissions"
+        | "get_all_voices"
+        | "init"
+        | "pause"
+        | "playout_enqueue"
+        | "playout_position"
+        | "register_listener"
+        | "remove_listener"
+        | "requestPermissions"
+        | "request_permissions"
+        | "resume"
+        | "set_media_session_active"
+        | "set_pitch"
+        | "set_rate"
+        | "set_voice"
+        | "speak"
+        | "stop"
+        | "take_cold_playback"
+        | "update_carplay_state"
+        | "update_media_session_metadata"
+        | "update_media_session_state" => Ok(()),
+        _ => Err(UNKNOWN.into()),
     }
-    if command != "playout_control" {
-        return Ok(());
-    }
-    let control: PlayoutControlRequest = argument(arguments, "payload")?;
+}
+
+fn check_player<R: Runtime>(
+    app: &AppHandle<R>,
+    control: PlayoutControlRequest,
+) -> Result<(), String> {
     // Audiobooks are also streamed from the user's server.
     let remote = |path: &str| {
         let scheme = path.split_once("://").map(|(scheme, _)| scheme);
@@ -297,11 +410,14 @@ fn check_share<R: Runtime>(
     command: &str,
     arguments: &Value,
 ) -> Result<(), String> {
-    if command != "share_file" {
-        return Ok(());
+    match command {
+        "share_file" => {
+            let url: String = argument(arguments, "url")?;
+            readable(app, &shared_path(&url, cfg!(target_os = "ios"))?).map(|_| ())
+        }
+        "share_text" => Ok(()),
+        _ => Err(UNKNOWN.into()),
     }
-    let url: String = argument(arguments, "url")?;
-    readable(app, &shared_path(&url, cfg!(target_os = "ios"))?).map(|_| ())
 }
 
 /// The path that the share plugin takes out of `url`: iOS always reads it as an address,
@@ -645,6 +761,43 @@ mod tests {
         }
         assert_eq!(path("/a#/100%25", false), "/a#/100%25");
         assert_eq!(path("/a/%2E%2E/b?c", true), "/a/../b");
+    }
+
+    /// What each plugin's own list of commands (its build script's) has, a merge included.
+    #[test]
+    fn every_command_of_the_plugins_is_known() {
+        let computer = Computer::new();
+        let app = computer.window.app_handle();
+        let acl = include_str!(concat!(env!("OUT_DIR"), "/acl-manifests.json"));
+        let acl: Value = serde_json::from_str(acl).unwrap();
+        let checks: [(&str, Check<MockRuntime>); 4] = [
+            ("turso", check_database),
+            ("native-bridge", check_bridge),
+            ("native-tts", check_speech),
+            ("sharekit", check_share),
+        ];
+        for (plugin, check) in checks {
+            let permissions = acl[plugin]["permissions"].as_object().unwrap();
+            let commands: Vec<&str> = permissions
+                .values()
+                .flat_map(|permission| permission["commands"]["allow"].as_array().unwrap())
+                .map(|command| command.as_str().unwrap())
+                .collect();
+            assert!(commands.len() > 1, "{plugin}");
+            for command in commands {
+                let answer = check(app, command, &Value::Null);
+                assert_ne!(
+                    answer,
+                    Err(UNKNOWN.into()),
+                    "{plugin} {command}: classify it"
+                );
+            }
+            // The next one of a merge.
+            let answer = check(app, "a_new_command", &Value::Null);
+            assert_eq!(answer, Err(UNKNOWN.into()), "{plugin}");
+        }
+        // It names a folder to download to, and is for the app's own code.
+        assert!(check_bridge(app, "open_web_browser", &json!({})).is_err());
     }
 
     #[test]
