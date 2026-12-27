@@ -2,7 +2,10 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
-/** Read Aloud asks for no sign-in when an engine wants an account. */
+/**
+ * Read Aloud asks for no sign-in when an engine wants an account, and says when
+ * the system engine it defaults to has no voice for the book.
+ */
 vi.unmock('@/novikku/readestServices');
 
 // A background session for the book, which the hook adopts: the shortest way
@@ -98,14 +101,17 @@ const Harness = () => {
   return null;
 };
 
-it('says the voice is not available instead of asking to log in', async () => {
+it.each([
+  ['instead of asking to log in', 'tts-need-auth'],
+  ['when the system has no voice for the book', 'tts-no-voice'],
+])('says the voice is not available %s', async (_, event) => {
   const toast = vi.fn();
   eventDispatcher.on('toast', toast);
   render(<Harness />);
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
-  act(() => listeners.get('tts-need-auth')!());
+  act(() => listeners.get(event)!());
   eventDispatcher.off('toast', toast);
   expect(toast.mock.lastCall![0].detail.message).toBe(
     'This voice is not available here. Choose another voice.',

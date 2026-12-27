@@ -479,6 +479,15 @@ export const useTTSControl = ({ bookKey, onRequestHidePanel }: UseTTSControlProp
         timeout: 5000,
       });
     };
+    // NVK -->
+    const handleNoVoice = () => {
+      eventDispatcher.dispatch('toast', {
+        message: _nvk(VOICE_UNAVAILABLE),
+        type: 'error',
+        timeout: 5000,
+      });
+    };
+    // NVK <--
     const handleQuotaExceeded = () => {
       eventDispatcher.dispatch('toast', {
         message: _('Daily TTS limit reached. Upgrade your plan or try again tomorrow.'),
@@ -741,6 +750,9 @@ export const useTTSControl = ({ bookKey, onRequestHidePanel }: UseTTSControlProp
     };
 
     ttsController.addEventListener('tts-need-auth', handleNeedAuth);
+    // NVK -->
+    ttsController.addEventListener('tts-no-voice', handleNoVoice);
+    // NVK <--
     ttsController.addEventListener('tts-quota-exceeded', handleQuotaExceeded);
     ttsController.addEventListener('tts-highlight-mark', handleHighlightMark);
     ttsController.addEventListener('tts-highlight-word', handleHighlightWord);
@@ -753,6 +765,9 @@ export const useTTSControl = ({ bookKey, onRequestHidePanel }: UseTTSControlProp
     return () => {
       stopPageFollow();
       ttsController.removeEventListener('tts-need-auth', handleNeedAuth);
+      // NVK -->
+      ttsController.removeEventListener('tts-no-voice', handleNoVoice);
+      // NVK <--
       ttsController.removeEventListener('tts-quota-exceeded', handleQuotaExceeded);
       ttsController.removeEventListener('tts-highlight-mark', handleHighlightMark);
       ttsController.removeEventListener('tts-highlight-word', handleHighlightWord);

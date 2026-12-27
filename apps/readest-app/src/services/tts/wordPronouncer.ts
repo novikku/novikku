@@ -9,6 +9,7 @@ import { NativeTTSClient } from './NativeTTSClient';
 import { WebSpeechClient } from './WebSpeechClient';
 import { WebAudioPlayer, createAudioContext } from './WebAudioPlayer';
 import type { TTSAudioContext } from './WebAudioPlayer';
+import { onlineWordVoiceAllowed } from '@/novikku/systemVoice';
 
 // Speaks a single dictionary word as fast as possible. Unlike the reader's
 // TTSController, this never runs EdgeTTSClient.init() (which wastes a round
@@ -161,7 +162,12 @@ export const pronounceWord = async (
 
   const player = getPlayer();
   const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
-  if (player && !isOffline) {
+  // NVK -->
+  // if (player && !isOffline) {
+  const online = await onlineWordVoiceAllowed(voiceLang, !!options.appService?.isMobile);
+  if (token !== requestToken) return;
+  if (player && !isOffline && online) {
+    // NVK <--
     try {
       const voice = pickEdgeVoiceId(voiceLang);
       const data = await fetchEdgeAudio({

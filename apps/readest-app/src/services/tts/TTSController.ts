@@ -79,6 +79,7 @@ import {
   stripInlineReadingAnnotations,
   stripInlineReadingAnnotationsFromSSML,
 } from './inlineAnnotations';
+import { reportMissingSystemVoice, systemDefault } from '@/novikku/systemVoice';
 
 // App-wide monotonic sequence for 'tts-position' events. A fresh TTSController
 // is constructed per `tts-speak`, so a per-instance counter would restart at 0
@@ -478,6 +479,9 @@ export class TTSController extends EventTarget {
   #terminate(reason: 'ended' | 'error') {
     if (this.#terminated) return;
     this.#terminated = true;
+    // NVK -->
+    if (reason === 'error') void reportMissingSystemVoice(this, this.ttsClient, this.ttsLang);
+    // NVK <--
     stopAudioKeepAlive();
     queueMicrotask(() => {
       this.dispatchEvent(new CustomEvent('tts-session-ended', { detail: { reason } }));
@@ -732,7 +736,10 @@ export class TTSController extends EventTarget {
     if (customOk) {
       availableClients.push(this.ttsCustomClient);
     }
-    this.ttsClient = availableClients[0] || this.ttsWebClient;
+    // NVK -->
+    // this.ttsClient = availableClients[0] || this.ttsWebClient;
+    this.ttsClient = systemDefault(availableClients) ?? availableClients[0] ?? this.ttsWebClient;
+    // NVK <--
     const preferredClientName = TTSUtils.getPreferredClient();
     if (preferredClientName) {
       const preferredClient = availableClients.find(
@@ -3047,7 +3054,12 @@ export class TTSController extends EventTarget {
       (this.ttsClient === this.ttsReadestClient && !speaks(this.ttsReadestVoices)) ||
       (this.ttsClient === this.ttsCustomClient && !speaks(this.ttsCustomVoices))
     ) {
-      this.ttsClient = this.ttsEdgeClient.initialized ? this.ttsEdgeClient : this.ttsWebClient;
+      // NVK -->
+      // this.ttsClient = this.ttsEdgeClient.initialized ? this.ttsEdgeClient : this.ttsWebClient;
+      this.ttsClient =
+        systemDefault(this.#availableClients) ??
+        (this.ttsEdgeClient.initialized ? this.ttsEdgeClient : this.ttsWebClient);
+      // NVK <--
     }
     this.setPrimaryLang(lang);
   }
