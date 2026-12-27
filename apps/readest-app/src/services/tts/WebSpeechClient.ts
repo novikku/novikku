@@ -6,6 +6,7 @@ import { TTSGranularity, TTSMark, TTSVoice, TTSVoicesGroup } from './types';
 import { WEB_SPEECH_BLACKLISTED_VOICES } from './TTSData';
 import { TTSController } from './TTSController';
 import { TTSUtils } from './TTSUtils';
+import { onDeviceVoice } from '@/novikku/systemVoice';
 
 interface TTSBoundaryEvent {
   type: 'boundary' | 'end' | 'error';
@@ -150,7 +151,10 @@ export class WebSpeechClient implements TTSClient {
     const preferredVoice = this.#voices.find((v) => v.id === preferredVoiceId);
     const defaultVoice = preferredVoice
       ? preferredVoice
-      : (await this.getVoices(lang))[0]?.voices[0] || null;
+      : // NVK -->
+        // : (await this.getVoices(lang))[0]?.voices[0] || null;
+        (onDeviceVoice((await this.getVoices(lang))[0]?.voices, this.#voices) ?? null);
+    // NVK <--
     return defaultVoice?.id || this.#currentVoiceId || '';
   };
 

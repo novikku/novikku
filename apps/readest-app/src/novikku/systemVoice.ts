@@ -45,3 +45,17 @@ export const onlineWordVoiceAllowed = async (lang: string, isMobile: boolean) =>
   const client = isMobile ? (nativeProbe ??= new NativeTTSClient()) : new WebSpeechClient();
   return !(client.initialized || (await client.init().catch(() => false)));
 };
+
+/**
+ * The voice to take when none is remembered: the first of `candidates` that
+ * speaks on the device, as a browser also lists voices of online services.
+ */
+export const onDeviceVoice = <Voice extends { id: string }>(
+  candidates: Voice[] | undefined,
+  browserVoices: { id: string; localService: boolean }[],
+) =>
+  ONLINE_VOICE_BY_DEFAULT
+    ? candidates?.[0]
+    : candidates?.find((voice) =>
+        browserVoices.some((listed) => listed.id === voice.id && listed.localService),
+      );
