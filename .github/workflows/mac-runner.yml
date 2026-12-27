@@ -167,11 +167,14 @@ jobs:
       # As the macos job of nvk-builds.yml, and only when nothing has failed. The web build
       # above left files in the same folders.
       - name: build the app bundle
+        id: app
         run: |
           cd apps/readest-app
           rm -rf .next out
           node scripts/nvk-build-env.mjs github -- pnpm tauri build --debug --target aarch64-apple-darwin --bundles app --no-sign --config src-tauri/nvk-unsigned.conf.json
-      - uses: ./.github/actions/nvk-check
+      - name: check the app bundle
+        id: appcheck
+        uses: ./.github/actions/nvk-check
         with:
           channel: github
           app: ${{ github.workspace }}/target/aarch64-apple-darwin/debug/bundle/macos/Novikku.app
@@ -187,6 +190,8 @@ jobs:
           browser: ${{ steps.browser.outcome }}
           e2e: ${{ steps.e2e.outcome }}
           rust: ${{ steps.rust.outcome }}
+          app: ${{ steps.app.outcome }}
+          appcheck: ${{ steps.appcheck.outcome }}
         run: bash "$GITHUB_WORKSPACE/.github/scripts/nvk-mac-runner.sh" verdict
 
       # Without the script the checkout failed, and nothing was started.

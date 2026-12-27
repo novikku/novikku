@@ -920,7 +920,7 @@ const lenient = (all = workflows) =>
 /** Scripts with text of the event in them, which whoever made the event chose. */
 const eventText = (all = workflows) =>
   scripts(all)
-    .filter(({ script }) => expression('\\bgithub\\.event\\b').test(script))
+    .filter(({ script }) => expression('\\bgithub\\.(event|head_ref)\\b').test(script))
     .map(({ where }) => where);
 /** Actions named by something that can be moved. */
 const unpinned = (all = workflows) =>
@@ -1187,9 +1187,9 @@ describe.skipIf(process.platform === 'win32')('the steps of the release', () => 
 
 // The Maintainer's own Mac runs jobs here. The repository is public, so no code of a
 // fork may reach it, and it keeps its state from one job to the next.
-// Dependabot's branches are in this repository, but bring code of third parties.
+// A bot's branch is in this repository, but may bring code of third parties.
 const OUR_PULL_REQUESTS =
-  '${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != \'dependabot[bot]\' && fromJSON(\'["self-hosted", "macOS", "ARM64"]\') || \'macos-latest\' }}';
+  '${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type != \'Bot\' && fromJSON(\'["self-hosted", "macOS", "ARM64"]\') || \'macos-latest\' }}';
 const OWN_MAC: Record<string, Node> = {
   'mac-runner.yml mac': ['self-hosted', 'macOS', 'ARM64'],
   'nvk-builds.yml macos': OUR_PULL_REQUESTS,
@@ -1245,41 +1245,135 @@ const wrongStarts = (all: Workflows) => {
 
 const MAC_SCRIPT = 'scripts/nvk-mac-runner.sh';
 const macScript = () => (existsSync(join(GITHUB, MAC_SCRIPT)) ? read(MAC_SCRIPT) : '');
-/** The rules of mac-runner.yml that a workflow breaks. */
-const macProblems = (all: Workflows, helper = macScript()) => {
-  const workflow: Mapping = all['mac-runner.yml'] ?? { on: {}, jobs: {} };
-  const jobs = jobsOf(workflow).map(([, job]) => job);
-  const steps = jobs.flatMap(stepsOf);
-  const program = [...steps.map(runOf), code(helper)].join('\n');
-  const is = (value: Node | undefined, wanted: Node) =>
-    JSON.stringify(value) === JSON.stringify(wanted);
-  const last = steps.at(-1) ?? {};
-  const rules: Record<string, boolean> = {
-    'starts on try/ branches': is((workflow['on'] as Mapping)['push'], { branches: ['try/**'] }),
-    'may only read the code':
-      is(workflow['permissions'], { contents: 'read' }) &&
-      jobs.every((job) => !('permissions' in job)),
-    'names no secret': !/\bsecrets\b|github\.token|GITHUB_TOKEN/i.test(JSON.stringify(workflow)),
-    'keeps no login in the checkout': steps
-      .filter((step) => String(step['uses']).startsWith('actions/checkout@'))
-      .every((step) => (step['with'] as Mapping | undefined)?.['persist-credentials'] === 'false'),
+/** What a job on the Mac is made of, next to its workflow. */
+const macParts = () => ({
+  script: macScript(),
+  setup: actionSteps('nvk-setup'),
+  check: actionSteps('nvk-check'),
+});
+const is = (value: Node | undefined, wanted: Node) =>
+  JSON.stringify(value) === JSON.stringify(wanted);
+const broken = (rules: Record<string, boolean>) =>
+  Object.keys(rules).filter((rule) => !rules[rule]);
+const NOT_ON_THE_MAC = [
+  "inputs.preinstalled != 'true'",
+  "inputs.cache != 'false'",
+  "inputs.android == 'true'",
+  "runner.os == 'Windows'",
+  "runner.environment != 'self-hosted'",
+];
+/** The steps of a job or an action that the Mac runs. */
+const onTheMac = (steps: Mapping[]) =>
+  steps.filter((step) => !NOT_ON_THE_MAC.includes(String(step['if'])));
+const MAC_ACTIONS = [
+  'actions/checkout',
+  'actions/setup-node',
+  'pnpm/action-setup',
+  './.github/actions/nvk-setup',
+  './.github/actions/nvk-check',
+];
+// The one place that stops a process, by the number that `lsof` gave for this checkout.
+const KILL = 'kill "-$signal" "$pid" 2>/dev/null';
+/** What holds for every step that the Mac runs, wherever it is written. */
+const stepRules = (steps: Mapping[], allowed = ''): Record<string, boolean> => {
+  const program = steps.map(runOf).join('\n').replace(allowed, '');
+  return {
     'has no sudo': !/\bsudo\b/.test(program),
-    'installs no large tool':
-      !/playwright install|rustup (toolchain|target|component|default|update|self)|\bbrew\s|downloadPlatform|xcode-select|sh\.rustup\.rs/.test(
+    'installs no tool':
+      !/playwright install|\brustup (toolchain|target|component|default|update|self|override)|\bcargo (install|binstall)|\b(npm|pnpm) (i|install|add) (-g|--global)|\bbrew\s|downloadPlatform|xcode-select|sh\.rustup\.rs/.test(
         program,
       ),
-    'stops nothing by its name': !/\b(pkill|killall|pgrep)\b/.test(program),
-    'has a timeout':
-      jobs.length > 0 && jobs.every((job) => /^\d+$/.test(String(job['timeout-minutes']))),
-    'replaces the last run of its branch': is(workflow['concurrency'], {
-      group: 'mac-runner-${{ github.ref }}',
-      'cancel-in-progress': 'true',
-    }),
-    'always cleans up last':
-      last['if'] === 'always()' && runOf(last).includes(`${MAC_SCRIPT}" clean`),
-    'uploads nothing': steps.every((step) => !/upload|cache@/.test(String(step['uses']))),
+    'stops nothing by its name or port': !/\b(kill|pkill|killall|pgrep|fuser)\b/.test(program),
+    'prints no environment':
+      !/\bprintenv\b|process\.env\b(?![.[])|(^|[;&|({])\s*(env|set|export|export -p|declare( -[a-z]+)?|typeset|compgen -[ev])\s*($|[;&|)}>])/m.test(
+        program,
+      ),
+    'writes no expression into a script': steps.every(
+      (step) => !String(step['run'] ?? '').includes('${{'),
+    ),
+    'sends nothing by itself': !/\b(curl|wget|scp|sftp|ssh|rsync|gh)\s/.test(program),
+    'uses no other action': steps.every(
+      (step) =>
+        !('uses' in step) ||
+        MAC_ACTIONS.includes(String(step['uses']).replace(/@[0-9a-f]{40}$/, '')),
+    ),
   };
-  return Object.keys(rules).filter((rule) => !rules[rule]);
+};
+const CLEAN_IF: Record<string, string> = {
+  'mac-runner.yml mac': 'always()',
+  'nvk-builds.yml macos': "always() && runner.environment == 'self-hosted'",
+};
+/** The rules of the Mac that a workflow, an action or the script breaks. */
+const macProblems = (all: Workflows, change: Partial<ReturnType<typeof macParts>> = {}) => {
+  const { script, setup, check } = { ...macParts(), ...change };
+  const jobProblems = Object.keys(OWN_MAC).flatMap((where) => {
+    const [file, id] = where.split(' ') as [string, string];
+    const workflow = all[file]!;
+    const job = Object.fromEntries(jobsOf(workflow))[id]!;
+    const steps = onTheMac(stepsOf(job));
+    const last = steps.at(-1)!;
+    const text = JSON.stringify(workflow);
+    return broken({
+      ...stepRules(steps),
+      // Its own permissions replace those of the workflow.
+      'may only read the code': is(job['permissions'] ?? workflow['permissions'], {
+        contents: 'read',
+      }),
+      'names no secret': !/\bsecrets\b|github\.token|GITHUB_TOKEN/i.test(text),
+      'dumps no context': !/\btoJSON\b/i.test(text),
+      'keeps no login in the checkout': steps
+        .filter((step) => String(step['uses']).startsWith('actions/checkout@'))
+        .every(
+          (step) => (step['with'] as Mapping | undefined)?.['persist-credentials'] === 'false',
+        ),
+      'has a timeout': /^\d+$/.test(String(job['timeout-minutes'])),
+      'always cleans up last':
+        last['if'] === CLEAN_IF[where] && runOf(last).includes(`${MAC_SCRIPT}" clean`),
+    }).map((rule) => `${where}: ${rule}`);
+  });
+  const own = all['mac-runner.yml']!;
+  const setupSteps = onTheMac(setup);
+  const setupText = setupSteps.map(runOf).join('\n');
+  const withs = setupSteps.map((step) => (step['with'] ?? {}) as Mapping);
+  return [
+    ...jobProblems,
+    ...broken({
+      'starts on try/ branches': is((own['on'] as Mapping)['push'], { branches: ['try/**'] }),
+      'replaces the last run of its branch': is(own['concurrency'], {
+        group: 'mac-runner-${{ github.ref }}',
+        'cancel-in-progress': 'true',
+      }),
+    }).map((rule) => `mac-runner.yml: ${rule}`),
+    ...broken({
+      ...stepRules(setupSteps),
+      'keeps pnpm and the build out of the home folder':
+        withs.flatMap((inputs) => inputs['dest'] ?? []).join() ===
+          "${{ inputs.preinstalled == 'true' && format('{0}/setup-pnpm', runner.temp) || '~/setup-pnpm' }}" &&
+        setupText.includes('echo "pnpm_config_store_dir=$RUNNER_TOOL_CACHE/pnpm-store"\n') &&
+        setupText.includes('echo "CARGO_TARGET_DIR=$GITHUB_WORKSPACE/target"\n'),
+      'saves no cache': withs.every((inputs) =>
+        [undefined, "${{ inputs.cache != 'false' && 'pnpm' || '' }}"].includes(
+          inputs['cache'] as string | undefined,
+        ),
+      ),
+    }).map((rule) => `nvk-setup: ${rule}`),
+    ...broken(stepRules(onTheMac(check))).map((rule) => `nvk-check: ${rule}`),
+    ...broken(stepRules([{ run: script }], KILL)).map((rule) => `script: ${rule}`),
+  ];
+};
+/** A change after the line that starts a job, so that it is made in that job. */
+const inJob = (where: string, from: string | RegExp, to: string) => {
+  const [file, id] = where.split(' ') as [string, string];
+  return changed(file, (text) => {
+    const at = text.indexOf(`\n  ${id}:\n`);
+    return text.slice(0, at) + text.slice(at).replace(from, () => to);
+  });
+};
+const setupWith = (from: string, to: string) => {
+  const before = read('actions/nvk-setup/action.yml');
+  const after = before.replace(from, () => to);
+  expect(after).not.toBe(before);
+  return ((parseYaml(after) as Mapping)['runs'] as Mapping)['steps'] as Mapping[];
 };
 
 describe("the Maintainer's Mac", () => {
@@ -1298,7 +1392,7 @@ describe("the Maintainer's Mac", () => {
     expect(wrongStarts(workflows)).toEqual([]);
   });
 
-  it('runs mac-runner.yml under its rules', () => {
+  it('runs both jobs, their actions and their script under its rules', () => {
     expect(macProblems(workflows)).toEqual([]);
   });
 
@@ -1316,9 +1410,14 @@ describe("the Maintainer's Mac", () => {
     ['a wider condition', "|| 'macos-latest'", "|| 'self-hosted'"],
     ['another comparison', 'full_name == github.repository', 'full_name != github.repository'],
     [
-      'the pull requests of Dependabot sent to it',
-      " && github.event.pull_request.user.login != 'dependabot[bot]'",
+      'the pull requests of bots sent to it',
+      " && github.event.pull_request.user.type != 'Bot'",
       '',
+    ],
+    [
+      'one bot alone kept off it',
+      "github.event.pull_request.user.type != 'Bot'",
+      "github.event.pull_request.user.login != 'dependabot[bot]'",
     ],
   ])('the check sees %s', (_what, from, to) => {
     const all = changed('nvk-builds.yml', (text) => text.replace(from, to));
@@ -1335,43 +1434,126 @@ describe("the Maintainer's Mac", () => {
       expect(wrongStarts(replaced(file, '\non:\n', `\non:\n  ${event}:\n`))).toHaveLength(1);
   });
 
-  it.each([
-    ['starts on try/ branches', "'try/**'", "'**'"],
-    ['may only read the code', 'contents: read', 'contents: write'],
-    ['may only read the code', 'contents: read', 'contents: read\n  actions: read'],
-    [
-      'names no secret',
-      '    timeout-minutes:',
-      '    env:\n      A: ${{ secrets.FOO }}\n    timeout-minutes:',
-    ],
-    ['keeps no login in the checkout', 'persist-credentials: false', 'fetch-depth: 1'],
-    ['has no sudo', 'pnpm clippy:check', 'sudo pnpm clippy:check'],
-    ['installs no large tool', 'pnpm clippy:check', 'pnpm exec playwright install chromium'],
-    ['installs no large tool', 'pnpm clippy:check', 'rustup target add x'],
-    ['stops nothing by its name', 'pnpm clippy:check', 'pkill node'],
-    ['has a timeout', /\n {4}timeout-minutes: \d+/, ''],
-    [
-      'replaces the last run of its branch',
-      'cancel-in-progress: true',
-      'cancel-in-progress: false',
-    ],
-    ['always cleans up last', 'if: always()', 'if: success()'],
-    ['always cleans up last', 'nvk-mac-runner.sh" clean', 'nvk-mac-runner.sh" port 3000'],
-    [
-      'uploads nothing',
-      '      - name: clean up',
-      '      - uses: actions/upload-artifact@x\n      - name: clean up',
-    ],
-  ])('the check sees that mac-runner.yml no longer %s', (rule, from, to) => {
-    const all = changed('mac-runner.yml', (text) => text.replace(from, to));
-    expect(macProblems(all)).toEqual([rule]);
+  // A program, and the rule it breaks wherever the Mac runs it.
+  const BAD: [string, string][] = [
+    ['has no sudo', 'sudo purge'],
+    ['installs no tool', 'pnpm exec playwright install chromium'],
+    ['installs no tool', 'rustup update stable'],
+    ['installs no tool', 'cargo install tauri-cli'],
+    ['stops nothing by its name or port', 'pkill node'],
+    ['stops nothing by its name or port', 'kill $(lsof -ti :3000)'],
+    ['prints no environment', 'env'],
+    ['prints no environment', 'env | sort'],
+    ['prints no environment', 'printenv HOME'],
+    ['prints no environment', 'set'],
+    ['prints no environment', 'export -p'],
+    ['prints no environment', 'node -p process.env'],
+    ['sends nothing by itself', 'curl -T target/a https://example.com'],
+  ];
+  const EXPRESSION: [string, string] = [
+    'writes no expression into a script',
+    'echo "${{ github.ref_name }}"',
+  ];
+
+  it.each(
+    Object.keys(OWN_MAC).flatMap((where) =>
+      [...BAD, EXPRESSION].map(([rule, line]) => [where, rule, line] as const),
+    ),
+  )('the check sees that %s no longer %s: %s', (where, rule, line) => {
+    const all = inJob(where, '\n    steps:\n', `\n    steps:\n      - run: ${line}\n`);
+    expect(macProblems(all)).toEqual([`${where}: ${rule}`]);
+  });
+
+  it.each([...BAD, EXPRESSION])('the check sees that nvk-setup no longer %s: %s', (rule, line) => {
+    const setup = setupWith('\n  steps:\n', `\n  steps:\n    - run: ${line}\n`);
+    expect(macProblems(workflows, { setup })).toEqual([`nvk-setup: ${rule}`]);
+  });
+
+  it.each(BAD)('the check sees that the script no longer %s: %s', (rule, line) => {
+    expect(macProblems(workflows, { script: `${macScript()}\n${line}\n` })).toEqual([
+      `script: ${rule}`,
+    ]);
+  });
+
+  it.each(
+    Object.keys(OWN_MAC).flatMap((where) =>
+      (
+        [
+          [
+            'may only read the code',
+            '    timeout-minutes:',
+            '    permissions:\n      contents: read\n      pull-requests: read\n    timeout-minutes:',
+          ],
+          [
+            'names no secret',
+            '    timeout-minutes:',
+            '    env:\n      A: ${{ secrets.FOO }}\n    timeout-minutes:',
+          ],
+          [
+            'dumps no context',
+            '    timeout-minutes:',
+            '    env:\n      A: ${{ toJSON(github) }}\n    timeout-minutes:',
+          ],
+          ['keeps no login in the checkout', 'persist-credentials: false', 'fetch-depth: 1'],
+          ['has a timeout', /\n {4}timeout-minutes: \d+/, ''],
+          ['always cleans up last', 'if: always()', 'if: success()'],
+          ['always cleans up last', 'nvk-mac-runner.sh" clean', 'nvk-mac-runner.sh" port 3000'],
+          ...['cache', 'cache/restore', 'cache/save', 'upload-artifact'].map((name) => [
+            'uses no other action',
+            '\n    steps:\n',
+            `\n    steps:\n      - uses: actions/${name}@x\n`,
+          ]),
+        ] as [string, string | RegExp, string][]
+      ).map(([rule, from, to]) => [where, rule, from, to] as const),
+    ),
+  )('the check sees that %s no longer %s (%s)', (where, rule, from, to) => {
+    expect(macProblems(inJob(where, from, to))).toEqual([`${where}: ${rule}`]);
   });
 
   it.each([
-    ['has no sudo', 'sudo purge'],
-    ['stops nothing by its name', 'killall node'],
-  ])('the check sees that its script no longer %s', (rule, line) => {
-    expect(macProblems(workflows, `${macScript()}\n${line}\n`)).toEqual([rule]);
+    ['mac-runner.yml: starts on try/ branches', 'mac-runner.yml', "'try/**'", "'**'"],
+    [
+      'mac-runner.yml: replaces the last run of its branch',
+      'mac-runner.yml',
+      'cancel-in-progress: true',
+      'cancel-in-progress: false',
+    ],
+    ...Object.keys(OWN_MAC).flatMap((where) =>
+      ['contents: write', 'contents: read\n  pull-requests: read'].map((to) => [
+        `${where}: may only read the code`,
+        where.split(' ')[0]!,
+        'contents: read',
+        to,
+      ]),
+    ),
+  ] as [
+    string,
+    string,
+    string,
+    string,
+  ][])('the check sees that not %s', (problem, file, from, to) => {
+    expect(macProblems(replaced(file, from, to))).toEqual([problem]);
+  });
+
+  it.each([
+    [
+      'keeps pnpm and the build out of the home folder',
+      "format('{0}/setup-pnpm', runner.temp)",
+      "'~/pnpm'",
+    ],
+    [
+      'keeps pnpm and the build out of the home folder',
+      '$RUNNER_TOOL_CACHE/pnpm-store',
+      '$HOME/pnpm-store',
+    ],
+    ['saves no cache', '        package-manager-cache: false\n', '        cache: pnpm\n'],
+    [
+      'uses no other action',
+      '\n  steps:\n',
+      '\n  steps:\n    - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8\n',
+    ],
+  ])('the check sees that nvk-setup no longer %s (%s)', (rule, from, to) => {
+    expect(macProblems(workflows, { setup: setupWith(from, to) })).toEqual([`nvk-setup: ${rule}`]);
   });
 
   // dtolnay/rust-toolchain installs or updates Rust and changes its default; when it saves,
@@ -1447,7 +1629,7 @@ describe('mac-runner.yml', () => {
     expect(verdict?.['if']).toBe('${{ !cancelled() }}');
     expect(verdict?.['env']).toEqual(
       Object.fromEntries(
-        ['format', 'lint', 'rustfmt', 'clippy', ...LANES].map((id) => [
+        ['format', 'lint', 'rustfmt', 'clippy', ...LANES, 'app', 'appcheck'].map((id) => [
           id,
           `\${{ steps.${id}.outcome }}`,
         ]),
@@ -1464,24 +1646,38 @@ describe.skipIf(process.platform === 'win32')('the script of the Mac', () => {
       encoding: 'utf8',
       env: { PATH: process.env['PATH'], ...env } as unknown as NodeJS.ProcessEnv,
     });
+  // As the tools print them; Vitest's and Playwright's are copied from real runs.
+  const vitest = (failed: string, tests: string, errors = '') =>
+    `${failed}\n\u001b[2m Test Files \u001b[22m 1 failed (1)\n\u001b[2m      Tests \u001b[22m ${tests}\n${errors}   Start at  12:01:06\n`;
   const LOGS = {
-    unit: '\u001b[31m FAIL \u001b[39m src/a.test.ts > adds\n\u001b[2m      Tests \u001b[22m 1 failed | 4 passed (5)\n',
-    browser: ' FAIL  src/b.browser.test.ts > draws\n      Tests  1 failed (1)\n',
-    e2e: '  1 failed\n    [chromium] › e2e/tests/c.spec.ts:3:1 › opens\n  2 passed (4s)\n',
-    rust: 'test d::reads ... FAILED\ntest result: FAILED. 2 passed; 1 failed; 0 ignored\n',
+    unit: vitest('\u001b[31m FAIL \u001b[39m src/a.test.ts > adds', '1 failed | 4 passed (5)'),
+    browser: vitest(' FAIL   chromium  src/b.browser.test.ts > draws', '1 failed (1)'),
+    e2e: '  ✘  1 …\n\n  1 failed\n    [chromium] › e2e/tests/c.spec.ts:3:1 › opens ───\n  2 passed (4s)\n',
+    rust: 'test d::reads ... FAILED\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored\n\nerror: test failed, to rerun pass `-p Readest --lib`\n',
   };
+  const NO_SUITE =
+    '⎯⎯⎯ Failed Suites 1 ⎯⎯⎯\n\n FAIL  src/load.test.ts [ src/load.test.ts ]\nError: Cannot find module';
+  const HOOK = '⎯⎯⎯ Failed Suites 1 ⎯⎯⎯\n\n FAIL  src/hook.test.ts > group\nError: hook';
+  const PASSED = {
+    unit: '      Tests  5 passed (5)\n',
+    browser: '      Tests  5 passed (5)\n',
+    e2e: '  2 passed (4s)\n',
+    rust: 'test result: ok. 3 passed; 0 failed; 0 ignored\n',
+  };
+  const CHECKS = ['format', 'lint', 'rustfmt', 'clippy'];
   const verdict = (branch: string, outcomes: Record<string, string>, logs = {}) => {
     const temp = tempDir();
-    for (const [lane, text] of Object.entries({ ...LOGS, ...logs }))
+    for (const [lane, text] of Object.entries({ ...PASSED, ...logs }))
       writeFileSync(join(temp, `nvk-${lane}.log`), text as string);
     const passed = Object.fromEntries(
-      ['format', 'lint', 'rustfmt', 'clippy', 'unit', 'browser', 'e2e', 'rust'].map((id) => [
-        id,
-        'success',
-      ]),
+      [...CHECKS, ...Object.keys(LOGS)].map((id) => [id, 'success']),
     );
+    // The app is built only when nothing has failed.
+    const app = Object.values(outcomes).includes('failure') ? 'skipped' : 'success';
     return run(['verdict'], {
       ...passed,
+      app,
+      appcheck: app,
       ...outcomes,
       GITHUB_REF_NAME: branch,
       RUNNER_TEMP: temp,
@@ -1493,12 +1689,66 @@ describe.skipIf(process.platform === 'win32')('the script of the Mac', () => {
     ['browser', 'src/b.browser.test.ts > draws'],
     ['e2e', 'e2e/tests/c.spec.ts:3:1 › opens'],
     ['rust', 'd::reads'],
-  ])('calls a failing test in %s the expected red, and names it', (lane, name) => {
-    const { status, stdout } = verdict('try/x-red', { [lane]: 'failure' });
+  ] as const)('calls a failing test in %s the expected red, and names it', (lane, name) => {
+    const { status, stdout } = verdict('try/x-red', { [lane]: 'failure' }, { [lane]: LOGS[lane] });
     expect(stdout).toContain(`EXPECTED RED: tests failed in ${lane}.`);
     expect(stdout).toContain(name);
+    expect(stdout).toContain('The app is not built');
     expect(stdout).not.toContain('::error');
     expect(status).toBe(0);
+  });
+
+  it.each([
+    ['unit', 'a suite that does not load', vitest(NO_SUITE, 'no tests')],
+    ['unit', 'a hook', vitest(HOOK, '1 skipped (1)')],
+    ['unit', 'a suite, beside a failing test', vitest(NO_SUITE, '1 failed (1)')],
+    ['browser', 'a suite, beside a failing test', vitest(NO_SUITE, '1 failed (1)')],
+    [
+      'unit',
+      'an unhandled error, beside a failing test',
+      vitest(' FAIL  src/a.test.ts > adds', '1 failed (1)', '     Errors  1 error\n'),
+    ],
+    [
+      'unit',
+      'an unhandled error, with a line like that of Playwright',
+      vitest(
+        '  3 failed\n    [chromium] › x\ntest result: FAILED. 0 passed; 1 failed;',
+        '1 passed (1)',
+        '     Errors  1 error\n',
+      ),
+    ],
+    ['unit', 'an end without a summary', '  1 failed\n'],
+    ['e2e', 'a spec that does not load', "Error: Cannot find module './zz'\n"],
+    ['e2e', 'a test that printed the line', '  3 failed\n      Tests  1 failed (1)\n'],
+    [
+      'e2e',
+      'an error outside the tests, beside a failing test',
+      `${LOGS.e2e}  1 error was not a part of any test, see above for details\n`,
+    ],
+    ['rust', 'code that does not compile', 'error: could not compile `Readest`\n'],
+    ['rust', 'a line of another tool', '      Tests  1 failed (1)\n'],
+    [
+      'rust',
+      'a crash',
+      "test d::reads ... FAILED\nerror: test failed, to rerun pass `-p Readest --lib`\n\nCaused by:\n  process didn't exit successfully: `x` (signal: 6, SIGABRT: process abort signal)\n",
+    ],
+  ])('does not call %s the expected red for %s', (lane, _what, log) => {
+    const { status, stdout } = verdict('try/x-red', { [lane]: 'failure' }, { [lane]: log });
+    expect(stdout).toMatch(new RegExp(`::error title=Broken::Broken: ${lane} `));
+    expect(stdout).not.toContain('EXPECTED RED');
+    expect(status).toBe(1);
+  });
+
+  it('does not call one lane red while another is broken', () => {
+    const { status, stdout } = verdict(
+      'try/x-red',
+      { unit: 'failure', rust: 'failure' },
+      { unit: LOGS.unit, rust: 'error: could not compile `Readest`\n' },
+    );
+    expect(stdout).toContain('Tests failed in unit.');
+    expect(stdout).toMatch(/::error title=Broken::Broken: rust /);
+    expect(stdout).not.toContain('EXPECTED RED');
+    expect(status).toBe(1);
   });
 
   it('fails a red branch on which no test fails', () => {
@@ -1512,7 +1762,7 @@ describe.skipIf(process.platform === 'win32')('the script of the Mac', () => {
     ['format', { unit: 'failure' }],
     ['clippy', { unit: 'failure' }],
   ])('says apart that %s failed on a red branch', (check, more) => {
-    const { status, stdout } = verdict('try/x-red', { [check]: 'failure', ...more });
+    const { status, stdout } = verdict('try/x-red', { [check]: 'failure', ...more }, LOGS);
     expect(stdout).toMatch(
       new RegExp(
         `::error title=Not the expected red::Not the expected red: ${check} failed.*does not count`,
@@ -1521,31 +1771,40 @@ describe.skipIf(process.platform === 'win32')('the script of the Mac', () => {
     expect(status).toBe(1);
   });
 
-  it('does not take a step that broke before a test failed for the expected red', () => {
-    const { status, stdout } = verdict(
-      'try/x-red',
-      { rust: 'failure' },
-      { rust: 'error: could not compile `Readest`\n' },
-    );
-    expect(stdout).toMatch(/::error title=No failing test::No failing test: rust failed/);
-    expect(stdout).not.toContain('EXPECTED RED');
-    expect(status).toBe(1);
-  });
-
   it('says which tests did not run on a red branch', () => {
-    const { status, stdout } = verdict('try/x-red', { unit: 'failure', e2e: 'skipped' });
+    const { status, stdout } = verdict('try/x-red', { unit: 'failure', e2e: 'skipped' }, LOGS);
     expect(stdout).toMatch(/::error title=Not run::Not run: e2e/);
     expect(status).toBe(1);
   });
 
   it('expects no failure on another branch, and repeats the totals', () => {
-    const green = verdict('try/x', {}, { unit: '      Tests  5 passed (5)\n' });
+    const green = verdict('try/x', {});
     expect(green.stdout).toContain('Tests  5 passed (5)');
-    expect(green.stdout).toContain('PASSED');
+    expect(green.stdout).toContain('2 passed (4s)');
+    expect(green.stdout).toContain('test result: ok. 3 passed');
+    expect(green.stdout).toContain('PASSED: every check and test step, and the app build.');
     expect(green.status).toBe(0);
-    const red = verdict('try/x-redo', { unit: 'failure' });
-    expect(red.stdout).toMatch(/::error title=Failed::Failed: unit/);
-    expect(red.stdout).not.toContain('EXPECTED RED');
+    const red = verdict('try/x-redo', { unit: 'failure' }, LOGS);
+    expect(red.stdout).toMatch(/::error title=Failed::Failed: unit\n/);
+    expect(red.stdout).toContain('The app is not built');
+    expect(red.stdout).not.toMatch(/EXPECTED RED|PASSED/);
+  });
+
+  it.each([
+    ['app', { app: 'failure', appcheck: 'skipped' }],
+    ['appcheck', { app: 'success', appcheck: 'failure' }],
+  ])('does not call a run passed when %s failed', (id, outcomes) => {
+    for (const branch of ['try/x', 'try/x-red']) {
+      const { stdout } = verdict(branch, outcomes);
+      expect(stdout).not.toMatch(/PASSED|EXPECTED RED/);
+      expect(stdout).toMatch(new RegExp(`::error title=.*: ${id}\\b`));
+    }
+  });
+
+  it('does not call a run passed when the app was skipped for no reason it knows', () => {
+    const { stdout } = verdict('try/x', { app: 'skipped', appcheck: 'skipped' });
+    expect(stdout).not.toContain('PASSED');
+    expect(stdout).toMatch(/::error title=Not run::Not run: app appcheck/);
   });
 
   it('names each tool that is missing', () => {
@@ -1618,4 +1877,32 @@ describe.skipIf(process.platform === 'win32')('the script of the Mac', () => {
       }
     },
   );
+
+  // `/usr/sbin` is not on the PATH of every service.
+  it('fails when it cannot look for the processes', () => {
+    const here = tempDir();
+    writeFileSync(
+      join(here, 'script.sh'),
+      macScript().replaceAll('/usr/sbin/lsof', '/nowhere/lsof'),
+    );
+    const { status, stdout } = spawnSync('bash', [join(here, 'script.sh'), 'clean'], {
+      encoding: 'utf8',
+      env: {
+        PATH: process.env['PATH'],
+        GITHUB_WORKSPACE: tempDir(),
+      } as unknown as NodeJS.ProcessEnv,
+    });
+    expect(stdout).toMatch(/::error title=Missing tool::Missing tool: \/nowhere\/lsof/);
+    expect(status).toBe(1);
+  });
+
+  // lsof writes these bytes another way, so nothing would be found.
+  it.each(['é', '\\'])('fails in a workspace with %s in its path, and still deletes', (name) => {
+    const checkout = join(tempDir(), `a${name}b`);
+    mkdirSync(join(checkout, 'target'), { recursive: true });
+    const { status, stdout } = run(['clean'], { GITHUB_WORKSPACE: checkout });
+    expect(stdout).toMatch(/::error title=Workspace path::/);
+    expect(status).toBe(1);
+    expect(existsSync(join(checkout, 'target'))).toBe(false);
+  });
 });

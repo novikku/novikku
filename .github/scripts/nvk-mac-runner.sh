@@ -38,17 +38,16 @@ tools() {
   return $missing
 }
 
-# The processes that stand in this checkout, but for this script and what called it. Every
-# server and test process of a job starts there; nothing else on the Mac does.
-of_this_checkout() {
-  local here pid=$$ callers=' '
-  here=$(cd "${GITHUB_WORKSPACE:?}" && pwd -P) || return
+# The processes that stand in the folder $1, but for this script and what called it. Every
+# server and test process of a job starts in its checkout; nothing else on the Mac does.
+standing_in() {
+  local pid=$$ callers=' '
   while [ "${pid:-0}" -gt 1 ]; do
     callers="$callers$pid "
     pid=$(ps -o ppid= -p "$pid" | tr -d ' ')
   done
-  lsof -nP -w -a -u "$(id -u)" -d cwd -Fpn 2>/dev/null |
-    HERE=$here CALLERS=$callers awk '
+  /usr/sbin/lsof -nP -w -a -u "$(id -u)" -d cwd -Fpn 2>/dev/null |
+    HERE=$1 CALLERS=$callers awk '
       /^p/ { pid = substr($0, 2) }
       /^n/ {
         path = substr($0, 2) "/"
@@ -57,11 +56,22 @@ of_this_checkout() {
 }
 
 stop() {
-  local signal pid pids
+  local here signal pid pids
+  here=$(cd "${GITHUB_WORKSPACE:?}" && pwd -P) || return 1
+  # lsof writes other bytes, and a backslash, in a form of its own: nothing would match.
+  if LC_ALL=C grep -q -e '[^ -~]' -e '[\]' <<<"$here"; then
+    error 'Workspace path' 'the path of the workspace has a character that is not plain ASCII, or a backslash, so what this checkout started cannot be found. Move the runner to another folder'
+    return 1
+  fi
+  # Where macOS keeps it. The PATH of a service may leave that folder out.
+  if [ ! -x /usr/sbin/lsof ]; then
+    error 'Missing tool' '/usr/sbin/lsof is not on the runner, so what this checkout started cannot be found'
+    return 1
+  fi
   # So that what this script calls does not stand in the checkout.
-  cd / || return
+  cd / || return 1
   for signal in TERM KILL; do
-    pids=$(of_this_checkout)
+    pids=$(standing_in "$here")
     [ -n "$pids" ] || return 0
     for pid in $pids; do
       echo "Stopping process $pid of this checkout ($signal)"
@@ -86,60 +96,110 @@ port() {
   echo "Port $1 is free"
 }
 
+# What the log $2 of the failed lane $1 shows: `red` for a failed test, `broken` for anything
+# else. Each runner has its own summary; a test may print a line like that of another one.
+judge() {
+  local summary red='' broken=''
+  case $1 in
+    unit | browser)
+      # From the last "Test Files" on.
+      summary=$(awk '/^ +Test Files  / { text = "" } { text = text $0 "\n" } END { printf "%s", text }' <<<"$2")
+      grep -qE '^ +Tests  [0-9]+ failed' <<<"$summary" && red=1
+      grep -qE '^ +Errors  [0-9]+ error' <<<"$summary" && broken=1
+      # A file that does not load, or a hook that fails.
+      grep -qE '⎯ Failed Suites [0-9]+ ⎯|^ *FAIL  .* \[ .* \]$' <<<"$2" && broken=1
+      ;;
+    e2e)
+      awk '/^    \[[a-z]+\] › / && last ~ /^  [0-9]+ failed$/ { found = 1 } { last = $0 } END { exit !found }' <<<"$2" && red=1
+      grep -qE '^  [0-9]+ errors? (was|were) not a part of any test' <<<"$2" && broken=1
+      ;;
+    rust)
+      grep '^test result: ' <<<"$2" | tail -n 1 | grep -qE '^test result: FAILED\. .* [1-9][0-9]* failed;' && red=1
+      grep -qE '^error(\[E[0-9]+\])?: could not compile|\(signal: ' <<<"$2" && broken=1
+      ;;
+  esac
+  [ -n "$red" ] || broken=1
+  echo "${red:+red} ${broken:+broken}"
+}
+
 verdict() {
-  local plain failing='^ *FAIL  |^ +\[[a-z]+\] › |^test .* \.\.\. FAILED'
-  local count='^ *Tests  .*[0-9]+ failed|^ +[0-9]+ failed$|^test result: FAILED'
-  local totals='^ *(Test Files|Tests)  |^ +[0-9]+ (failed|flaky|skipped|did not run|passed)|^test result: '
-  local checks='' red='' broken='' missing='' name log
-  for name in format lint rustfmt clippy; do
+  local name plain judged list
+  local checks='' lanes='' red='' broken='' missing='' unbuilt=''
+  for name in format lint rustfmt clippy app appcheck; do
     case ${!name} in
       success) ;;
       failure) checks="$checks $name" ;;
-      *) missing="$missing $name" ;;
+      *) case $name in app*) unbuilt="$unbuilt $name" ;; *) missing="$missing $name" ;; esac ;;
     esac
   done
   for name in unit browser e2e rust; do
-    log=$RUNNER_TEMP/nvk-$name.log
     echo "== $name: ${!name:-skipped}"
     case ${!name} in
-      success | failure)
-        plain=$(sed $'s/\033\\[[0-9;]*m//g' "$log")
-        grep -E "$totals" <<<"$plain"
-        [ "${!name}" = failure ] || continue
-        if grep -qE "$count" <<<"$plain"; then
-          red="$red $name"
-          grep -E "$failing" <<<"$plain" | sort -u | head -n 200
-        else
-          broken="$broken $name"
-        fi
+      success | failure) ;;
+      *)
+        missing="$missing $name"
+        continue
         ;;
-      *) missing="$missing $name" ;;
     esac
+    plain=$(sed $'s/\033\\[[0-9;]*m//g' "$RUNNER_TEMP/nvk-$name.log")
+    case $name in
+      unit | browser)
+        grep -E '^ +(Test Files|Tests|Errors)  ' <<<"$plain" | tail -n 3
+        list='^ *FAIL  '
+        ;;
+      e2e)
+        grep -E '^  [0-9]+ (failed|flaky|interrupted|skipped|did not run|passed|errors?)( |$)' <<<"$plain"
+        list='^    \[[a-z]+\] › '
+        ;;
+      rust)
+        grep '^test result: ' <<<"$plain"
+        list='^test .* \.\.\. FAILED$'
+        ;;
+    esac
+    [ "${!name}" = failure ] || continue
+    lanes="$lanes $name"
+    grep -E "$list" <<<"$plain" | sort -u | head -n 200
+    judged=$(judge "$name" "$plain")
+    case $judged in red*) red="$red $name" ;; esac
+    case $judged in *broken) broken="$broken $name" ;; esac
   done
   echo
+
+  # The build runs only when nothing before it has failed.
+  if [ -n "$unbuilt" ] && [ -n "$checks$red$broken$missing" ]; then
+    case $unbuilt in *'app '*) echo 'The app is not built, by design: that needs every step before it to pass.' ;; esac
+  else
+    missing="$missing$unbuilt"
+  fi
 
   case $GITHUB_REF_NAME in
     try/*-red) ;;
     *)
-      [ -z "$checks$red$broken" ] || error Failed "${checks:1}${checks:+ }${red:1}${red:+ }${broken:1}"
+      list=$checks$lanes
+      [ -z "$list" ] || error Failed "${list:1}"
       [ -z "$missing" ] || error 'Not run' "${missing:1}"
-      [ -n "$checks$red$broken$missing" ] || echo 'PASSED: every check and test step.'
+      [ -n "$list$missing" ] || echo 'PASSED: every check and test step, and the app build.'
       return 0
       ;;
   esac
-  [ -z "$red" ] || echo "EXPECTED RED: tests failed in${red}. This job ends failed, as a -red branch should."
+  if [ -n "$red" ] && [ -z "$checks$broken$missing" ]; then
+    echo "EXPECTED RED: tests failed in${red}. This job ends failed, as a -red branch should."
+    return 0
+  fi
+  [ -z "$red" ] || echo "Tests failed in${red}. Something else went wrong too:"
   [ -z "$checks" ] || error 'Not the expected red' "${checks:1} failed. That does not count as the failure this branch is for"
-  [ -z "$broken" ] || error 'No failing test' "${broken:1} failed, but no test in it did: it broke before or beside its tests. That does not count"
+  [ -z "$broken" ] || error Broken "${broken:1} failed by something other than a test, such as a file that does not load, a hook, an unhandled error or code that does not compile. That does not count"
   [ -z "$missing" ] || error 'Not run' "${missing:1}, so this branch shows nothing about it"
   [ -n "$red$broken$missing" ] || error 'Not red' 'this is a -red branch and no test failed'
-  [ -n "$red" ] && [ -z "$checks$broken$missing" ]
+  return 1
 }
 
 clean() {
   local app=${GITHUB_WORKSPACE:?}/apps/readest-app
   stop
+  local stopped=$?
   # The next checkout would delete these too. The test results hold traces with paths.
-  rm -rf "$GITHUB_WORKSPACE/target" "$app/.next" "$app/out" "$app/test-results" "$app/playwright-report"
+  rm -rf "$GITHUB_WORKSPACE/target" "$app/.next" "$app/out" "$app/test-results" "$app/playwright-report" && return $stopped
 }
 
 case ${1:-} in

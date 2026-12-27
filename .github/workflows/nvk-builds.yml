@@ -138,12 +138,12 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true'
     # Pull requests of this repository build on the Maintainer's Mac, a fork's on GitHub's.
-    # Dependabot's go to GitHub's too: its branches are here, but it brings third-party code
-    # with install scripts.
+    # Those of a bot go to GitHub's too, Dependabot's among them: their branches are here, but
+    # they can bring third-party code with install scripts.
     # This routes honest forks only: a fork can edit this file. What stops the others is the
     # repository's setting that every outside contributor's run waits for approval. See
     # docs/novikku/mac-runner.md.
-    runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && fromJSON('["self-hosted", "macOS", "ARM64"]') || 'macos-latest' }}
+    runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type != 'Bot' && fromJSON('["self-hosted", "macOS", "ARM64"]') || 'macos-latest' }}
     timeout-minutes: 90
     steps:
       # As the first step of mac-runner.yml: home folder and account name masked, PATH completed.
@@ -182,3 +182,10 @@ jobs:
           path: ${{ runner.temp }}/files/*
           if-no-files-found: error
           retention-days: 7
+      # Without the script the checkout failed, and nothing was started.
+      - name: clean up our own Mac
+        if: always() && runner.environment == 'self-hosted'
+        run: |
+          if [ -f "$GITHUB_WORKSPACE/.github/scripts/nvk-mac-runner.sh" ]; then
+            bash "$GITHUB_WORKSPACE/.github/scripts/nvk-mac-runner.sh" clean
+          fi
